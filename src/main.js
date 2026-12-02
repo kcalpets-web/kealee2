@@ -5,6 +5,9 @@ import * as F from './farm/logic.js';
 import { load, save, put, wipe, setWho, getWho, onSaved, parse } from './core/save.js';
 import * as Cloud from './core/cloud.js';
 import { createFarmView } from './farm/view.js';
+import { createAdvView } from './adv/view.js';
+import * as A from './adv/logic.js';
+import { KINGDOMS, AREAS, NODES, BAG_CAP } from './data/adv.js';
 import { model, farmerParts } from './art/models.js';
 
 // รูปทรงที่ไม่มี index อยู่แล้ว → คืนตัวเดิม (กัน warning เต็ม console)
@@ -16,7 +19,7 @@ const cost = c => Object.entries(c || {}).map(([k, v]) => `${ITEMS[k].ic}${v}`).
 let S = F.migrate(load()), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
-function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); view && view.resize(w, h); mini && mini.resize(w, h) }
+function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); view && view.resize(w, h); adv && adv.resize(w, h); mini && mini.resize(w, h) }
 
 // ---------- ฉากเล็ก: หน้าเริ่ม / สร้างตัว ----------
 let mini = null;
@@ -102,14 +105,47 @@ function drawCreate() {
 $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (!t) return; draft.name = $('nm').value; draft.look[t.dataset.k] = +t.dataset.v; drawCreate() });
 
 // ---------- เข้าเกม ----------
+let adv = null;
 function startGame() {
+  if (adv) adv.setActive(false); $('advHud').classList.remove('on'); $('hud').style.display = ''; $('nav').style.display = '';
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
   if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onGate, toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
+  view.setActive(true); A.ensure(S); if (A.bagCount(S)) { const got = A.deposit(S); toast('🎒 ของจากการผจญภัยเข้าคลังแล้ว ' + cost(got)); save(S) }
 }
-function onGate() { toast('🗺️ ประตูผจญภัย · เปิดในขั้นถัดไป') }
+function onGate() { kingdomPop() }
+// ---------- ผจญภัย ----------
+function kingdomPop() {
+  A.ensure(S); const K = KINGDOMS[0];
+  pop(`<h2>${K.ic} ${K.name}</h2><div class="s" style="text-align:center;margin-bottom:6px">อาณาจักรที่ 1 · เก็บของ จับสัตว์ ปราบมอนสเตอร์</div><div class="list">${K.areas.map((a, i) => { const open = A.isOpen(S, a.id), done = S.adv.cleared.includes(a.id);
+    return `<div class="row ${open ? '' : 'dim'}" data-area="${a.id}"><span class="ic">${open ? (a.boss ? '👑' : done ? '✅' : '🌿') : '🔒'}</span><div style="flex:1"><b>${i + 1}. ${a.name}</b><div class="s">${open ? Object.keys(a.nodes).map(k => NODES[k].ic).join(' ') + (a.mobs.length ? ' · มอนสเตอร์ ' + a.mobs.length + ' ตัว' : '') : 'ชนะมอนสเตอร์คุมพื้นที่ก่อนหน้า (ขั้นที่ 3)'}</div></div>${open ? '<div class="btn">ไป</div>' : ''}</div>` }).join('')}</div>
+    <div class="btn big off" data-x style="margin-top:10px">ปิด</div>`, e => { const r = e.target.closest('[data-area]'); if (!r) return; if (!A.isOpen(S, r.dataset.area)) return toast('🔒 ยังไปไม่ได้'); close(); enterArea(r.dataset.area) });
+}
+function enterArea(id) {
+  if (!adv) adv = createAdvView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onNode, onExit: leaveArea, onBump, toast } });
+  if (build) nav('farm'); view.setActive(false); view.hideTools(); mode = 'adv'; S.adv.cur = id; adv.setActive(true); adv.enter(id); resize();
+  $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('advHud').classList.add('on'); advHud(); save(S);
+  toast(`🌿 ${AREAS[id].name} · แตะต้นไม้ หิน พุ่มไม้ หญ้า เพื่อเก็บ`);
+}
+function advHud() {
+  if (mode !== 'adv') return; const n = A.bagCount(S), a = AREAS[S.adv.cur];
+  $('advHud').innerHTML = `<div class="atop"><span class="pill">🌿 ${a.name}</span><span class="pill tap ${n >= BAG_CAP ? 'full' : ''}" data-av="bag">🎒 ${n}/${BAG_CAP}</span></div>
+    <div class="abot"><div class="btn big" data-av="home" style="flex:1">🏠 กลับฟาร์ม</div></div>`;
+}
+$('advHud').addEventListener('click', e => { const t = e.target.closest('[data-av]'); if (!t) return; if (t.dataset.av === 'home') leaveArea(); if (t.dataset.av === 'bag') advBagPop() });
+function advBagPop() { const b = S.adv.bag, rows = Object.entries(b).filter(([, v]) => v > 0).map(([k, v]) => `<div class="cell"><span>${ITEMS[k].ic}</span><b>${v}</b><small>${ITEMS[k].name}</small></div>`).join('');
+  pop(`<h2>🎒 กระเป๋าผจญภัย ${A.bagCount(S)}/${BAG_CAP}</h2><div class="grid">${rows || '<div class="s">ว่างเปล่า</div>'}</div><div class="s" style="text-align:center;margin-top:8px">กลับฟาร์มแล้วของเข้าคลังทั้งหมด</div><div class="btn big" data-x style="margin-top:10px">ปิด</div>`) }
+function onNode(n) {
+  if (A.bagCount(S) >= BAG_CAP) return toast('🎒 กระเป๋าเต็ม · กลับฟาร์มก่อน');
+  adv.work(n, NODES[n.k].sec, () => { const r = A.gather(S, S.adv.cur, n.i); if (!r) return; if (r.got) adv.pop(n.x + .5, n.z + .5, Object.entries(r.got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (r.full) toast('🎒 กระเป๋าเต็มแล้ว!'); adv.refreshNodes(); advHud(); save(S) });
+}
+function onBump(mb) { toast(mb.mob ? '⚔️ มอนสเตอร์! ระบบต่อสู้มาในขั้นที่ 3' : '🐾 สัตว์ป่า! จับได้ในขั้นที่ 3') }
+function leaveArea() {
+  const got = A.deposit(S); S.adv.cur = null; startGame(); view.teleport(.5, F.gateZ(S) - 1.5);
+  toast(Object.keys(got).length ? '🏠 กลับถึงฟาร์ม · เข้าคลัง ' + cost(got) : '🏠 กลับถึงฟาร์ม'); after();
+}
 function lvUp(n) { if (n) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); hud() } }
 function onUse(o) {
   if (o.deb) { const D = DEBRIS[o.k]; view.work(o, D.sec, () => { const r = F.clearDebris(S, o.id); if (r) { view.pop(o, Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); bagBump(); view.sync(); lvUp(r.up); after() } }); return }
@@ -174,11 +210,12 @@ document.addEventListener('click', e => {
   if (t.dataset.a === 'me') housePop();
 });
 // ---------- เมนูล่าง ----------
-const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย', 1], ['pets', '🐾', 'สัตว์', 1], ['build', '🔨', 'สร้าง'], ['bag', '🎒', 'คลัง']];
+const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์', 1], ['build', '🔨', 'สร้าง'], ['bag', '🎒', 'คลัง']];
 let tab = 'farm', build = false;
 function nav(t) {
   const n = NAV.find(x => x[0] === t); if (n[3]) { toast(t === 'adv' ? '🗺️ ผจญภัยเปิดในขั้นถัดไป' : '🐾 สัตว์เลี้ยงมาในขั้นถัดไป'); return }
   if (t === 'bag') { bagPop(); return }
+  if (t === 'adv') { kingdomPop(); return }
   tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join('');
   $('buildBar').classList.toggle('on', build); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
 }
@@ -290,13 +327,14 @@ function settingsPop() {
 let last = performance.now(), saveT = 3, hudT = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
+  if (mode === 'adv' && adv) { adv.update(dt); adv.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
+  else if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && mode === 'game') { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { openExpand, get user() { return user }, who: getWho, grant: id => { const r = F.grantBlueprint(S, id); after(); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { enterArea, leaveArea, get adv() { return adv }, advLogic: A, openExpand, get user() { return user }, who: getWho, grant: id => { const r = F.grantBlueprint(S, id); after(); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 toTitle(); requestAnimationFrame(loop);
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});

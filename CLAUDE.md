@@ -20,16 +20,25 @@ src/data/farm.js      ตัวเลขฟาร์ม (VER · ผัก · ส
 src/core/save.js      เซฟ/โหลด (แยกตามผู้เล่น: Guest / g_<uid>)
 src/core/cloud.js     เข้าสู่ระบบ Google + เซฟคลาวด์ (Firebase hello-54c01 ร่วมกับเป็นสุข · เอกสาร kealeefarm/{uid})
 src/farm/logic.js     ตรรกะฟาร์ม (ไม่มีภาพ): วาง/ย้าย/เก็บ · ปลูก/เก็บ/ขาย · ขยาย · หาทางเดิน
-src/farm/view.js      ฉาก 3D ฟาร์ม · ลากนิ้วเดิน · แตะของ · โหมดสร้าง
+src/farm/view.js      ฉาก 3D ฟาร์ม · แตะเดิน · ลากเลื่อนฉาก · สองนิ้วซูม · โหมดสร้าง · เลือกแปลงขยาย
+src/data/adv.js       อาณาจักร · พื้นที่ · จุดทรัพยากร · ความจุกระเป๋า
+src/adv/logic.js      ตรรกะผจญภัย (ไม่มีภาพ): สร้างแผนที่จาก seed · เก็บของ · เกิดใหม่ · กระเป๋า · หาทาง
+src/adv/view.js       ฉาก 3D ผจญภัย · มอนสเตอร์/สัตว์ป่าเดินเล่น
+src/art/creatures.js  สัตว์แฟนตาซี 6 ตัว (PETS) + มอนสเตอร์ (MOBS)
 src/art/kit.js        ชุดรูปทรง + ชิ้นส่วนสำเร็จรูป + model() รวมเป็นก้อนเดียว
 src/art/models.js     โมเดลทุกชิ้นในเกม (ชาวสวน บ้าน ผัก ...) + แคช
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
-tools/test/farm.mjs   ทดสอบตรรกะ: node tools/test/farm.mjs
+tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs && node tools/test/adv.mjs
+NODE_PATH=$(npm root -g) node tools/test/adv.cjs /tmp/kfa
+tools/test/adv.mjs    ทดสอบตรรกะผจญภัย (ทุกพื้นที่เดินถึงทุกจุด)
+tools/test/adv.cjs    เล่นผจญภัยจริงในเบราว์เซอร์
 tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ
 tools/test/cloud.cjs  ทดสอบเข้าสู่ระบบ/เซฟคลาวด์ด้วย Firebase จำลอง
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
 ```
-- hook ทดสอบ: `window.__kf` (S, view, logic, startGame, sync, save)
+- hook ทดสอบ: `window.__kf` (S, view, logic, adv, advLogic, enterArea, leaveArea, startGame, sync, save)
+- ฟาร์มกับผจญภัยใช้ canvas เดียวกัน · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
+- ระวัง: คอมเมนต์ `//` กลางบรรทัดกลืนโค้ดที่ตามมา (เคยทำให้ลากฉากพัง) · ใช้ `/* */` ถ้าต้องมีโค้ดต่อท้าย
 
 ## ทดสอบก่อน commit
 ```bash

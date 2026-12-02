@@ -117,7 +117,9 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   // สองนิ้ว: กาง = ซูมเข้า · หุบ = ซูมออก · ลากสองนิ้ว = เลื่อนดูรอบๆ (เดินอีกครั้งกล้องกลับมาตามตัว)
   let down = null, pinch = null; const pts = new Map();
   const ZMIN = .45, ZMAX = 1.8, two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  let active = true; // ปิดเมื่อไปผจญภัย (ใช้ canvas เดียวกัน)
   canvas.addEventListener('pointerdown', e => {
+    if (!active) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId) } catch (er) { /* ไม่มีนิ้วจริง (ทดสอบ) */ }
     if (pts.size === 2) { // เริ่มบีบ: ยกเลิกจอยสติ๊ก/แตะ
       down = null; const t = two(); pinch = { d0: t.d, z0: zoom, x0: t.x, y0: t.y, cx: camT.x, cz: camT.z }; return;
@@ -126,6 +128,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     down = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: camT.x, cz: camT.z, moved: false };
   });
   canvas.addEventListener('pointermove', e => {
+    if (!active) return;
     if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && pts.size >= 2) {
       const t = two(); zoom = Math.max(ZMIN, Math.min(ZMAX, pinch.z0 * pinch.d0 / Math.max(20, t.d))); // กางนิ้ว = ซูมเข้า (ใกล้ขึ้น) · หุบนิ้ว = ซูมออก (ผู้ออกแบบยืนยัน 3 ธ.ค.)
@@ -140,6 +143,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     camT.x = down.cx - dx * k; camT.z = down.cz - dy * k * 1.3; free = true; clampCam();
   });
   const up = e => {
+    if (!active) { pts.clear(); down = null; pinch = null; return }
     pts.delete(e.pointerId); if (pinch) { if (pts.size < 2) pinch = null; return }
     if (!down || e.pointerId !== down.id) return; const d = down; down = null;
     if (d.moved) return; const g = groundAt(e.clientX, e.clientY); if (!g) return; const [x, z] = g, s = S();
@@ -154,7 +158,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     walkTo(o, () => { face.y = Math.atan2(center(o)[0] - pos.x, center(o)[1] - pos.y); hooks.onUse && hooks.onUse(o) });
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { zoom = Math.max(ZMIN, Math.min(ZMAX, zoom * (e.deltaY > 0 ? 1.1 : .9))) }, { passive: true });
+  canvas.addEventListener('wheel', e => { if (!active) return; zoom = Math.max(ZMIN, Math.min(ZMAX, zoom * (e.deltaY > 0 ? 1.1 : .9))) }, { passive: true });
   function tapFx(x, z) { const m = new THREE.Mesh(new THREE.RingGeometry(.15, .22, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); scene.add(m); fx.push({ m, t: 0 }) }
   const fx = [];
   function clampCam() { const b = F.bounds(S()); camT.x = Math.max(b.x0 - 2, Math.min(b.x1 + 2, camT.x)); camT.z = Math.max(b.z0 - 2, Math.min(b.z1 + 4, camT.z)) }
@@ -265,7 +269,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   function resize(w, h) { cam.aspect = w / h; cam.updateProjectionMatrix() }
   function render() { renderer.render(scene, cam) }
   return {
-    get zoom() { return zoom }, get camTarget() { return [camT.x, camT.z] }, scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo, showTools, hideTools, setExpand,
+    setActive: b => { active = b; if (!b) { hideTools(); for (const b2 of badges.values()) b2.style.display = 'none' } }, get zoom() { return zoom }, get camTarget() { return [camT.x, camT.z] }, scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo, showTools, hideTools, setExpand,
     setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile,
     toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], teleport: (x, z) => { pos.set(x, z); path = null },
     pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },
