@@ -61,6 +61,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // ลากนิ้วเดิน
   const p0 = await ev(() => __kf.view.farmerPos()); await p.mouse.move(195, 500); await p.mouse.down(); await p.mouse.move(195, 560, { steps: 5 }); await p.waitForTimeout(700); await p.mouse.up();
   const p1 = await ev(() => __kf.view.farmerPos()); console.log('เดิน:', p0.map(v => v.toFixed(1)), '→', p1.map(v => v.toFixed(1))); if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < .5) errs.push('ลากเดินไม่ได้');
+  // บีบ/ถ่างสองนิ้ว
+  const pinchTo = (d0, d1) => p.evaluate(([d0, d1]) => { const c = document.getElementById('c'), f = (t, id, x) => c.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: 420, bubbles: true, pointerType: 'touch', isPrimary: id === 11 }));
+    f('pointerdown', 11, 195 - d0 / 2); f('pointerdown', 12, 195 + d0 / 2); for (let i = 1; i <= 5; i++) { const d = d0 + (d1 - d0) * i / 5; f('pointermove', 11, 195 - d / 2); f('pointermove', 12, 195 + d / 2) } f('pointerup', 11, 195 - d1 / 2); f('pointerup', 12, 195 + d1 / 2); return __kf.view.zoom }, [d0, d1]);
+  const z1 = await pinchTo(100, 200); await p.waitForTimeout(400); await shot('9d-zoom-in'); const z2 = await pinchTo(200, 40); await p.waitForTimeout(400); await shot('9e-zoom-out');
+  console.log('ซูม:', z1.toFixed(2), z2.toFixed(2)); if (!(z1 < .6 && z2 > 1.5)) errs.push('บีบนิ้วซูมไม่ได้');
+  await pinchTo(100, 100);
   // เซฟ → โหลด
   await ev(() => __kf.save()); await p.reload(); await p.waitForTimeout(800); await p.click('[data-l="guest"]'); await p.waitForTimeout(1200);
   const ld = await ev(() => ({ name: __kf.S.name, objs: __kf.S.objs.length })); console.log('โหลด:', JSON.stringify(ld)); if (ld.name !== 'ลิน') errs.push('โหลดเซฟไม่ได้');

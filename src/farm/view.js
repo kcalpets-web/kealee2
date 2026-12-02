@@ -19,7 +19,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   let builtSize = 0, farmer = null, farmerKey = '';
   const pos = new THREE.Vector2(...(S().pos || [.5, 1.5])), face = { y: 0 };
   let joy = null, path = null, onArrive = null, busy = null, walkT = 0;
-  const camT = new THREE.Vector3(pos.x, 0, pos.y); let zoom = 1, buildOn = false, ghost = null;
+  const camT = new THREE.Vector3(pos.x, 0, pos.y); let zoom = 1, bz = 1, free = false, buildOn = false, ghost = null; // zoom = ผู้เล่นย่อ/ขยาย · bz = โหมดสร้างถอยกล้อง · free = เลื่อนกล้องเอง (ไม่ตามตัว)
 
   // ---------- พื้น รั้ว ฉากรอบนอก ----------
   function buildWorld() {
@@ -109,17 +109,33 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
 
   // ---------- นิ้ว: ลาก = จอยสติ๊ก/เลื่อนกล้อง · แตะ = ใช้ของ ----------
   const joyEl = document.createElement('div'); joyEl.className = 'joy'; joyEl.innerHTML = '<i></i>'; overlay.appendChild(joyEl);
-  let down = null;
-  canvas.addEventListener('pointerdown', e => { down = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: camT.x, cz: camT.z, moved: false }; canvas.setPointerCapture(e.pointerId) });
+  // สองนิ้ว: ถ่าง/บีบ = ย่อขยาย · ลากสองนิ้ว = เลื่อนดูรอบๆ (เดินอีกครั้งกล้องกลับมาตามตัว)
+  let down = null, pinch = null; const pts = new Map();
+  const ZMIN = .45, ZMAX = 1.8, two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  canvas.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId) } catch (er) { /* ไม่มีนิ้วจริง (ทดสอบ) */ }
+    if (pts.size === 2) { // เริ่มบีบ: ยกเลิกจอยสติ๊ก/แตะ
+      down = null; joy = null; joyEl.style.display = 'none'; const t = two(); pinch = { d0: t.d, z0: zoom, x0: t.x, y0: t.y, cx: camT.x, cz: camT.z }; return;
+    }
+    if (pts.size > 2) return;
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: camT.x, cz: camT.z, moved: false };
+  });
   canvas.addEventListener('pointermove', e => {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const t = two(); zoom = Math.max(ZMIN, Math.min(ZMAX, pinch.z0 * pinch.d0 / Math.max(20, t.d)));
+      const k = 22 / canvas.clientWidth * zoom * bz; camT.x = pinch.cx - (t.x - pinch.x0) * k; camT.z = pinch.cz - (t.y - pinch.y0) * k * 1.3; clampCam();
+      if (Math.hypot(t.x - pinch.x0, t.y - pinch.y0) > 8) free = true; return;
+    }
     if (!down || e.pointerId !== down.id) return; const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (!down.moved && Math.hypot(dx, dy) > 12) { down.moved = true; if (!buildOn) { path = null; onArrive = null; busy = null; joyEl.style.display = 'block'; joyEl.style.left = down.x - overlay.getBoundingClientRect().left + 'px'; joyEl.style.top = down.y - overlay.getBoundingClientRect().top + 'px' } }
     if (!down.moved) return;
-    if (buildOn) { const k = 18 / canvas.clientWidth * zoom * 1.6; camT.x = down.cx - dx * k; camT.z = down.cz - dy * k; clampCam(); return }
+    if (buildOn) { const k = 18 / canvas.clientWidth * zoom * bz * 1.6; camT.x = down.cx - dx * k; camT.z = down.cz - dy * k; clampCam(); return }
     const L = Math.hypot(dx, dy), m = Math.min(L, 50); joy = [dx / L * m / 50, dy / L * m / 50];
     joyEl.firstChild.style.transform = `translate(${dx / L * m}px,${dy / L * m}px)`;
   });
   const up = e => {
+    pts.delete(e.pointerId); if (pinch) { if (pts.size < 2) pinch = null; return }
     if (!down || e.pointerId !== down.id) return; const d = down; down = null; joy = null; joyEl.style.display = 'none';
     if (d.moved) return; const g = groundAt(e.clientX, e.clientY); if (!g) return; const [x, z] = g, s = S();
     if (buildOn) { hooks.onBuildTap && hooks.onBuildTap(x, z, F.at(s, x, z)); return }
@@ -129,7 +145,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     walkTo(o, () => { face.y = Math.atan2(center(o)[0] - pos.x, center(o)[1] - pos.y); hooks.onUse && hooks.onUse(o) });
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { zoom = Math.max(.7, Math.min(1.8, zoom * (e.deltaY > 0 ? 1.1 : .9))) }, { passive: true });
+  canvas.addEventListener('wheel', e => { zoom = Math.max(ZMIN, Math.min(ZMAX, zoom * (e.deltaY > 0 ? 1.1 : .9))) }, { passive: true });
   function tapFx(x, z) { const m = new THREE.Mesh(new THREE.RingGeometry(.15, .22, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); scene.add(m); fx.push({ m, t: 0 }) }
   const fx = [];
   function clampCam() { const h = S().size / 2 + 2; camT.x = Math.max(-h, Math.min(h, camT.x)); camT.z = Math.max(-h, Math.min(h + 2, camT.z)) }
@@ -171,7 +187,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
 
   // ---------- โหมดสร้าง ----------
   const footMat = new THREE.MeshBasicMaterial({ color: 0x5ad06a, transparent: true, opacity: .45, depthWrite: false });
-  function setBuild(on) { buildOn = on; if (gridLines) gridLines.visible = on; if (!on) setGhost(null); zoom = on ? 1.35 : 1; if (on) { camT.set(pos.x, 0, pos.y) } }
+  function setBuild(on) { buildOn = on; if (gridLines) gridLines.visible = on; if (!on) setGhost(null); bz = on ? 1.35 : 1; free = false; if (on) { camT.set(pos.x, 0, pos.y) } }
   function setGhost(g) { // g = {k, x, z, r, moving}
     if (ghost) { scene.remove(ghost.m); scene.remove(ghost.f) } ghost = null; if (!g) return;
     const m = model(THREE, BUILD_PARTS[g.k]()), [w, d] = F.dims(g.k, g.r);
@@ -210,8 +226,10 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
       let d = face.y - farmer.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); farmer.rotation.y += d * Math.min(1, dt * 14);
       farmer.rotation.z = moving ? Math.sin(walkT * 11) * .06 : busy ? Math.sin(T * 20) * .08 : 0;
     }
-    if (!buildOn) camT.lerp(new THREE.Vector3(pos.x, 0, pos.y), Math.min(1, dt * 5));
-    const off = new THREE.Vector3(0, 15.5, 12).multiplyScalar(zoom * (cam.aspect < .7 ? 1.08 : 1)); cam.position.copy(camT).add(off); cam.lookAt(camT.x, 0, camT.z - .3);
+    scene.fog.near = 30 * zoom * bz; scene.fog.far = 60 * zoom * bz; // หมอกถอยตามระยะกล้อง (ซูมออกแล้วไม่ขุ่น)
+    if (moving) free = false; // เดินแล้วกล้องกลับมาตามตัว
+    if (!buildOn && !free) camT.lerp(new THREE.Vector3(pos.x, 0, pos.y), Math.min(1, dt * 5));
+    const off = new THREE.Vector3(0, 15.5, 12).multiplyScalar(zoom * bz * (cam.aspect < .7 ? 1.08 : 1)); cam.position.copy(camT).add(off); cam.lookAt(camT.x, 0, camT.z - .3);
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; f.m.scale.setScalar(1 + f.t * 4); f.m.material.opacity = 1 - f.t / .4; if (f.t > .4) { scene.remove(f.m); fx.splice(i, 1) } }
     if ((cropT -= dt) <= 0) { cropT = .5; sync() }
     placeTools();
@@ -220,7 +238,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   function resize(w, h) { cam.aspect = w / h; cam.updateProjectionMatrix() }
   function render() { renderer.render(scene, cam) }
   return {
-    scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo, showTools, hideTools,
+    get zoom() { return zoom }, scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo, showTools, hideTools,
     setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile,
     toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], teleport: (x, z) => { pos.set(x, z); path = null },
     pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },
