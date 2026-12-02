@@ -117,7 +117,7 @@ function startGame() {
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
-  PL.ensure(S); if (!S.pets.length) { save(S); return starterPick() } // เซฟเก่าที่ยังไม่มีสัตว์ → เลือกตัวแรก
+  seenInit();   PL.ensure(S); if (!S.pets.length) { save(S); return starterPick() } // เซฟเก่าที่ยังไม่มีสัตว์ → เลือกตัวแรก
   view.setActive(true); A.ensure(S); if (A.bagCount(S)) { const got = A.deposit(S); toast('🎒 ของจากการผจญภัยเข้าคลังแล้ว ' + cost(got)); save(S) }
 }
 function onGate() { kingdomPop() }
@@ -151,7 +151,7 @@ function leaveArea() {
   const got = A.deposit(S); S.adv.cur = null; startGame(); view.teleport(.5, F.gateZ(S) - 1.5);
   toast(Object.keys(got).length ? '🏠 กลับถึงฟาร์ม · เข้าคลัง ' + cost(got) : '🏠 กลับถึงฟาร์ม'); after();
 }
-function lvUp(n) { if (n) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); hud() } }
+function lvUp(n) { if (n) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); hud(); const k = newList().length; if (k) { toast(`🛒 ของใหม่ในร้าน ${k} ชิ้น`); navBadge() } } }
 function onUse(o) {
   if (o.deb) { const D = DEBRIS[o.k]; view.work(o, D.sec, () => { const r = F.clearDebris(S, o.id); if (r) { view.pop(o, Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); bagBump(); view.sync(); lvUp(r.up); after() } }); return }
   if (o.k === 'plot') {
@@ -223,34 +223,60 @@ function nav(t) {
   if (t === 'bag') { bagPop(); return }
   if (t === 'adv') { kingdomPop(); return }
   if (t === 'pets') { petsPop(); return }
-  tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join('');
+  tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join(''); navBadge();
   $('buildBar').classList.toggle('on', build); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
 }
 $('nav').addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) nav(t.dataset.tab === tab && tab === 'build' ? 'farm' : t.dataset.tab) });
 
 // ---------- โหมดสร้าง ----------
 let bcat = 'farm';
+// ---------- ของใหม่ในร้าน (ผู้ออกแบบ 4 ธ.ค.): ปลดล็อกแล้วแต่ยังไม่เคยเห็น = "ใหม่!" · S.seen = รายการที่เปิดดูแล้ว ----------
+function shopItems() {
+  return [...Object.entries(BUILD).filter(([, b]) => !b.fixed).map(([k, b]) => ({ key: 'b:' + k, cat: b.cat, it: b, ic: b.ic, nm: b.name })),
+    ...Object.entries(CROPS).map(([k, c]) => ({ key: 'c:' + k, cat: 'farm', it: c, ic: c.ic, nm: 'เมล็ด' + c.name })),
+    ...Object.entries(EGGS).map(([k, e]) => ({ key: 'e:' + k, cat: 'egg', it: e, ic: SPECIES[e.sp].ic, nm: eggName(k) })),
+    ...Object.entries(FOODS).map(([k, f]) => ({ key: 'f:' + k, cat: 'food', it: f, ic: f.ic, nm: f.name }))];
+}
+const unlocked = () => shopItems().filter(q => !F.lockOf(S, q.it));
+function seenInit() { if (!S.seen) S.seen = unlocked().map(q => q.key) } // ครั้งแรก: ของที่มีอยู่แล้วไม่นับเป็นของใหม่
+const isNew = key => !(S.seen || []).includes(key);
+const newList = cat => { seenInit(); return unlocked().filter(q => isNew(q.key) && (!cat || q.cat === cat)) };
+function markSeen(cat) { const n = newList(cat); if (n.length) { S.seen.push(...n.map(q => q.key)); save(S) } }
+function navBadge() { const n = newList().length, el = document.querySelector('#nav [data-tab="build"]'); if (!el) return; let b = el.querySelector('.nb'); if (!n) { b && b.remove(); return } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = n }
+// ได้แบบแปลน → ป๊อปอัปบอกของที่ปลดล็อก + ไปดูที่ร้าน
+function onBlueprint(id) {
+  const keys = F.grantBlueprint(S, id); if (!keys) return null; after(); navBadge();
+  const got = shopItems().filter(q => q.it.bp === id);
+  pop(`<h2>📜 ได้แบบแปลน!</h2><div class="s" style="text-align:center;margin-bottom:8px">${BLUEPRINTS[id].from}</div>
+    <div class="grid">${got.map(q => `<div class="cell"><span>${q.ic}</span><small>${q.nm}</small>${F.lockOf(S, q.it) ? `<small style="color:#c0503a">${lockTxt(F.lockOf(S, q.it))}</small>` : ''}</div>`).join('')}</div>
+    <div class="btn big" data-go style="margin-top:12px">🛒 ไปดูที่ร้าน</div><div class="btn big off" data-x style="margin-top:8px">ไว้ทีหลัง</div>`, e => {
+    if (!e.target.closest('[data-go]')) return; close(); bcat = (got.find(q => !F.lockOf(S, q.it)) || got[0]).cat; nav('build');
+  });
+  return keys;
+}
 function catalog() {
   // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
   view.setBuild(bcat === 'farm' || bcat === 'deco');
-  const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['food', '🍪 อาหาร'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
+  const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['food', '🍪 อาหาร'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
+  const NEW = '<em class="new">ใหม่!</em>', fresh = new Set(newList(bcat).map(q => q.key)); setTimeout(() => { markSeen(bcat); navBadge() }, 0); // เห็นแล้วรอบนี้ → รอบหน้าไม่ขึ้น
   if (bcat === 'egg' || bcat === 'food') {
     const items = bcat === 'egg' ? Object.entries(EGGS).map(([k, e]) => ({ k, e, ic: SPECIES[e.sp].ic, nm: eggName(k), sub: `${RAR[e.rar].name} · ฟัก ${e.sec / 60} นาที`, have: (S.eggs || {})[k] || 0, col: RAR[e.rar].col }))
       : Object.entries(FOODS).map(([k, e]) => ({ k, e, ic: e.ic, nm: e.name, sub: `+${e.exp} EXP`, have: (S.food || {})[k] || 0 }));
     $('buildBar').innerHTML = seg + `<div class="cat">${items.map(({ k, e, ic, nm, sub, have, col }) => { const lock = F.lockOf(S, e), ok = S.inv.coin >= e.coin;
-      return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'} ${lock && lock.bp ? 'bp' : ''}" data-buy="${bcat}:${k}" style="${col ? 'border-color:' + col : ''}"><b>${lock ? (lock.bp ? '📜' : '🔒') : ic}</b><div>${nm}</div><small>${lock ? lockTxt(lock) : sub}</small><small>${lock ? '' : '🪙' + e.coin}${have ? ' · มี ' + have : ''}</small></div>` }).join('')}</div>
+      return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'} ${lock && lock.bp ? 'bp' : ''}" data-buy="${bcat}:${k}" style="${col ? 'border-color:' + col : ''}">${fresh.has((bcat === 'egg' ? 'e:' : 'f:') + k) ? NEW : ''}<b>${lock ? (lock.bp ? '📜' : '🔒') : ic}</b><div>${nm}</div><small>${lock ? lockTxt(lock) : sub}</small><small>${lock ? '' : '🪙' + e.coin}${have ? ' · มี ' + have : ''}</small></div>` }).join('')}</div>
       <div class="s" style="text-align:center;margin-top:4px">${bcat === 'egg' ? 'ซื้อไข่ → แตะ 🪺 รังฟักไข่ในฟาร์มเพื่อฟัก' : 'ซื้ออาหาร → ให้อาหารที่ 🐾 สัตว์'}</div>`;
     return;
   }
   const list = Object.entries(BUILD).filter(([, b]) => !b.fixed && b.cat === bcat);
   $('buildBar').innerHTML = seg + `
-   <div class="cat">${list.map(([k, b]) => { const lock = F.lockOf(S, b), ok = F.canPay(S, b.cost); return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'} ${lock && lock.bp ? 'bp' : ''}" data-b="${k}"><b>${lock ? (lock.bp ? '📜' : '🔒') : b.ic}</b><div>${b.name}</div><small>${lock ? lockTxt(lock) : cost(b.cost)}</small><small>${b.w}×${b.d}</small></div>` }).join('')}</div>
+   <div class="cat">${bcat === 'farm' ? Object.entries(CROPS).map(([k, c]) => { const lock = F.lockOf(S, c); return `<div class="it ${lock ? 'lock' : ''} ${lock && lock.bp ? 'bp' : ''}" data-seed="${k}">${fresh.has('c:' + k) ? NEW : ''}<b>${lock ? (lock.bp ? '📜' : '🔒') : c.ic}</b><div>เมล็ด${c.name}</div><small>${lock ? lockTxt(lock) : '🪙' + c.seed + '/แปลง'}</small><small>ปลูกที่แปลง</small></div>` }).join('') : ''}${list.map(([k, b]) => { const lock = F.lockOf(S, b), ok = F.canPay(S, b.cost); return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'} ${lock && lock.bp ? 'bp' : ''}" data-b="${k}">${fresh.has('b:' + k) ? NEW : ''}<b>${lock ? (lock.bp ? '📜' : '🔒') : b.ic}</b><div>${b.name}</div><small>${lock ? lockTxt(lock) : cost(b.cost)}</small><small>${b.w}×${b.d}</small></div>` }).join('')}</div>
    <div class="s" style="text-align:center;margin-top:4px">เลือกของ → แตะพื้นเพื่อวาง · แตะของที่วางแล้วเพื่อย้าย/เก็บ · ลากเพื่อเลื่อนดู</div>`;
 }
 $('buildBar').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); bcat = c.dataset.cat; view.setGhost(null); catalog(); return }
   const by = e.target.closest('[data-buy]'); if (by) { const [cat, k] = by.dataset.buy.split(':'), it = cat === 'egg' ? EGGS[k] : FOODS[k]; const l = F.lockOf(S, it); if (l) return toast(lockMsg(l));
     if (!(cat === 'egg' ? PL.buyEgg(S, k) : PL.buyFood(S, k))) return toast('🪙 เหรียญไม่พอ'); toast(`🛒 ซื้อ${cat === 'egg' ? eggName(k) : it.name}แล้ว`); after(); catalog(); return }
+  const sd = e.target.closest('[data-seed]'); if (sd) { const c = CROPS[sd.dataset.seed], l = F.lockOf(S, c); return toast(l ? lockMsg(l) : `${c.ic} เมล็ด${c.name} · แตะแปลงผักว่างแล้วเลือกเมล็ดเพื่อปลูก`) }
   const b = e.target.closest('[data-b]'); if (!b) return; const k = b.dataset.b, B = BUILD[k];
   { const l = F.lockOf(S, B); if (l) return toast(lockMsg(l)) } if (!F.canPay(S, B.cost)) return toast('ของไม่พอ: ' + cost(B.cost));
   const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar();
@@ -404,7 +430,7 @@ function loop(now) {
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && mode === 'game') { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { enterArea, leaveArea, get adv() { return adv }, advLogic: A, openExpand, get user() { return user }, who: getWho, grant: id => { const r = F.grantBlueprint(S, id); after(); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { enterArea, leaveArea, get adv() { return adv }, advLogic: A, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 toTitle(); requestAnimationFrame(loop);
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});

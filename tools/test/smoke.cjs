@@ -61,7 +61,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     if (await ev(() => __kf.S.objs.length) !== n0 + 1) errs.push('วางของไม่ได้');
   }
   await p.click('[data-g="x"]'); await p.waitForTimeout(200); await p.click('[data-cat="deco"]'); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector('.cat').scrollLeft = 200); await shot('9a-deco-locked');
-  const got = await ev(() => { __kf.S.lv = 4; return __kf.grant('k1boss') }); if (!got || !got.includes('statue')) errs.push('แบบแปลนไม่ทำงาน'); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector('.cat').scrollLeft = 400); await shot('9b-deco-unlocked');
+  const got = await ev(() => { __kf.S.lv = 4; return __kf.grant('k1boss') }); if (!got || !got.includes('statue')) errs.push('แบบแปลนไม่ทำงาน'); await p.waitForTimeout(300); await shot('9a2-blueprint-pop');
+  if (!(await p.$('#modal.on [data-go]'))) errs.push('ไม่มีป๊อปอัปแบบแปลน'); await p.click('#modal [data-x]'); await p.waitForTimeout(200);
+  const nb = await ev(() => { const e = document.querySelector('#nav .nb'); return e ? +e.textContent : 0 }); console.log('ของใหม่ในร้าน:', nb); if (!nb) errs.push('ปุ่มร้านไม่ขึ้นจุดของใหม่');
+  await p.click('[data-cat="farm"]'); await p.waitForTimeout(300); await shot('9a3-new-farm'); if (!(await p.$('.it .new'))) errs.push('ไม่มีป้ายใหม่!'); await p.click('[data-cat="deco"]'); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector('.cat').scrollLeft = 400); await shot('9b-deco-unlocked');
   await p.click('[data-b="statue"]'); await p.waitForTimeout(300); await shot('9c-statue'); await p.click('[data-g="x"]'); await p.waitForTimeout(200);
   await p.click('[data-b="path"]'); await p.waitForTimeout(300); await shot('9-build-deco');
   await p.click('[data-g="x"]'); await p.click('[data-tab="build"]'); await ev(() => __kf.view.teleport(.5, 1.5)); await p.waitForTimeout(1000); await p.waitForTimeout(300);
