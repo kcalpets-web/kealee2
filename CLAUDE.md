@@ -13,7 +13,7 @@ repo แยกจาก `kcalpets-web/KcalPets` (Luthonia · เป็นสุ�
 ## โครงสร้าง (ES modules ไม่มีขั้น build)
 ```
 index.html          หน้าเกม + CSS
-sw.js               ออฟไลน์ของ idle/ เอง (scope ./) · เปลี่ยน VERSION ทุกครั้งที่ปล่อย
+sw.js               ออฟไลน์ของเกม (scope ./) · เปลี่ยน VERSION ทุกครั้งที่ปล่อย
 lib/three.module.min.js
 src/data.js         ตัวเลขทั้งหมด (VER · ด่าน · อัปเกรด · น้อง · เควส)
 src/state.js        เซฟ/โหลด · stats() · offline()      (ไม่มี three → ใช้ใน node ได้)

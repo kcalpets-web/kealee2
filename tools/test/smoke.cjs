@@ -8,11 +8,11 @@ const errs = [];
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true });
-  await ctx.route('http://k2.local/**', r => { const f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/idle/, '')); r.fulfill({ body: fs.readFileSync(f.endsWith('/') ? f + 'index.html' : f), contentType: T[path.extname(f) || '.html'] || 'application/octet-stream' }) });
+  await ctx.route('http://k2.local/**', r => { const f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealee2/, '')); r.fulfill({ body: fs.readFileSync(f.endsWith('/') ? f + 'index.html' : f), contentType: T[path.extname(f) || '.html'] || 'application/octet-stream' }) });
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console: ' + m.text()));
   const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) };
-  await p.goto('http://k2.local/idle/'); await p.waitForTimeout(1500); await shot('1-title');
+  await p.goto('http://k2.local/kealee2/'); await p.waitForTimeout(1500); await shot('1-title');
   await p.click('#startB'); await p.waitForTimeout(800);
   await p.click('[data-k="body"][data-v="m"]'); await p.click('[data-k="hair"][data-v="0"]'); await p.click('[data-k="outfit"][data-v="1"]');
   await p.fill('#nm', 'ทดสอบ'); await p.waitForTimeout(300); await shot('2-create');

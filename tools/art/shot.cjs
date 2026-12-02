@@ -1,5 +1,5 @@
 // ถ่ายภาพตัวอย่าง: NODE_PATH=$(npm root -g) node tools/art/shot.cjs <outdir> [battle town night pets]
-// เสิร์ฟไฟล์จากโฟลเดอร์ idle/ ผ่าน page.route (ไม่ต้องเปิดเซิร์ฟเวอร์)
+// เสิร์ฟไฟล์จากราก repo ผ่าน page.route (ไม่ต้องเปิดเซิร์ฟเวอร์)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..');
