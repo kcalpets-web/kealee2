@@ -32,9 +32,9 @@ html,body{width:390px;height:844px;overflow:hidden;background:#0d1a2b;font-famil
 <div id="ui"></div>
 <script type="module">
 import * as THREE from '../../lib/three.module.min.js';
-import { beast } from './beasts.js';
-import { hero as heroR } from './hero.js';
-import { monster } from './monsters.js';
+import { beast } from '../../src/art/beasts.js';
+import { hero as heroR } from '../../src/art/hero.js';
+import { monster } from '../../src/art/monsters.js';
 const W=390,H=844,scene_=new URLSearchParams(location.search).get('s')||'battle';
 const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
 R.setPixelRatio(window.devicePixelRatio||1);R.setSize(W,H,false);

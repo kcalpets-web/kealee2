@@ -1,0 +1,36 @@
+# Kealee2 (idle/) — คู่มือสำหรับ Claude Code
+
+Idle RPG มือถือแนวตั้ง · โลก KEALEE · ลิงก์ https://kcalpets-web.github.io/KcalPets/idle/
+แผนและคำตัดสินของผู้ออกแบบ: `docs/PLAN.md` (อ่านก่อนเริ่มงาน)
+
+## กฎ
+- ตอบภาษาไทย สั้น อ่านบนมือถือ · งานภาพส่งภาพให้ดูก่อนขึ้นเกม
+- ห้ามแตะไฟล์เกมอื่น (ราก = Luthonia · `pensuk/` · `newgame/`)
+- ไม่มีปุ่มเงินจริง · ห้ามมีอีเมลผู้ออกแบบในไฟล์ · เซฟอยู่บนเครื่องผู้เล่น (`kealee2_save_v1`)
+- ขึ้น main เมื่อผู้ออกแบบบอก "ขึ้นเว็บได้" เท่านั้น
+- ภาพ: low-poly เหลี่ยมเรียบ สีเป็นก้อน · สัตว์/คน/มอนสเตอร์ **สมจริงแบบมินิมอล** (ไม่ใช่ตัวการ์ตูนหัวโต)
+
+## โครงสร้าง (ES modules ไม่มีขั้น build)
+```
+index.html          หน้าเกม + CSS
+sw.js               ออฟไลน์ของ idle/ เอง (scope ./) · เปลี่ยน VERSION ทุกครั้งที่ปล่อย
+lib/three.module.min.js
+src/data.js         ตัวเลขทั้งหมด (VER · ด่าน · อัปเกรด · น้อง · เควส)
+src/state.js        เซฟ/โหลด · stats() · offline()      (ไม่มี three → ใช้ใน node ได้)
+src/battle.js       ตรรกะการต่อสู้ tick() · จับน้อง · บอส (ไม่มี three)
+src/world.js        ฉากเกาะวาเนยา · ฉากกลางคืนหน้าเริ่ม
+src/main.js         ฉาก 3D · HUD · แผงล่าง · ป๊อปอัป · หน้าสร้างตัว · บูต
+src/art/            hero.js (คน) · beasts.js (น้อง) · monsters.js (มอนสเตอร์)
+tools/sim.js        จำลองผู้เล่น → เวลาผ่านแต่ละบอส: node idle/tools/sim.js 5
+tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ
+tools/art/          ห้องทำภาพตัวอย่าง (mock.html · pets/hero/monsters/create.html · shot.cjs)
+```
+- HUD สร้างครั้งเดียว (`hudInit`) แล้วอัปเดตค่า — อย่าเขียน innerHTML ใหม่ทุกเฟรม (ปุ่มจะแตะไม่ติด)
+- hook ทดสอบ: `window.__k2` (S, B, startGame, away(วินาที))
+
+## ทดสอบก่อน commit
+```bash
+node idle/tools/sim.js 5                                   # บาลานซ์ (เป้า: บอส 1-10 ~4 ชม. เล่นจริง)
+NODE_PATH=$(npm root -g) node idle/tools/test/smoke.cjs /tmp/k2   # ต้องจบด้วย ✅ ผ่าน
+grep -rl "@gmail" idle/ && echo "มีอีเมล!"                    # ต้องไม่มีผล
+```

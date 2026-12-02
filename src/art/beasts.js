@@ -70,7 +70,7 @@ const SPECIES = {
 };
 
 export function beast(T, kind = 'fox', opts = {}) {
-  const S = SPECIES[kind], G = new T.Group(), parts = [];
+  const TINT = new T.Color(), S = SPECIES[kind], G = new T.Group(), parts = [];
   const add = (m, part) => { m.userData.part = part; G.add(m); parts.push(m); return m };
   // ลำตัว: โปรไฟล์จากสะโพก(หลัง)ไปไหล่(หน้า)
   const n = S.body.length, prof = S.body.map((r, i) => [r, -S.len / 2 + S.len * i / (n - 1)]);
@@ -122,7 +122,7 @@ export function beast(T, kind = 'fox', opts = {}) {
     for (let i = 0; i < p.count; i += 3) {
       v.set(0, 0, 0); for (let k = 0; k < 3; k++) v.add(new T.Vector3(p.getX(i + k), p.getY(i + k), p.getZ(i + k)));
       v.multiplyScalar(1 / 3).applyMatrix4(m.matrixWorld);
-      c.setHex(S.paint(v, m.userData.part)); c.offsetHSL(0, 0, (hsh(i, v.x * 9, v.z * 9) - .5) * .06);
+      c.setHex(S.paint(v, m.userData.part)); if (opts.tint && m.userData.part !== 'eye' && m.userData.part !== 'nose') c.lerp(TINT.set(opts.tint), opts.tintK || .35); c.offsetHSL(0, 0, (hsh(i, v.x * 9, v.z * 9) - .5) * .06);
       for (let k = 0; k < 3; k++) cols.push(c.r, c.g, c.b);
     }
     g.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();

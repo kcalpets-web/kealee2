@@ -1,4 +1,4 @@
-// ถ่ายภาพตัวอย่าง: NODE_PATH=$(npm root -g) node idle/tools/art/shot.js <outdir> [battle town night pets]
+// ถ่ายภาพตัวอย่าง: NODE_PATH=$(npm root -g) node idle/tools/art/shot.cjs <outdir> [battle town night pets]
 // เสิร์ฟไฟล์จากโฟลเดอร์ idle/ ผ่าน page.route (ไม่ต้องเปิดเซิร์ฟเวอร์)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');

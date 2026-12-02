@@ -6,8 +6,8 @@
 <div id="ui"></div>
 <script type="module">
 import * as THREE from '../../lib/three.module.min.js';
-import { monster } from './monsters.js';
-import { hero } from './hero.js';
+import { monster } from '../../src/art/monsters.js';
+import { hero } from '../../src/art/hero.js';
 const W=1600,H=900,R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
 R.setPixelRatio(devicePixelRatio);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setScissorTest(true);R.setClearColor(0,0);
 function scene(){const S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xf4f0ff,0x8a7a60,1.1));

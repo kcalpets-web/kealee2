@@ -9,7 +9,7 @@ canvas{position:absolute;inset:0;width:390px;height:844px}#ui{position:absolute;
 <canvas id="c"></canvas><div id="ui"></div>
 <script type="module">
 import * as THREE from '../../lib/three.module.min.js';
-import { hero } from './hero.js';
+import { hero } from '../../src/art/hero.js';
 const W=390,H=844,R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
 R.setPixelRatio(devicePixelRatio);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setScissorTest(true);R.setClearColor(0,0);
 function scene(bg){const S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xdfe8ff,0x4a4030,1.0));

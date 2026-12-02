@@ -12,7 +12,7 @@ canvas{position:absolute;inset:0}
 <div id="ui"></div>
 <script type="module">
 import * as THREE from '../../lib/three.module.min.js';
-import { beast } from './beasts.js';
+import { beast } from '../../src/art/beasts.js';
 const W=1600,H=900,R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
 R.setPixelRatio(devicePixelRatio);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setScissorTest(true);R.setClearColor(0,0);
 const K=[['fox','จิ้งจอก','fox',1],['wolf','หมาป่า','wolf',.66],['deer','กวาง','deer',.46]];

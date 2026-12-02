@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#13202f">
+<title>Kealee2</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;background:#0b1320;overflow:hidden;font-family:'Noto Sans Thai',Loma,Tahoma,sans-serif;color:#fff;touch-action:manipulation}
+#app{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;overflow:hidden;background:#13202f;--pan:300px}
+#c{position:absolute;left:0;top:0;width:100%;display:block}
+.scr{position:absolute;inset:0;display:none}.scr.on{display:block}
+.pill{background:rgba(14,28,44,.8);border:2px solid rgba(255,255,255,.14);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tap{cursor:pointer}.tap:active{transform:scale(.96)}
+.bar{height:6px;border-radius:3px;background:rgba(0,0,0,.5);overflow:hidden}.bar i{display:block;height:100%}
+.btn{background:linear-gradient(#ffcf3f,#f0a020);color:#4a2a00;border-radius:10px;padding:6px 10px;font-weight:900;font-size:13px;border-bottom:3px solid #b56d00;text-align:center;cursor:pointer}
+.btn:active{transform:translateY(2px);border-bottom-width:1px}
+.btn.off{background:#3a4c62;color:#8ea4bf;border-bottom-color:#26364a}
+.btn.blue{background:linear-gradient(#7ad0ff,#3a90d8);color:#fff;border-bottom-color:#1f5f98}
+.btn.big{padding:12px;font-size:17px;border-radius:14px;border-bottom-width:4px}
+.s{font-size:11px;color:#9fb3cc}.t{font-size:14px;font-weight:700}
+/* ---- ต่อสู้ ---- */
+#hud{position:absolute;left:0;right:0;top:0;bottom:var(--pan);pointer-events:none}
+#hud>*{pointer-events:auto}
+#ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hp{position:absolute;width:44px;transform:translate(-50%,-100%)}
+.hp .bar{border:1px solid rgba(0,0,0,.55);height:6px}
+.tag{position:absolute;transform:translate(-50%,-100%);font-size:11px;padding:2px 8px;pointer-events:auto}
+.dmg{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:17px;color:#fff;text-shadow:0 2px 0 #7a2e10,0 0 5px rgba(0,0,0,.6);animation:up .9s ease-out forwards;white-space:nowrap}
+.dmg.cr{color:#ffd23f;font-size:23px}.dmg.g{color:#ffe27a;font-size:13px}.dmg.h{color:#ff7a7a;font-size:14px}.dmg.p{color:#ffb070}
+@keyframes up{0%{opacity:0;margin-top:6px}15%{opacity:1}100%{opacity:0;margin-top:-40px}}
+.catchBtn{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:translate(-50%,-100%) scale(1.08)}}
+#skills{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+.sk{width:54px;height:54px;border-radius:50%;background:#2f4a6a;border:3px solid #ffd23f;display:flex;align-items:center;justify-content:center;font-size:22px;position:relative}
+.sk .cd{position:absolute;inset:-3px;border-radius:50%;pointer-events:none}.sk b{font-weight:400}
+.sk span{position:absolute;bottom:-15px;font-size:10px;white-space:nowrap;text-shadow:0 1px 2px #000}
+.sk.lock{border-color:#5a7090;filter:grayscale(1);opacity:.7}
+#autoB{width:44px;height:44px;margin-top:5px;border-radius:12px;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid}
+/* ---- แผงล่าง ---- */
+#panel{position:absolute;left:0;right:0;bottom:0;height:var(--pan);background:linear-gradient(#1c2d44,#13202f);border-top:3px solid #3d5675;border-radius:18px 18px 0 0;display:flex;flex-direction:column}
+#pbody{flex:1;overflow-y:auto;padding:6px 0 8px;-webkit-overflow-scrolling:touch}
+#nav{height:62px;display:flex;background:#0e1825;border-top:2px solid #2b3f58;padding-bottom:env(safe-area-inset-bottom)}
+#nav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:#8ea4bf;gap:1px;cursor:pointer}
+#nav b{font-size:21px;filter:saturate(.7)}#nav .on{color:#ffd23f;background:linear-gradient(#22354d,#0e1825)}#nav .on b{filter:none}#nav .lk{opacity:.45}
+.row{display:flex;align-items:center;gap:10px;padding:7px 12px;margin:6px 10px;background:#22364f;border-radius:12px;border:2px solid #2e4866}
+.ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:21px;background:#2f4a6a;flex:none}
+.row .btn{margin-left:auto;min-width:80px}
+.seg{display:flex;gap:4px;margin:2px 10px 0;justify-content:flex-end}.seg div{padding:3px 10px;border-radius:8px;background:#1a2a3e;color:#8ea4bf;font-size:12px;font-weight:700;cursor:pointer}.seg .on{background:#ffd23f;color:#4a2a00}
+/* ---- ป๊อปอัป ---- */
+#modal{position:absolute;inset:0;background:rgba(6,12,22,.55);display:none;align-items:center;justify-content:center;z-index:20}
+#modal.on{display:flex}
+.card{width:calc(100% - 40px);max-width:400px;background:linear-gradient(#fdf6e3,#efe0bd);color:#4a3418;border-radius:18px;border:3px solid #b98a4a;box-shadow:0 8px 0 rgba(0,0,0,.25);padding:16px;max-height:86%;overflow-y:auto}
+.card h2{text-align:center;font-size:18px;font-weight:900}.card .s{color:#7a5a30}
+.cell{background:#fff8e8;border:2px solid #d8b47a;border-radius:12px;padding:8px;display:flex;gap:8px;align-items:center}
+#toast{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:15;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+#toast div{background:rgba(14,28,44,.92);border:2px solid #ffd23f;border-radius:14px;padding:8px 16px;font-weight:900;font-size:15px;animation:tst 2.4s forwards;white-space:nowrap}
+@keyframes tst{0%{opacity:0;transform:translateY(10px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+/* ---- หน้าเริ่ม / สร้างตัว ---- */
+#title .logo{position:absolute;top:13%;left:0;right:0;text-align:center}
+#create .opt{position:absolute;left:0;right:0;bottom:0;height:var(--pan);background:#13202f;border-top:3px solid #3d5675;border-radius:18px 18px 0 0;padding:4px 0 10px;overflow-y:auto}
+.sec{margin:7px 14px 0}.h{font-size:12px;color:#9fb3cc;margin-bottom:5px}.r{display:flex;gap:7px;flex-wrap:wrap}
+.o{flex:1;text-align:center;padding:7px 0;border-radius:10px;background:#22364f;border:2px solid #2e4866;font-size:13px;font-weight:700;cursor:pointer}.o.on{border-color:#ffd23f;background:#3a4a30}
+.sw{width:32px;height:32px;border-radius:50%;border:3px solid #2e4866;cursor:pointer}.sw.on{border-color:#ffd23f}
+input{font:inherit;width:100%;background:#0e1825;border:2px solid #2e4866;border-radius:10px;padding:7px 12px;font-size:15px;color:#fff;user-select:text;-webkit-user-select:text}
+#story{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;padding:0 22px 120px;background:linear-gradient(transparent 40%,rgba(5,8,20,.85))}
+#story.on{display:flex}
+#story p{font-size:18px;line-height:1.7;text-align:center;text-shadow:0 2px 6px #000;animation:fin .8s}
+@keyframes fin{from{opacity:0;transform:translateY(8px)}}
+</style></head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <div id="title" class="scr">
+    <div class="logo"><div style="font-size:46px;font-weight:900;letter-spacing:2px;text-shadow:0 3px 0 #5a2a8a,0 0 18px rgba(176,74,255,.6)">Kealee2</div>
+      <div style="font-size:14px;color:#d8d0ff;margin-top:4px;text-shadow:0 1px 3px #000">Idle RPG · ตามหาคีลี</div></div>
+    <div style="position:absolute;bottom:12%;left:0;right:0;text-align:center">
+      <div class="pill" style="background:rgba(10,14,34,.6)">🏝️ บทที่ 1 · เกาะวาเนยา &amp; เมืองท่า</div>
+      <div id="startB" class="btn big tap" style="width:230px;margin:14px auto 0">แตะเพื่อเริ่ม</div>
+      <div id="verT" class="s" style="margin-top:12px"></div></div>
+  </div>
+  <div id="create" class="scr">
+    <div style="position:absolute;top:12px;left:0;right:0;text-align:center;font-size:18px;font-weight:900">สร้างตัวละคร</div>
+    <div class="s" style="position:absolute;top:44px;left:14px">↻ ลากเพื่อหมุน</div>
+    <div class="opt" id="cOpt"></div>
+  </div>
+  <div id="game" class="scr">
+    <div id="ov"></div>
+    <div id="hud"></div>
+    <div id="panel"><div id="pbody"></div><div id="nav"></div></div>
+  </div>
+  <div id="story"></div>
+  <div id="toast"></div>
+  <div id="modal"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+</script>
+</body></html>
