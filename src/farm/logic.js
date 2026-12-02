@@ -29,7 +29,7 @@ export function walkable(s, x, z, occ = occupancy(s)) { if (!inside(s, x, z)) re
 export function newFarm(name, look, rnd = Math.random) {
   const s = {
     v: 1, name, look, lv: 1, xp: 0, chunks: [[0, 0]], rg: Date.now(), seq: 0, q: 0, stat: {}, bp: [], t: Date.now(), pos: [0.5, 1.5],
-    inv: { coin: 60, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
+    inv: { coin: 150, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
     objs: [], debris: [],
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0); add(s, 'nest', 1, -2, 0); // รังฟักไข่ให้ฟรี 1 รัง
