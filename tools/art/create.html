@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>idle · สร้างตัวละคร</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{width:390px;height:844px;overflow:hidden;background:#13202f;font-family:Loma,sans-serif;color:#fff}
+canvas{position:absolute;inset:0;width:390px;height:844px}#ui{position:absolute;inset:0}
+.sec{margin:7px 14px 0}.h{font-size:12px;color:#9fb3cc;margin-bottom:5px}.r{display:flex;gap:7px}
+.o{flex:1;text-align:center;padding:6px 0;border-radius:10px;background:#22364f;border:2px solid #2e4866;font-size:13px;font-weight:700}
+.o.on{border-color:#ffd23f;background:#3a4a30}
+.sw{width:30px;height:30px;border-radius:50%;border:3px solid #2e4866}.sw.on{border-color:#ffd23f;box-shadow:0 0 0 2px #13202f inset}</style></head><body>
+<canvas id="c"></canvas><div id="ui"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { hero } from './hero.js';
+const W=390,H=844,R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
+R.setPixelRatio(devicePixelRatio);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setScissorTest(true);R.setClearColor(0,0);
+function scene(bg){const S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xdfe8ff,0x4a4030,1.0));
+  const d=new THREE.DirectionalLight(0xffe8c8,2.4);d.position.set(2,5,4);d.castShadow=true;d.shadow.mapSize.set(1024,1024);Object.assign(d.shadow.camera,{left:-2,right:2,top:3,bottom:-1});S.add(d);
+  const rim=new THREE.DirectionalLight(0x9ab8ff,1.4);rim.position.set(-3,3,-4);S.add(rim);
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(.7,.78,.12,9),new THREE.MeshStandardMaterial({color:0x5a6a5a,flatShading:true,roughness:.9}));st.position.y=-.06;st.receiveShadow=true;S.add(st);return S}
+function view(S,x,y,w,h,pos,look,fov){const cam=new THREE.PerspectiveCamera(fov,w/h,.05,50);cam.position.set(...pos);cam.lookAt(...look);R.setViewport(x,H-y-h,w,h);R.setScissor(x,H-y-h,w,h);R.render(S,cam)}
+// พื้นหลังหน้าจอส่วนบน
+document.body.style.background='linear-gradient(#2a3d5a 0,#1a2a40 420px,#13202f 421px)';
+const pal={hair:0x6e3420,skin:0xe2b48e,vest:0x5f7f4a,tunic:0x3e6f78};
+const S=scene();const h=hero(THREE,{body:'f',hair:'pony',pal});h.rotation.y=.45;S.add(h);
+view(S,0,40,390,330,[0,1.15,3.6],[0,.9,0],32);
+const V=[{body:'m',hair:'short',pal:{hair:0x2a1a14,skin:0xc08a62,vest:0x7a4a2a,tunic:0x5a3a28}},{body:'f',hair:'long',pal:{hair:0xd8b060,skin:0xf0cca8,vest:0x4a6a8a,tunic:0x7a3a3a}},{body:'m',hair:'pony',pal:{hair:0x1a1a1e,skin:0x8a5a3c,vest:0x3a5a4a,tunic:0x2a3a5a}},{body:'f',hair:'short',pal:{hair:0xa04a2a,skin:0xe8c0a0,vest:0x6a5a8a,tunic:0x4a6a4a}}];
+V.forEach((o,i)=>{const s=scene();const m=hero(THREE,o);m.rotation.y=.4;s.add(m);view(s,8+i*95,372,90,110,[0,1.0,4.2],[0,.85,0],30)});
+const sw=(cs,on)=>cs.map((c,i)=>`<span class="sw ${i===on?'on':''}" style="background:#${c.toString(16).padStart(6,'0')}"></span>`).join('');
+document.getElementById('ui').innerHTML=`
+<div style="position:absolute;top:12px;left:0;right:0;text-align:center;font-size:18px;font-weight:900">สร้างตัวละคร</div>
+<div style="position:absolute;top:44px;left:12px;font-size:11px;color:#9fb3cc">↻ ลากเพื่อหมุน</div>
+<div style="position:absolute;top:350px;left:0;right:0;text-align:center;font-size:11px;color:#9fb3cc">ตัวอย่างแบบอื่น</div>
+${[0,1,2,3].map(i=>`<div style="position:absolute;top:372px;left:${8+i*95}px;width:90px;height:110px;border-radius:10px;border:2px solid ${i?'#2e4866':'#2e4866'};pointer-events:none"></div>`).join('')}
+<div style="position:absolute;top:488px;left:0;right:0">
+ <div class="sec" style="display:flex;gap:10px"><div style="flex:1.2"><div class="h">ชื่อ</div><div style="background:#0e1825;border:2px solid #2e4866;border-radius:10px;padding:6px 12px;font-size:15px">ลิน<span style="color:#ffd23f">|</span></div></div>
+ <div style="flex:1"><div class="h">รูปร่าง</div><div class="r"><div class="o">A</div><div class="o on">B</div></div></div></div>
+ <div class="sec"><div class="h">ทรงผม</div><div class="r"><div class="o">สั้น</div><div class="o on">หางม้า</div><div class="o">ยาว</div></div></div>
+ <div class="sec" style="display:flex;gap:16px"><div><div class="h">สีผิว</div><div class="r">${sw([0xf0cca8,0xe2b48e,0xc08a62,0x8a5a3c],1)}</div></div>
+   <div><div class="h">สีผม</div><div class="r">${sw([0x1a1a1e,0x6e3420,0xa04a2a,0xd8b060],1)}</div></div></div>
+ <div class="sec"><div class="h">สีชุด</div><div class="r">${sw([0x5f7f4a,0x4a6a8a,0x7a4a2a,0x6a5a8a,0x7a3a3a,0x3a5a4a],0)}</div></div>
+</div>
+<div style="position:absolute;left:14px;right:14px;bottom:18px;padding:13px;border-radius:14px;background:linear-gradient(#ffcf3f,#f0a020);color:#4a2a00;font-weight:900;font-size:17px;text-align:center;border-bottom:4px solid #b56d00">เริ่มผจญภัย →</div>`;
+document.title='ready';
+</script></body></html>

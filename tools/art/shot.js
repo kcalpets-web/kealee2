@@ -8,7 +8,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript' };
   const out = process.argv[2], sc = process.argv.slice(3);
   const b = await chromium.launch();
   for (const s of (sc.length ? sc : ['battle', 'town', 'night'])) {
-    const sheet = s === 'pets' || s === 'hero', vp = sheet ? { width: 1600, height: 900 } : { width: 390, height: 844 };
+    const sheet = ['pets', 'hero', 'monsters'].includes(s), phone = s === 'create', vp = sheet ? { width: 1600, height: 900 } : { width: 390, height: 844 };
     const p = await b.newPage({ viewport: vp, deviceScaleFactor: sheet ? 1 : 2 });
     p.on('console', m => m.type() === 'error' && console.log(s, m.text()));
     p.on('pageerror', e => console.log(s, e.message));
@@ -16,7 +16,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript' };
       const f = path.join(ROOT, new URL(r.request().url()).pathname);
       r.fulfill({ body: fs.readFileSync(f), contentType: TYPES[path.extname(f)] || 'application/octet-stream' });
     });
-    await p.goto(sheet ? `http://idle.local/tools/art/${s}.html` : `http://idle.local/tools/art/mock.html?s=${s}`);
+    await p.goto(phone ? 'http://idle.local/tools/art/create.html' : sheet ? `http://idle.local/tools/art/${s}.html` : `http://idle.local/tools/art/mock.html?s=${s}`);
     await p.waitForFunction(() => document.title === 'ready', null, { timeout: 90000 });
     await p.screenshot({ path: `${out}/mock-${s}.png` });
     console.log('ok', s);

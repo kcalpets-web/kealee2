@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>idle · มอนสเตอร์</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{width:1600px;height:900px;overflow:hidden;background:linear-gradient(#eceae4,#d6d3ca);font-family:Loma,sans-serif;color:#3a342c}canvas{position:absolute;inset:0}.c{position:absolute;text-align:center}</style></head><body>
+<canvas id="c"></canvas>
+<div class="c" style="left:28px;top:18px;font-size:26px;font-weight:700;text-align:left">Kealee2 · มอนสเตอร์เกาะวาเนยา แบบสมจริง-มินิมอล <span style="font-size:15px;font-weight:400;color:#7a7266">ทดลองภาพ · ยังไม่ขึ้นเกม</span></div>
+<div id="ui"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { monster } from './monsters.js';
+import { hero } from './hero.js';
+const W=1600,H=900,R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
+R.setPixelRatio(devicePixelRatio);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setScissorTest(true);R.setClearColor(0,0);
+function scene(){const S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xf4f0ff,0x8a7a60,1.1));
+  const d=new THREE.DirectionalLight(0xfff2dc,2.3);d.position.set(3,6,4);d.castShadow=true;d.shadow.mapSize.set(1024,1024);Object.assign(d.shadow.camera,{left:-2.5,right:2.5,top:3,bottom:-1});S.add(d);
+  const rim=new THREE.DirectionalLight(0xb8c8ff,.9);rim.position.set(-4,3,-4);S.add(rim);
+  const gr=new THREE.Mesh(new THREE.CircleGeometry(4,24),new THREE.ShadowMaterial({opacity:.22}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;S.add(gr);return S}
+const ui=document.getElementById('ui');
+function view(S,x,y,w,h,pos,look,fov){const cam=new THREE.PerspectiveCamera(fov,w/h,.05,50);cam.position.set(...pos);cam.lookAt(...look);R.setViewport(x,H-y-h,w,h);R.setScissor(x,H-y-h,w,h);R.render(S,cam)}
+const L=[['slime','สไลม์','เจลใส แกนทึบ มีเศษใบไม้ในตัว',.85,.3,1],['crab','ปูชายหาด','กระดองแบน ก้ามโต',1.2,.18,1.3],['bat','ค้างคาวถ้ำ','บินวนเหนือหัว',1.2,.95,1.3],['goblin','ก็อบลิน','ตัวเล็ก หลังค่อม หูยาว · กระบอง',.95,.6,1],
+ ['slimeKing','👑 ราชาสไลม์','บอสย่อย · มงกุฎหินปะการัง',.45,.6,1],['goblinChief','หัวหน้าก็อบลิน','บอสใหญ่ · หน้ากากกะโหลก ขวานกระดูก · ตัวใหญ่ 1.5 เท่า',.85,.65,1.5]];
+L.forEach(([k,th,sub,sc,ly,gs],i)=>{const S=scene(),m=monster(THREE,k);m.scale.setScalar(sc);m.rotation.y=.35;S.add(m);
+  const x=i*266;view(S,x,90,266,420,[0,ly*sc+1.0,4.2],[0,ly*sc*.95,0],30);
+  // ข้างคน เทียบขนาด
+  const S2=scene(),m2=monster(THREE,k);m2.position.x=.55;m2.scale.setScalar(gs);m2.rotation.y=-.6;S2.add(m2);const h=hero(THREE);h.position.x=-.45;h.rotation.y=.5;S2.add(h);
+  view(S2,x+20,600,226,200,[0,4.4,4.6],[.05,.6,0],32);
+  ui.insertAdjacentHTML('beforeend',`<div class="c" style="left:${x}px;width:266px;top:520px;font-size:20px;font-weight:700">${th}<div style="font-size:12px;font-weight:400;color:#8a8070">${sub}<br>${m.userData.tris} สามเหลี่ยม</div></div>
+  <div class="c" style="left:${x}px;width:266px;top:806px;font-size:12px;color:#8a8070">ขนาดจริงข้างฮีโร่ · มุมในเกม</div>${i?`<div style="position:absolute;left:${x}px;top:90px;height:740px;border-left:1px dashed #bdb6a8"></div>`:''}`)});
+document.title='ready';
+</script></body></html>

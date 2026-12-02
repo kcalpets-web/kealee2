@@ -23,11 +23,11 @@ export const HERO_PAL = { skin: 0xe2b48e, hair: 0x6e3420, shirt: 0xe8dcc2, vest:
 export function hero(T, opts = {}) {
   const P = Object.assign({}, HERO_PAL, opts.pal || {}), G = new T.Group(), parts = [];
   const add = (m, part) => { m.userData.part = part; G.add(m); parts.push(m); return m };
-  const fight = opts.pose === 'fight';
+  const fight = opts.pose === 'fight', male = opts.body === 'm', hs = opts.hair || (male ? 'short' : 'pony'), sw0 = male ? 1.12 : 1;
   // ลำตัว (สะโพก→คอ) แบนหน้า-หลัง
-  add(new T.Mesh(latheY(T, [[0, .86], [.14, .88], [.13, 1.0], [.15, 1.18], [.17, 1.34], [.15, 1.42], [.07, 1.47], [0, 1.48]], 7, 1, .62, .06)), 'torso');
+  add(new T.Mesh(latheY(T, [[0, .86], [.14, .88], [male ? .14 : .13, 1.0], [.15 * sw0, 1.18], [.17 * sw0, 1.34], [.15 * sw0, 1.42], [.07, 1.47], [0, 1.48]], 7, 1, .62, .06)), 'torso');
   // ชายเสื้อคลุมยาว (บานลง)
-  add(new T.Mesh(latheY(T, [[.2, .66], [.17, .82], [.145, .98], [0, .99]], 8, 1, .78, .1)), 'tunic');
+  add(new T.Mesh(latheY(T, male ? [[.175, .74], [.16, .84], [.148, .98], [0, .99]] : [[.2, .66], [.17, .82], [.145, .98], [0, .99]], 8, 1, .78, .1)), 'tunic');
   add(new T.Mesh(latheY(T, [[.155, .97], [.155, 1.02], [0, 1.02]], 8, 1, .66)), 'belt');
   // คอ + หัว
   add(limb(T, [0, 1.44, 0], [0, 1.53, .01], .05, .045, 5), 'skin');
@@ -35,7 +35,9 @@ export function hero(T, opts = {}) {
   const head = add(new T.Mesh(hg), 'head'); head.position.set(0, 1.62, .01);
   let hr = new T.IcosahedronGeometry(.122, 1).toNonIndexed(); hr.scale(.95, 1.0, 1.02);
   const hair = add(new T.Mesh(hr), 'hair'); hair.position.set(0, 1.655, -.022);
-  add(limb(T, [0, 1.6, -.1], [0, 1.43, -.15], .045, .02, 5), 'hair'); // ผมหางม้าสั้น
+  if (hs === 'pony') add(limb(T, [0, 1.6, -.1], [0, 1.43, -.15], .045, .02, 5), 'hair'); // หางม้า
+  if (hs === 'long') { const lg = add(new T.Mesh(new T.BoxGeometry(.2, .3, .06).toNonIndexed()), 'hair'); lg.position.set(0, 1.5, -.085); lg.rotation.x = .12 }
+  if (hs === 'short') hair.scale.set(.97, .9, .96);
   [-1, 1].forEach(s => { const e = add(new T.Mesh(new T.BoxGeometry(.016, .02, .01).toNonIndexed()), 'eye'); e.position.set(s * .038, 1.625, .108) });
   // ขา
   [-1, 1].forEach((s, i) => {
@@ -47,7 +49,7 @@ export function hero(T, opts = {}) {
   });
   // แขน
   const arm = (s, elb, wr) => {
-    add(limb(T, [s * .19, 1.4, 0], elb, .048, .04, 5), 'sleeve');
+    add(limb(T, [s * .19 * sw0, 1.4, 0], elb, .048, .04, 5), 'sleeve');
     add(limb(T, elb, wr, .038, .03, 5), 'fore');
     const h = add(new T.Mesh(new T.IcosahedronGeometry(.038, 0).toNonIndexed()), 'glove'); h.position.set(...wr); return wr;
   };
