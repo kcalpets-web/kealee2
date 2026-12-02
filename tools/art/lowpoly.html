@@ -8,7 +8,7 @@ canvas{position:absolute;inset:0}.c{position:absolute;text-align:center}
 <script type="module">
 // low-poly ใหม่ทั้งหมด: รูปทรงเหลี่ยมมน · สีเป็นก้อน (สีต่อหน้าสามเหลี่ยม) · รวมทุกชิ้นของตัวละครเป็นก้อนเดียว · เงากลม · แสงแบบ Lambert (เบา)
 import * as THREE from '../../lib/three.module.min.js';
-const PH=new URLSearchParams(location.search).get('v')==='scene';if(PH)document.body.className='ph';
+const VV=new URLSearchParams(location.search).get('v'),PH=VV==='scene'||VV==='battle';if(PH)document.body.className='ph';
 const W=PH?390:1600,H=PH?844:900,R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
 R.setPixelRatio(devicePixelRatio);R.setSize(W,H,false);document.getElementById('c').style.cssText=`width:${W}px;height:${H}px`;R.setScissorTest(true);R.setClearColor(0,0);
 // ---------- รูปทรง ----------
@@ -96,7 +96,7 @@ if(!PH){
     add(`<div class="c" style="left:${x}px;width:340px;top:${y}px;font-size:22px;font-weight:900">${n} <span style="font-size:15px;font-weight:400">${el}</span></div>
      <div class="c" style="left:${x}px;width:340px;top:${y+360}px;font-size:12px;color:#6a7a5a">${m.userData.tris} สามเหลี่ยม</div>`)});
   add(`<div class="c" style="left:0;width:1600px;top:872px;font-size:13px;color:#6a7a5a">low-poly ใหม่ · เหลี่ยมมน สีเป็นก้อน · ทุกตัวรวมเป็นก้อนเดียว (วาดครั้งเดียว/ตัว) · เงากลม · ทดลองภาพ ยังไม่ขึ้นเกม</div>`);
-}else{
+}else if(VV==='scene'){
   // ฉากฟาร์มขนาดในเกม (มือถือแนวตั้ง)
   const S=new THREE.Scene();lights(S);S.background=new THREE.Color(0x9ad6ea);
   const G=[O([4.4,.3,6.2],[0,-.3,0],0x86c85a,{k:.25,s:[12,6]}),B([.7,.04,6],[-.5,.01,0],0xdcc48c,{k:.3}),B([2.6,.04,.6],[.8,.01,1.2],0xdcc48c,{k:.3})];
@@ -119,5 +119,65 @@ if(!PH){
   add(`<div style="position:absolute;top:10px;left:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap"><span class="pill">🧑‍🌾 Lv 3</span><span class="pill" style="margin-left:auto">🪙 1,250</span><span class="pill">🪵 40</span><span class="pill">🪨 18</span></div>
    <div style="position:absolute;bottom:14px;left:0;right:0;text-align:center"><span class="pill" style="font-size:11px">ทั้งฉาก ≈ ${Math.round(tris).toLocaleString()} สามเหลี่ยม · วาด ${R.info.render.calls} ครั้ง/เฟรม</span></div>`);
 }
+if(VV==='battle'){
+  // ---- มอนสเตอร์แฟนตาซี (พื้นที่แรก) ----
+  const BROW=(x,y,z,s=1,a=.5)=>[B([.09*s,.022*s,.02*s],[x,y,z],0x2a1a1a,{r:[0,0,-a],s:[4,3]}),B([.09*s,.022*s,.02*s],[-x,y,z],0x2a1a1a,{r:[0,0,a],s:[4,3]})];
+  const SHROOM=()=>[CY(.12,.3,[0,.2,0],0xf4ead2,{rad2:.1,n:7}),O([.34,.2,.34],[0,.42,0],0xd84a3a,{k:.8,s:[9,5]}),O([.3,.04,.3],[0,.33,0],0xf0dcc0,{s:[9,3]}),
+    ...[[.15,.55,.18],[-.18,.52,.14],[.02,.6,-.05],[.25,.46,-.12],[-.12,.5,-.2]].map(([x,y,z])=>O([.055,.03,.055],[x,y,z],0xfff6ea,{s:[5,3]})),
+    O([.06,.05,.08],[.08,.04,.04],0xe8dcc4,{s:[5,3]}),O([.06,.05,.08],[-.08,.04,.04],0xe8dcc4,{s:[5,3]}),...EYE(.055,.22,.115,.75),...BROW(.06,.28,.12,.8),O([.03,.012,.01],[0,.15,.12],0x6a2a2a,{s:[4,3]})];
+  const STUMP=()=>[CY(.24,.42,[0,.21,0],0x8a5a34,{rad2:.21,n:8}),CY(.215,.03,[0,.43,0],0xd8b080,{n:8}),CY(.12,.035,[0,.445,0],0xb88a5a,{n:8}),
+    ...[0,1,2,3,4].map(i=>{const a=i*1.26;return CN(.04,.14,[Math.cos(a)*.23,.2+i%2*.1,Math.sin(a)*.23],0x6a4024,{n:4,r:[Math.sin(a)*1.3,0,-Math.cos(a)*1.3]})}),
+    ...[0,1,2,3].map(i=>{const a=i*1.57+.4;return CN(.06,.2,[Math.cos(a)*.25,.03,Math.sin(a)*.25],0x7a4a2a,{n:4,r:[Math.sin(a)*1.4,0,-Math.cos(a)*1.4]})}),
+    CY(.015,.12,[.06,.5,0],0x4a8a3a,{n:3}),O([.07,.02,.04],[.1,.56,0],0x5ab04a,{r:[0,0,.4],s:[5,3]}),
+    O([.04,.05,.02],[.08,.27,.215],0xffd040,{s:[5,3]}),O([.04,.05,.02],[-.08,.27,.215],0xffd040,{s:[5,3]}),...BROW(.08,.33,.22,.9,.6),B([.12,.03,.02],[0,.18,.222],0x3a2414,{s:[4,3]})];
+  const S=new THREE.Scene();lights(S);S.background=new THREE.Color(0x9ad6ea);
+  const G=[O([4.2,.3,4.2],[0,-.3,0],0x82c456,{k:.9,s:[14,5]}),O([2.4,.02,1.8],[0,.005,0],0x96d064,{k:.9,s:[12,3]})];
+  [[-3,-2.6],[-1.6,-3.6],[.4,-3.9],[2.4,-3.4],[3.6,-1.8],[-3.7,-.6],[3.8,.6]].forEach(([x,z],i)=>{const s=.8+((i*37)%5)*.08;G.push(CY(.08*s,.6*s,[x,.3*s,z],0x8a5a34,{n:5}),O([.5*s,.48*s,.5*s],[x,.95*s,z],i%2?0x5aa84a:0x4e9a42,{s:[6,4]}),O([.3*s,.28*s,.3*s],[x+.22*s,1.25*s,z+.1],0x6ab85a,{s:[5,4]}))});
+  [[-2.4,1.6,.3],[2.6,1.4,.25],[2.1,-1.6,.2],[-2.6,-1.2,.22]].forEach(([x,z,r])=>G.push(O([r,r*.7,r*.9],[x,r*.3,z],0xa8a8a0,{s:[5,4]})));
+  for(let i=0;i<16;i++){const a=i*.9,d=2.2+(i%3)*.5,x=Math.cos(a)*d*1.2,z=Math.sin(a)*d*.9;if(Math.abs(z)<1.3&&Math.abs(x)<2)continue;G.push(CY(.01,.1,[x,.05,z],0x4a8a3a,{n:3}),O([.045,.03,.045],[x,.11,z],[0xff8ab0,0xffe066,0xffffff,0xc89aff][i%4],{s:[5,3]}))}
+  S.add(model(G,0));
+  const put=(parts,x,z,ry,sc,sh=.3)=>{const m=model(parts,sh);m.position.set(x,0,z);m.rotation.y=ry;m.scale.setScalar(sc);S.add(m);return m};
+  const ally=[[PETS[1][2](),-.05,1.55,2.75,1.25],[PETS[0][2](),-1.35,1.15,2.55,1.25],[PETS[2][2](),1.25,1.15,2.95,1.2]];
+  const foe=[[SHROOM(),-.85,-1.15,.35,1.35],[STUMP(),.35,-1.6,.1,1.25],[SHROOM(),1.45,-1.05,-.3,1.15]];
+  ally.forEach(a=>put(...a));foe.forEach(a=>put(...a));
+  // วงเหลือง = ตาของใคร · วงแดง = เป้าหมาย · ลูกไฟกำลังพุ่ง
+  const ring=(x,z,c,r=.42)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,.035,3,20),new THREE.MeshBasicMaterial({color:c}));m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);S.add(m)};
+  ring(-.05,1.55,0xffd23f);ring(-.85,-1.15,0xff4040,.48);
+  const fb=model([O([.13,.13,.13],[0,0,0],0xffa030,{s:[6,4]}),O([.08,.08,.08],[0,0,.05],0xfff060,{s:[5,3]}),CN(.09,.3,[-.18,0,.12],0xff7a20,{r:[0,0,1.2],n:4}),CN(.06,.22,[-.3,.02,.2],0xffc040,{r:[0,0,1.2],n:4})],0);
+  fb.position.set(-.5,.8,.25);fb.rotation.y=-1.3;S.add(fb);
+  const cam=new THREE.PerspectiveCamera(30,W/H,.1,80);cam.position.set(.7,12.2,13.4);cam.lookAt(.1,.2,-.05);cam.setViewOffset(W,H,0,95,W,H);
+  R.setViewport(0,0,W,H);R.setScissor(0,0,W,H);R.render(S,cam);
+  const pr=(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]};
+  const tag=(x,y,z,n,lv,hp,col,me)=>{const[a,b]=pr(x,y,z);add(`<div style="position:absolute;left:${a}px;top:${b}px;transform:translate(-50%,-100%);text-align:center;width:74px">
+    <div style="font-size:10px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap">${n} <span style="opacity:.85">Lv${lv}</span></div>
+    <div style="height:7px;border-radius:4px;background:rgba(0,0,0,.45);border:1px solid rgba(0,0,0,.4);overflow:hidden;margin-top:1px"><i style="display:block;height:100%;width:${hp*100}%;background:${col}"></i></div>
+    ${me?'<div style="height:4px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:1px"><i style="display:block;height:100%;width:'+me*100+'%;background:#5ab8ff"></i></div>':''}</div>`)};
+  tag(-.05,1.05,1.55,'🔥 ไฟจุก',12,.82,'#5ad06a',.6);tag(-1.35,.98,1.15,'🌱 ปุยใบ',11,.55,'#5ad06a',.9);tag(1.25,1.1,1.15,'💧 ฟองฟู',10,1,'#5ad06a',.4);
+  tag(-.85,1.05,-1.15,'🍄 เห็ดหัวร้อน',9,.62,'#e84a3a');tag(.35,.9,-1.6,'🪵 ตอหนาม',10,1,'#e84a3a');tag(1.45,.95,-1.05,'🍄 เห็ดหัวร้อน',8,.3,'#e84a3a');
+  {const[a,b]=pr(-.85,1.4,-1.15);add(`<div style="position:absolute;left:${a-38}px;top:${b+34}px;font-weight:900;font-size:24px;color:#ffd23f;text-shadow:0 2px 0 #7a2e10,0 0 6px rgba(0,0,0,.5)">-128</div>
+    <div style="position:absolute;left:${a-52}px;top:${b+66}px;font-size:11px;font-weight:900;background:#e84a3a;color:#fff;border-radius:8px;padding:1px 6px">🔥 ชนะทาง ×1.5</div>`)}
+  {const[a,b]=pr(-.05,1.6,1.55);add(`<div style="position:absolute;left:${a}px;top:${b-6}px;transform:translate(-50%,-100%);font-size:18px;color:#ffd23f;text-shadow:0 1px 2px #000">▼</div>`)}
+  add(`<div style="position:absolute;top:10px;left:8px;right:8px;display:flex;gap:6px;align-items:center">
+    <span class="pill">🌿 ทุ่งต้นกล้า · 1-4</span><span class="pill" style="margin-left:auto">เทิร์น 3</span><span class="pill">⏩ ออโต้</span></div>
+   <div style="position:absolute;top:52px;left:8px;right:8px;display:flex;gap:4px;align-items:center;background:rgba(20,32,46,.55);border-radius:14px;padding:4px 8px">
+    <span style="font-size:10px;color:#fff;margin-right:2px">ลำดับ</span>
+    ${[['🔥','#5ad06a',1],['🍄','#e84a3a'],['🌱','#5ad06a'],['🪵','#e84a3a'],['💧','#5ad06a'],['🍄','#e84a3a']].map(([e,c,on])=>`<span style="width:${on?34:28}px;height:${on?34:28}px;border-radius:50%;background:#fff;border:3px solid ${on?'#ffd23f':c};display:inline-flex;align-items:center;justify-content:center;font-size:${on?18:14}px">${e}</span><span style="color:#fff;font-size:10px">›</span>`).join('')}</div>`);
+  // แผงสกิล
+  const SK=[['🔥','กัดไฟ','พลัง 40 · ไม่ใช้ MP',1,0],['☄️','ลูกไฟ','พลัง 70 · MP 10',1,1],['🛡️','ขนร้อน','ป้องกัน +30% 2 เทิร์น · MP 8',1,0],['🌋','พายุเพลิง','ปลดล็อก Lv 15',0,0]];
+  add(`<div style="position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(#21344c,#15222f);border-top:3px solid #3d5675;border-radius:18px 18px 0 0;padding:10px 12px;color:#fff">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:46px;height:46px;border-radius:12px;background:#2f4a6a;border:2px solid #ffd23f;display:flex;align-items:center;justify-content:center;font-size:24px">🔥</div>
+      <div style="flex:1"><div style="font-weight:900;font-size:15px">ไฟจุก · Lv 12 <span style="font-size:11px;color:#ffb070">ธาตุไฟ</span></div>
+        <div style="display:flex;gap:6px;align-items:center;font-size:10px;margin-top:3px"><span style="width:22px">HP</span><div style="flex:1;height:7px;border-radius:4px;background:#0e1825;overflow:hidden"><i style="display:block;height:100%;width:82%;background:#5ad06a"></i></div><span>410/500</span></div>
+        <div style="display:flex;gap:6px;align-items:center;font-size:10px;margin-top:2px"><span style="width:22px">MP</span><div style="flex:1;height:5px;border-radius:3px;background:#0e1825;overflow:hidden"><i style="display:block;height:100%;width:60%;background:#5ab8ff"></i></div><span>18/30</span></div></div></div>
+    <div style="font-size:11px;color:#9fb3cc;margin:8px 2px 6px">เลือกสกิล → แตะศัตรูเป็นเป้าหมาย</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    ${SK.map(([e,n,d,ok,sel])=>`<div style="display:flex;gap:8px;align-items:center;padding:8px;border-radius:12px;background:${ok?(sel?'#3a4a30':'#22364f'):'#1a2738'};border:2px solid ${sel?'#ffd23f':ok?'#2e4866':'#26364a'};${ok?'':'opacity:.55'}">
+      <span style="font-size:24px;${ok?'':'filter:grayscale(1)'}">${ok?e:'🔒'}</span><div><div style="font-weight:900;font-size:13px">${n}</div><div style="font-size:10px;color:#9fb3cc">${d}</div></div></div>`).join('')}</div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      ${[['🎒','ไอเทม'],['🪢','จับ'],['🏃','หนี']].map(([e,n])=>`<div style="flex:1;text-align:center;padding:7px;border-radius:10px;background:#1a2a3e;font-size:12px;font-weight:700">${e} ${n}</div>`).join('')}
+      <div style="flex:1.3;text-align:center;padding:7px;border-radius:10px;background:linear-gradient(#ffcf3f,#f0a020);color:#4a2a00;font-size:13px;font-weight:900">โจมตี ›</div></div></div>`);
+}
+
 document.title='ready';
 </script></body></html>
