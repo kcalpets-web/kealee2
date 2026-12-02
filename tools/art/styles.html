@@ -57,7 +57,7 @@ const GROUND=[RB([3.6,.3,2.7],[0,-.15,0],0x86c85a,{k:.25}),RB([.6,.04,2.4],[-.25
 const MODELS=[[GROUND,[0,0,0],0,.07],[FARMER,[-.2,0,.25],.45,.035],[SPROUT,[.6,0,.3],.5,.03],[EMBER,[-.9,0,.65],.9,.03],[JELLY,[.5,0,-.45],.45,.03]];
 
 // ---------- 3 สไตล์ ----------
-const tmp=new THREE.Object3D();
+const tmp=new THREE.Object3D(),CMP=new URLSearchParams(location.search).get('cmp');
 function primGeo(q,seg){let g;
   if(q.t==='e'){g=new THREE.SphereGeometry(1,seg[0],seg[1]);const p=g.attributes.position;for(let i=0;i<p.count;i++){const v=[p.getX(i),p.getY(i),p.getZ(i)].map((n,j)=>q.h[j]*Math.sign(n)*Math.abs(n)**q.k);p.setXYZ(i,...v)}g.computeVertexNormals()}
   if(q.t==='cone')g=new THREE.ConeGeometry(q.rad,q.h,seg[2]);
@@ -89,21 +89,49 @@ function build(style,prims,pos,ry,vox){
       const o=g.clone(),p=o.attributes.position,nm=o.attributes.normal,t=prims===GROUND?.018:.011;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+nm.getX(i)*t,p.getY(i)+nm.getY(i)*t,p.getZ(i)+nm.getZ(i)*t);
       const om=new THREE.Mesh(o,new THREE.MeshBasicMaterial({color:0x3a2a30,side:THREE.BackSide}));om.position.copy(m.position);om.rotation.copy(m.rotation);G.add(om)}
   });G.userData.n=Math.round(tris);return G}
+
+// ---- B เบา: รวมทุกชิ้นของตัวละครเป็น 1 ก้อน (สีติดจุดยอด) + เส้นขอบ 1 ก้อน + เงากลมแทนเงาจริง ----
+function mergeLite(prims,outline){const pos=[],nor=[],col=[],c=new THREE.Color(),m=new THREE.Matrix4(),nm=new THREE.Matrix3();
+  prims.forEach(q=>{if(outline&&Math.max(...(q.t==='e'?q.h:[q.rad]))<=.03)return;
+    let g=primGeo(q,[12,9,10]);g=g.index?g.toNonIndexed():g;
+    if(outline){const p=g.attributes.position,n=g.attributes.normal,t=prims===GROUND?.018:.012;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+n.getX(i)*t,p.getY(i)+n.getY(i)*t,p.getZ(i)+n.getZ(i)*t)}
+    tmp.position.set(...q.p);tmp.rotation.set(...q.r);tmp.updateMatrix();m.copy(tmp.matrix);nm.getNormalMatrix(m);g.applyMatrix4(m);
+    c.setHex(q.c);if(q.em)c.lerp(new THREE.Color(q.em),.25);if(q.op)c.lerp(new THREE.Color(0xffffff),.15);
+    const P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<P.count;i++){pos.push(P.getX(i),P.getY(i),P.getZ(i));nor.push(N.getX(i),N.getY(i),N.getZ(i));col.push(c.r,c.g,c.b)}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g}
+function buildLite(prims,pos,ry){const G=new THREE.Group();G.position.set(...pos);G.rotation.y=ry;
+  const g=mergeLite(prims,false);G.add(new THREE.Mesh(g,new THREE.MeshToonMaterial({vertexColors:true,gradientMap:gradient})));
+  G.add(new THREE.Mesh(mergeLite(prims,true),new THREE.MeshBasicMaterial({color:0x3a2a30,side:THREE.BackSide})));
+  if(prims!==GROUND){const sh=new THREE.Mesh(new THREE.CircleGeometry(.3,16),new THREE.MeshBasicMaterial({color:0x2a4a20,transparent:true,opacity:.28,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.012;G.add(sh)}
+  G.userData.n=g.attributes.position.count/3;return G}
 function scene(style){const S=new THREE.Scene();
   S.add(new THREE.HemisphereLight(0xf4f2ff,0x9a8a70,style==='B'?1.4:1.15));
   const d=new THREE.DirectionalLight(0xfff0d8,style==='B'?2.0:2.4);d.position.set(3,6,4);d.castShadow=true;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-3,right:3,top:3,bottom:-3});d.shadow.bias=-.0008;S.add(d);
   const rim=new THREE.DirectionalLight(0xc8d8ff,.7);rim.position.set(-4,3,-4);S.add(rim);
-  const counts={};MODELS.forEach(([pr,p,ry,v],i)=>{const g=build(style,pr,p,ry,v);S.add(g);counts[i]=g.userData.n});return [S,counts]}
+  if(style==='L'||style==='S'){d.castShadow=false;S.children.forEach(o=>{if(o.isLight)o.intensity*=1.0})}
+  const counts={};MODELS.forEach(([pr,p,ry,v],i)=>{const g=style==='L'||style==='S'?buildLite(pr,p,ry):build(style,pr,p,ry,v);S.add(g);counts[i]=g.userData.n});
+  if(style==='S')S.userData.sprite=1;return [S,counts]}
+// ---- สไปรต์: วาดตัวละครแบบ B เบา ลงภาพครั้งเดียว แล้วแปะเป็นแผ่นภาพหันหน้าเข้ากล้อง (2 สามเหลี่ยม/ตัว) ----
+function spriteScene(camPos){const [S0]=scene('L'),S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xffffff,0x888888,1));
+  const [Sg]=[new THREE.Scene()];Sg.add(new THREE.HemisphereLight(0xf4f2ff,0x9a8a70,1.4));const dl=new THREE.DirectionalLight(0xfff0d8,2.0);dl.position.set(3,6,4);Sg.add(dl);
+  const gr=buildLite(GROUND,[0,0,0],0);S.add(gr);S.add(new THREE.HemisphereLight(0xf4f2ff,0x9a8a70,1.4));const d2=new THREE.DirectionalLight(0xfff0d8,2.0);d2.position.set(3,6,4);S.add(d2);
+  MODELS.slice(1).forEach(([pr,p,ry])=>{const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xf4f2ff,0x9a8a70,1.4));const l=new THREE.DirectionalLight(0xfff0d8,2.0);l.position.set(3,6,4);sc.add(l);
+    const m=buildLite(pr,[0,0,0],ry);m.children[2]&&m.remove(m.children[2]);sc.add(m);const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3()),hgt=sz.y+.1,wid=Math.max(sz.x,sz.z)+.2;
+    const rt=new THREE.WebGLRenderTarget(256,256);const dir=new THREE.Vector3(...camPos).sub(new THREE.Vector3(...p)).normalize();const oc=new THREE.OrthographicCamera(-wid/2,wid/2,hgt/2+.05,-hgt/2-.05,.1,20);
+    const ctr=bb.getCenter(new THREE.Vector3());oc.position.copy(ctr).addScaledVector(dir,8);oc.lookAt(ctr);R.setScissorTest(false);R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(sc,oc);R.setRenderTarget(null);R.setScissorTest(true);
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(wid,hgt+.1),new THREE.MeshBasicMaterial({map:rt.texture,transparent:true,alphaTest:.05}));pl.position.set(p[0]+ctr.x,ctr.y,p[2]+ctr.z);pl.lookAt(pl.position.clone().add(dir));S.add(pl);
+    const sh=new THREE.Mesh(new THREE.CircleGeometry(.3,16),new THREE.MeshBasicMaterial({color:0x2a4a20,transparent:true,opacity:.28,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(p[0],.012,p[2]);S.add(sh)});
+  return S}
 const ui=document.getElementById('ui');
-const INFO={A:['A · Low-poly เหลี่ยมมน','เหลี่ยมเรียบ สีเป็นก้อน (ต่อยอดจากของเดิม)'],B:['B · การ์ตูนเส้นขอบ (toon)','ผิวเนียน แสงเงา 3 ขั้น มีเส้นขอบ'],C:['C · วอกเซล (ก้อนลูกบาศก์)','ทุกอย่างประกอบจากก้อนเล็กๆ']};
-['A','B','C'].forEach((st,i)=>{const [S,n]=scene(st);const x=i*533,w=533,h=690,y=60;
+const INFO0=0;const INFO={B2:0,L:['B เบา (แนะนำ)','รวมชิ้น + เส้นขอบชิ้นเดียว + เงากลม'],S:['สไปรต์ (ภาพแบน)','วาดภาพตัวละครไว้ก่อน แล้วแปะเป็นแผ่น'],A:['A · Low-poly เหลี่ยมมน','เหลี่ยมเรียบ สีเป็นก้อน (ต่อยอดจากของเดิม)'],B:['B · การ์ตูนเส้นขอบ (toon)','ผิวเนียน แสงเงา 3 ขั้น มีเส้นขอบ'],C:['C · วอกเซล (ก้อนลูกบาศก์)','ทุกอย่างประกอบจากก้อนเล็กๆ']};
+(CMP?['B','L','S']:['A','B','C']).forEach((st,i)=>{let [S,n]=scene(st);if(st==='S'){S=spriteScene([3.0,4.2,5.4]);n={1:8,2:0,3:0,4:0}}const x=i*533,w=533,h=690,y=60;
   const cam=new THREE.PerspectiveCamera(30,w/h,.05,50);cam.position.set(3.0,4.2,5.4);cam.lookAt(-.05,.22,.1);
-  R.setViewport(x,H-y-h,w,h);R.setScissor(x,H-y-h,w,h);R.render(S,cam);
+  R.setViewport(x,H-y-h,w,h);R.setScissor(x,H-y-h,w,h);R.render(S,cam);const calls=R.info.render.calls;
   // ภาพเล็ก: ระยะกล้องในเกมจริง (มองจากสูง ไกลขึ้น)
   const c2=new THREE.PerspectiveCamera(30,1,.05,50);c2.position.set(4,9,8);c2.lookAt(0,0,0);R.setViewport(x+w-150,H-y-150,140,140);R.setScissor(x+w-150,H-y-150,140,140);R.setClearColor(0xe8e4da,1);R.clear();R.setClearColor(0,0);R.render(S,c2);
   const ch=n[1]+n[2]+n[3]+n[4];
   ui.insertAdjacentHTML('beforeend',`<div class="c" style="left:${x}px;width:${w}px;top:14px;font-size:26px;font-weight:700">${INFO[st][0]}</div>
-   <div class="c" style="left:${x}px;width:${w}px;top:758px;font-size:15px;color:#6a6258">${INFO[st][1]}<br><span style="font-size:12px">ตัวละคร 4 ตัว ≈ ${ch.toLocaleString()} ${st==='C'?'ก้อน':'สามเหลี่ยม'}</span></div>
+   <div class="c" style="left:${x}px;width:${w}px;top:758px;font-size:15px;color:#6a6258">${INFO[st][1]}<br><span style="font-size:13px">ตัวละคร 4 ตัว ≈ <b>${ch.toLocaleString()}</b> ${st==='C'?'ก้อน':'สามเหลี่ยม'} · วาด <b>${calls}</b> ครั้ง/เฟรม${st==='B'||st==='A'?' · เงาจริง':' · เงากลม'}</span></div>
    <div style="position:absolute;left:${x+w-150}px;top:${y+150+2}px;width:140px;text-align:center;font-size:11px;color:#8a8070">ขนาดในเกม</div>
    ${i?`<div style="position:absolute;left:${x}px;top:20px;height:860px;border-left:1px dashed #bdb6a8"></div>`:''}`)});
 ui.insertAdjacentHTML('beforeend',`<div class="c" style="left:0;width:1600px;top:830px;font-size:13px;color:#7a7266">ชาวสวน (ตามภาพสเก็ตช์) · 🌱 ปุยใบ · 🔥 ไฟจุก · 💧 ฟองฟู — ดีไซน์เดียวกันทั้ง 3 แบบ · ทดลองภาพ ยังไม่ขึ้นเกม</div>`);
