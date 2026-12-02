@@ -69,10 +69,10 @@ function startGame() {
 function onGate() { toast('🗺️ ประตูผจญภัย · เปิดในขั้นถัดไป') }
 function lvUp(n) { if (n) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); hud() } }
 function onUse(o) {
-  if (o.deb) { const D = DEBRIS[o.k]; view.work(o, D.sec, () => { const r = F.clearDebris(S, o.id); if (r) { view.pop(o, Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); view.sync(); lvUp(r.up); after() } }); return }
+  if (o.deb) { const D = DEBRIS[o.k]; view.work(o, D.sec, () => { const r = F.clearDebris(S, o.id); if (r) { view.pop(o, Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); bagBump(); view.sync(); lvUp(r.up); after() } }); return }
   if (o.k === 'plot') {
     if (!o.crop) return plantPop(o);
-    if (F.stage(o) >= 1) { const r = F.harvest(S, o.id); view.pop(o, `+1 ${CROPS[r.crop].ic}`); view.sync(); lvUp(r.up); after(); return }
+    if (F.stage(o) >= 1) { const r = F.harvest(S, o.id); view.pop(o, `+1 ${CROPS[r.crop].ic}`); bagBump(); view.sync(); lvUp(r.up); after(); return }
     const sLeft = Math.ceil(F.left(o)); toast(`${CROPS[o.crop].ic} อีก ${sLeft >= 60 ? Math.ceil(sLeft / 60) + ' นาที' : sLeft + ' วิ'}`); return;
   }
   if (o.k === 'sellbox') return sellPop();
@@ -80,17 +80,19 @@ function onUse(o) {
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
 function after() { save(S); hud() }
+function bagBump() { const b = document.querySelector('#nav [data-tab="bag"]'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump') } }
 
 // ---------- HUD ----------
 function hudInit() {
   $('hud').innerHTML = `<div class="top"><div class="pill tap" data-a="me"><span id="hLv" class="lv"></span><div><div id="hNm" class="nm"></div><div class="bar"><i id="hXp"></i></div></div></div>
-    <div class="res"><span class="pill">🪙 <b id="r_coin"></b></span><span class="pill">🪵 <b id="r_wood"></b></span><span class="pill">🪨 <b id="r_stone"></b></span><span class="pill">🌿 <b id="r_fiber"></b></span></div></div>
+    <div class="res"><span class="pill">🪙 <b id="r_coin"></b></span><span class="mat" id="mats"><span class="pill">🪵 <b id="r_wood"></b></span><span class="pill">🪨 <b id="r_stone"></b></span><span class="pill">🌿 <b id="r_fiber"></b></span></span></div></div>
     <div id="qCard" class="pill tap quest" data-a="quest"></div>
     <div class="pill tap set" data-a="set">⚙️</div>`;
 }
 function hud() {
   if (!S) return; $('hLv').textContent = S.lv; $('hNm').textContent = S.name; $('hXp').style.width = S.xp / xpNeed(S.lv) * 100 + '%';
   for (const k of ['coin', 'wood', 'stone', 'fiber']) $('r_' + k).textContent = fmt(S.inv[k] || 0);
+  $('mats').style.display = build ? 'contents' : 'none'; // วัสดุโชว์เฉพาะโหมดสร้าง · ปกติดูใน 🎒 คลัง
   const q = F.quest(S), done = q && q.ok(S); $('qCard').style.display = q && !build ? '' : 'none';
   if (q) { $('qCard').innerHTML = `📜 ${q.t}${done ? ' · <b>รับรางวัล 🎁</b>' : ''}`; $('qCard').classList.toggle('done', !!done) }
 }
