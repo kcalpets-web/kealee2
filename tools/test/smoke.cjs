@@ -16,7 +16,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.click('[data-k="outfit"][data-v="1"]'); await p.fill('#nm', 'ลิน'); await p.waitForTimeout(300); await shot('2-create');
   await p.click('#goB'); await p.waitForTimeout(1500); await shot('3-farm');
   // แตะหญ้ารกที่ใกล้สุด → เดินไปเคลียร์
-  const clearNear = async k => ev(k => { const S = __kf.S, [px, pz] = __kf.view.farmerPos(); const F = __kf.logic, from = [Math.floor(px), Math.floor(pz)]; const d = S.debris.filter(d => (!k || d.k === k) && F.pathTo(S, from, F.around(S, d))).sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0]; if (!d) return null; const [x, y] = __kf.view.toScreen(d.x + .5, .1, d.z + .5); return [x, y, d.id] }, k);
+  const clearNear = async k => ev(k => { const S = __kf.S, [px, pz] = __kf.view.farmerPos(), F = __kf.logic, from = [Math.floor(px), Math.floor(pz)];
+    const ok = d => { const [x, y] = __kf.view.toScreen(d.x + .5, .1, d.z + .5); return x > 25 && x < 365 && y > 170 && y < 740 }; // ต้องอยู่ในจอ ไม่ใต้ปุ่ม HUD
+    const d = S.debris.filter(d => (!k || d.k === k) && ok(d) && F.pathTo(S, from, F.around(S, d))).sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0]; if (!d) return null; const [x, y] = __kf.view.toScreen(d.x + .5, .1, d.z + .5); return [x, y, d.id] }, k);
   for (let i = 0; i < 3; i++) { const t = await clearNear('weed'); if (!t) { console.log('ไม่มีหญ้าที่เดินถึง'); break } if (t[0] < 0 || t[0] > 390 || t[1] < 0 || t[1] > 844) console.log('หญ้านอกจอ', t); await tap(t[0], t[1]); await p.waitForTimeout(3500); console.log('รอบ', i, await ev(() => [__kf.S.stat.clear || 0, __kf.view.farmerPos().map(v => v.toFixed(1))])) }
   const st1 = await ev(() => ({ clear: __kf.S.stat.clear || 0, fiber: __kf.S.inv.fiber })); console.log('เคลียร์:', JSON.stringify(st1)); if (st1.clear < 2) errs.push('เคลียร์หญ้าไม่ได้');
   await shot('4-cleared');
@@ -67,10 +69,13 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { const F = __kf.logic, S = __kf.S; S.inv.stone += 5; for (let x = 2; x < 5; x++) for (let z = 2; z < 5; z++) if (F.canPlace(S, 'path', x, z, 0)) { F.place(S, 'path', x, z, 0); __kf.sync(); window.__pt = [x, z]; return } });
   const pt = await ev(() => { const [x, z] = window.__pt; return __kf.view.toScreen(x + .5, 0, z + .5) }); await tap(pt[0], pt[1]); await p.waitForTimeout(2500);
   const onPath = await ev(() => { const [x, z] = window.__pt, [a, b] = __kf.view.farmerPos(); return Math.floor(a) === x && Math.floor(b) === z }); console.log('เดินบนทางหิน:', onPath); if (!onPath) errs.push('แตะทางหินแล้วไม่เดิน');
-  // ลากนิ้วเดิน
-  await ev(() => { const [x, z] = __kf.view.farmerPos().map(Math.floor); __kf.S.debris = __kf.S.debris.filter(d => !(d.x === x && d.z > z && d.z < z + 5)); __kf.S.objs = __kf.S.objs.filter(o => o.k !== 'path' || !(o.x === x && o.z > z)); __kf.sync() }); // เคลียร์ทางลงให้ทดสอบลากเดิน
-  const p0 = await ev(() => __kf.view.farmerPos()); await p.mouse.move(195, 500); await p.mouse.down(); await p.mouse.move(195, 560, { steps: 5 }); await p.waitForTimeout(700); await p.mouse.up();
-  const p1 = await ev(() => __kf.view.farmerPos()); console.log('เดิน:', p0.map(v => v.toFixed(1)), '→', p1.map(v => v.toFixed(1))); if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < .5) errs.push('ลากเดินไม่ได้');
+  // ลากนิ้วเดียว = เลื่อนฉาก (ชาวสวนไม่เดิน)
+  const p0 = await ev(() => __kf.view.farmerPos()), c0 = await ev(() => __kf.view.camTarget);
+  await p.mouse.move(195, 500); await p.mouse.down(); await p.mouse.move(195, 600, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(400);
+  const p1 = await ev(() => __kf.view.farmerPos()), c1 = await ev(() => __kf.view.camTarget);
+  console.log('ลากฉาก: กล้อง', c0.map(v => v.toFixed(1)), '→', c1.map(v => v.toFixed(1)));
+  if (Math.hypot(c1[0] - c0[0], c1[1] - c0[1]) < 1) errs.push('ลากนิ้วแล้วฉากไม่เลื่อน'); if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > .1) errs.push('ลากนิ้วแล้วชาวสวนเดิน (ไม่ควร)');
+  await shot('9f-pan');
   // บีบ/ถ่างสองนิ้ว
   const pinchTo = (d0, d1) => p.evaluate(([d0, d1]) => { const c = document.getElementById('c'), f = (t, id, x) => c.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: 420, bubbles: true, pointerType: 'touch', isPrimary: id === 11 }));
     f('pointerdown', 11, 195 - d0 / 2); f('pointerdown', 12, 195 + d0 / 2); for (let i = 1; i <= 5; i++) { const d = d0 + (d1 - d0) * i / 5; f('pointermove', 11, 195 - d / 2); f('pointermove', 12, 195 + d / 2) } f('pointerup', 11, 195 - d1 / 2); f('pointerup', 12, 195 + d1 / 2); return __kf.view.zoom }, [d0, d1]);
