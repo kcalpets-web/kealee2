@@ -25,7 +25,7 @@ function shapeGeo(T, q, lo) {
     case 'disc': g = new T.CylinderGeometry(.5, .5, 1, lo ? 9 : 20); g.scale(w, h, d); break;
     case 'cone': g = new T.ConeGeometry(.5, 1, lo ? 6 : 14); g.scale(w, h, d); break;
     case 'pyr': g = new T.ConeGeometry(.5, 1, 4); g.rotateY(Math.PI / 4); g.scale(w * 1.41, h, d * 1.41); break;
-    case 'tri': g = new T.CylinderGeometry(.5, .5, 1, 3); g.rotateZ(Math.PI / 2); g.rotateX(Math.PI / 2); g.scale(w, h, d); break;
+    case 'tri': g = new T.CylinderGeometry(.5, .5, 1, 3); g.rotateZ(Math.PI / 2); g.rotateX(-Math.PI / 2); g.translate(0, -.125, 0); g.scale(w, h * 1.33, d); break;
     case 'pent': g = new T.CylinderGeometry(.5, .5, 1, 5); g.scale(w, h, d); break;
     case 'hex': g = new T.CylinderGeometry(.5, .5, 1, 6); g.scale(w, h, d); break;
     case 'drop': {

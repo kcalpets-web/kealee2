@@ -1,0 +1,30 @@
+// ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
+import * as F from '../../src/farm/logic.js';
+import { CROPS, QUESTS } from '../../src/data/farm.js';
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
+const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
+ok(s.objs.length === 6 && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 4 · สิ่งกีดขวาง 22');
+const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 4 + 22, 'ไม่มีของซ้อนกัน');
+// เคลียร์หญ้า 3
+for (const d of s.debris.filter(d => d.k === 'weed').slice(0, 3)) F.clearDebris(s, d.id);
+ok(F.claimQuest(s), 'เควส 1 เคลียร์หญ้า');
+const plot = s.objs.find(o => o.k === 'plot'), t0 = 1e12;
+ok(F.plant(s, plot.id, 'carrot', t0), 'ปลูกแครอท'); ok(!F.plant(s, plot.id, 'carrot', t0), 'ปลูกซ้ำไม่ได้');
+ok(!F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'ฟักทองยังล็อก (Lv5)');
+ok(F.claimQuest(s), 'เควส 2 ปลูก');
+ok(!F.harvest(s, plot.id, t0 + 30e3), 'ยังไม่โต เก็บไม่ได้'); ok(F.harvest(s, plot.id, t0 + 60e3), 'โตแล้ว เก็บได้');
+ok(F.claimQuest(s), 'เควส 3 เก็บ'); const c0 = s.inv.coin; ok(F.sellAll(s).coin === CROPS.carrot.sell && s.inv.coin === c0 + 12, 'ขายได้ 12');
+ok(F.claimQuest(s), 'เควส 4 ขาย');
+// สร้าง
+const r = F.place(s, 'plot', 3, 2, 0) || F.place(s, 'plot', 4, 4, 0); ok(r, 'สร้างแปลงผัก');
+ok(!F.place(s, 'plot', -1, -4, 0), 'วางทับบ้านไม่ได้'); ok(!F.place(s, 'plot', 6, 0, 0), 'วางนอกรั้วไม่ได้');
+const house = s.objs.find(o => o.k === 'house'); ok(!F.remove(s, house.id), 'เก็บบ้านไม่ได้');
+const bal = s.inv.coin; ok(F.remove(s, r.o.id) && s.inv.coin === bal + 10, 'เก็บของได้เงินคืน');
+// ทางเดิน
+const p = F.pathTo(s, [0, 1], F.around(s, house)); ok(p && p.length > 1, 'หาทางไปบ้านได้ ' + (p && p.length) + ' ก้าว');
+// ขยาย
+s.inv.coin = 9999; s.inv.wood = 99; s.inv.stone = 99; const n0 = s.debris.length; ok(F.expand(s, rnd) && s.size === 16 && s.debris.length > n0, 'ขยายเป็น 16 + สิ่งกีดขวางใหม่');
+ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'หลังขยายไม่ซ้อน');
+ok(s.debris.every(d => Math.max(Math.abs(d.x + .5), Math.abs(d.z + .5)) < 8), 'สิ่งกีดขวางอยู่ในรั้ว');
+console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

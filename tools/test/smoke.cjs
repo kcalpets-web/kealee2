@@ -1,53 +1,58 @@
-// ทดสอบเล่นจริงในเบราว์เซอร์: NODE_PATH=$(npm root -g) node tools/test/smoke.cjs [outdir]
-// สร้างตัว → เล่น → จับน้อง → ออฟไลน์ · เช็ก error · ถ่ายภาพหน้าจอ
+// เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ: NODE_PATH=$(npm root -g) node tools/test/smoke.cjs <outdir>
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..'), OUT = process.argv[2] || path.join(ROOT, '../../tmp-k2'), T = { '.html': 'text/html', '.js': 'text/javascript' };
-fs.mkdirSync(OUT, { recursive: true });
-const errs = [];
+const ROOT = path.resolve(__dirname, '../..'), OUT = process.argv[2] || '/tmp/kf', T = { '.html': 'text/html', '.js': 'text/javascript' };
+fs.mkdirSync(OUT, { recursive: true }); const errs = [];
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true });
-  await ctx.route('http://k2.local/**', r => { const f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealee2/, '')); r.fulfill({ body: fs.readFileSync(f.endsWith('/') ? f + 'index.html' : f), contentType: T[path.extname(f) || '.html'] || 'application/octet-stream' }) });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await ctx.route('http://kf.local/**', r => { let f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealee2/, '')); if (f.endsWith('/')) f += 'index.html'; r.fulfill({ body: fs.readFileSync(f), contentType: T[path.extname(f)] || 'application/octet-stream' }) });
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console: ' + m.text()));
   const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) };
-  await p.goto('http://k2.local/kealee2/'); await p.waitForTimeout(1500); await shot('1-title');
-  await p.click('#startB'); await p.waitForTimeout(800);
-  await p.click('[data-k="body"][data-v="m"]'); await p.click('[data-k="hair"][data-v="0"]'); await p.click('[data-k="outfit"][data-v="1"]');
-  await p.fill('#nm', 'ทดสอบ'); await p.waitForTimeout(300); await shot('2-create');
-  await p.click('#goB'); await p.waitForTimeout(600); await shot('3-story');
-  await p.click('[data-skip]'); await p.waitForTimeout(500);
-  await p.evaluate(() => { __k2.S.speed = 2 }); await p.waitForTimeout(12000); await shot('4-battle');
-  const s1 = await p.evaluate(() => ({ coins: __k2.S.coins, kills: __k2.S.kills, lv: __k2.S.lv, stage: __k2.S.stage }));
-  console.log('หลัง 12 วิ x2:', JSON.stringify(s1)); if (!s1.kills) errs.push('ไม่มีการฆ่ามอนสเตอร์');
-  // อัปเกรด
-  await p.evaluate(() => { __k2.S.coins += 5000 }); await p.waitForTimeout(300);
-  for (let i = 0; i < 5; i++) await p.click('[data-up="atk"]'); await p.click('[data-up="hp"]');
-  const up = await p.evaluate(() => __k2.S.up); console.log('อัปเกรด:', JSON.stringify(up)); if (up.atk < 5) errs.push('อัปเกรดไม่ทำงาน');
-  // ไปด่าน 1-2 จับจิ้งจอก
-  await p.evaluate(() => { const S = __k2.S; S.maxStage = 2; S.up.atk = 12; S.up.hp = 12 }); await p.click('[data-a="stage"]'); await p.click('[data-st="2"]');
-  let caught = false;
-  for (let i = 0; i < 60 && !caught; i++) {
-    await p.waitForTimeout(500);
-    const has = await p.$('.catchBtn'); if (has) { await shot('5-tired'); await has.evaluate(e => e.click()); await p.waitForTimeout(300); await shot('6-catch'); await p.click('[data-c="1"]'); await p.waitForTimeout(400); caught = await p.evaluate(() => __k2.S.pets.length > 0); await shot('7-caught'); await p.evaluate(() => document.querySelector('[data-x]') && document.querySelector('[data-x]').click()) }
-  }
-  console.log('จับน้อง:', caught); if (!caught) errs.push('จับน้องไม่ได้/ไม่เจอสัตว์ป่า');
-  await p.waitForTimeout(3000); await shot('8-with-pet');
-  for (const t of ['hero', 'pet', 'up']) { await p.click(`[data-tab="${t}"]`); await p.waitForTimeout(300); await shot('9-tab-' + t) }
-  // ออฟไลน์ 3 ชม.
-  await p.reload(); await p.waitForTimeout(800); await p.click('#startB'); await p.waitForTimeout(1200); // โหลดเซฟเดิมได้
-  if (!(await p.evaluate(() => __k2.S.pets.length))) errs.push('โหลดเซฟแล้วน้องหาย');
-  await p.evaluate(() => __k2.away(3 * 3600)); await p.waitForTimeout(400); await shot('10-offline');
-  const c0 = await p.evaluate(() => __k2.S.coins); await p.click('[data-o="1"]'); const c1 = await p.evaluate(() => __k2.S.coins);
-  console.log('ออฟไลน์ได้:', c1 - c0); if (!(c1 > c0)) errs.push('รางวัลออฟไลน์ไม่ได้');
-  const mt = await p.evaluate(() => document.querySelector('#modal.on') ? document.querySelector('#modal').innerText.slice(0, 80) : ''); if (mt) { console.log('ป๊อปอัปค้าง:', mt.replace(/\n/g, ' ')); await p.evaluate(() => { const x = document.querySelector('#modal [data-x]'); x && x.click() }) }
-  // บอส
-  await p.evaluate(() => { const S = __k2.S; S.up.atk = 60; S.up.hp = 60; __k2.B.wavesDone = true }); await p.evaluate(() => document.querySelector('[data-a="boss"]').click()); await p.waitForTimeout(2500); await shot('11-boss');
-  await p.waitForTimeout(8000); const st = await p.evaluate(() => __k2.S.maxStage); console.log('ด่านสูงสุดหลังบอส:', st);
-  // โหมดอังกฤษไม่มี · เช็กล้นจอ
-  const over = await p.evaluate(() => [...document.querySelectorAll('#hud *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) }).map(e => e.className || e.tagName).slice(0, 5));
-  if (over.length) errs.push('ล้นจอ: ' + over.join(','));
-  await b.close();
-  console.log(errs.length ? '❌\n' + errs.join('\n') : '✅ ผ่าน'); process.exit(errs.length ? 1 : 0);
+  const tap = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.up() };
+  const ev = f => p.evaluate(f);
+  await p.goto('http://kf.local/kealee2/'); await p.waitForTimeout(1200); await shot('1-title');
+  await p.click('#startB'); await p.waitForTimeout(400); await p.click('[data-k="outfit"][data-v="1"]'); await p.fill('#nm', 'ลิน'); await p.waitForTimeout(300); await shot('2-create');
+  await p.click('#goB'); await p.waitForTimeout(1500); await shot('3-farm');
+  // แตะหญ้ารกที่ใกล้สุด → เดินไปเคลียร์
+  const clearNear = async k => ev(k => { const S = __kf.S, [px, pz] = __kf.view.farmerPos(); const d = S.debris.filter(d => !k || d.k === k).sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0]; if (!d) return null; const [x, y] = __kf.view.toScreen(d.x + .5, .1, d.z + .5); return [x, y, d.id] }, k);
+  for (let i = 0; i < 3; i++) { const t = await clearNear('weed'); if (!t) break; await tap(t[0], t[1]); await p.waitForTimeout(3500) }
+  const st1 = await ev(() => ({ clear: __kf.S.stat.clear || 0, fiber: __kf.S.inv.fiber })); console.log('เคลียร์:', JSON.stringify(st1)); if (st1.clear < 2) errs.push('เคลียร์หญ้าไม่ได้');
+  await shot('4-cleared');
+  await p.click('#qCard'); await p.waitForTimeout(300);
+  // ปลูกแครอท (วาร์ปไปใกล้แปลงก่อน ให้อยู่ในจอ)
+  await ev(() => __kf.view.teleport(-.5, 1.5)); await p.waitForTimeout(1200);
+  const plot = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'plot' && !o.crop); const [x, y] = __kf.view.toScreen(o.x + .5, .1, o.z + .5); return [x, y] });
+  await tap(...plot); await p.waitForTimeout(3500); await shot('5-plant');
+  const pr = await p.$('[data-c="carrot"]'); if (pr) { await pr.click(); await p.waitForTimeout(300) } else errs.push('ไม่เห็นหน้าต่างปลูก');
+  // เร่งเวลาให้โต แล้วเก็บ
+  await ev(() => { for (const o of __kf.S.objs) if (o.crop) o.at -= 3600e3; __kf.sync() }); await p.waitForTimeout(800); await shot('6-ready');
+  const plot2 = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'plot' && o.crop); const [x, y] = __kf.view.toScreen(o.x + .5, .1, o.z + .5); return [x, y] });
+  await tap(...plot2); await p.waitForTimeout(2500);
+  const h = await ev(() => __kf.S.inv.carrot); console.log('แครอท:', h); if (h < 1) errs.push('เก็บผักไม่ได้');
+  // ขาย
+  await ev(() => __kf.view.teleport(1.5, -1.5)); await p.waitForTimeout(1200);
+  const box = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'sellbox'); const [x, y] = __kf.view.toScreen(o.x + .5, .3, o.z + .5); return [x, y] });
+  await tap(...box); await p.waitForTimeout(3500); await shot('7-sell'); const sb = await p.$('[data-s]'); if (sb) await sb.click(); else { errs.push('ไม่เห็นปุ่มขาย'); await ev(() => document.getElementById('modal').click()) }
+  // โหมดสร้าง: วางแปลงผัก
+  await ev(() => { __kf.S.inv.coin += 500; __kf.S.inv.stone += 20; __kf.S.inv.wood += 30 });
+  await p.click('[data-tab="build"]'); await p.waitForTimeout(500); await p.click('[data-b="plot"]'); await p.waitForTimeout(500); await shot('8-build');
+  const free = await ev(() => { const F = __kf.logic, S = __kf.S; for (let x = -3; x < 4; x++) for (let z = 1; z < 5; z++) if (F.canPlace(S, 'plot', x, z, 0)) { const [a, b] = __kf.view.toScreen(x + .5, 0, z + .5); return [a, b] } });
+  await tap(...free); await p.waitForTimeout(300); const n0 = await ev(() => __kf.S.objs.length); await p.click('[data-g="ok"]'); await p.waitForTimeout(300);
+  if (await ev(() => __kf.S.objs.length) !== n0 + 1) errs.push('วางของไม่ได้');
+  await p.click('[data-g="x"]'); await p.waitForTimeout(200); await p.click('[data-cat="deco"]'); await p.waitForTimeout(200); await p.click('[data-b="path"]'); await p.waitForTimeout(300); await shot('9-build-deco');
+  await p.click('[data-g="x"]'); await p.click('[data-tab="build"]'); await ev(() => __kf.view.teleport(.5, 1.5)); await p.waitForTimeout(1000); await p.waitForTimeout(300);
+  // ลากนิ้วเดิน
+  const p0 = await ev(() => __kf.view.farmerPos()); await p.mouse.move(195, 500); await p.mouse.down(); await p.mouse.move(195, 560, { steps: 5 }); await p.waitForTimeout(700); await p.mouse.up();
+  const p1 = await ev(() => __kf.view.farmerPos()); console.log('เดิน:', p0.map(v => v.toFixed(1)), '→', p1.map(v => v.toFixed(1))); if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < .5) errs.push('ลากเดินไม่ได้');
+  // เซฟ → โหลด
+  await ev(() => __kf.save()); await p.reload(); await p.waitForTimeout(800); await p.click('#startB'); await p.waitForTimeout(1200);
+  const ld = await ev(() => ({ name: __kf.S.name, objs: __kf.S.objs.length })); console.log('โหลด:', JSON.stringify(ld)); if (ld.name !== 'ลิน') errs.push('โหลดเซฟไม่ได้');
+  // ขยายฟาร์ม
+  await ev(() => { Object.assign(__kf.S.inv, { coin: 9999, wood: 999, stone: 999 }) }); await p.click('[data-a="me"]'); await p.waitForTimeout(300); await shot('10-house');
+  await p.click('[data-e]'); await p.waitForTimeout(800); if (await ev(() => __kf.S.size) !== 16) errs.push('ขยายฟาร์มไม่ได้'); await shot('11-expanded');
+  await p.click('[data-tab="bag"]'); await p.waitForTimeout(300); await shot('12-bag');
+  const over = await ev(() => [...document.querySelectorAll('#hud *,#nav *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) }).length); if (over) errs.push('ล้นจอ ' + over);
+  await b.close(); console.log(errs.length ? '❌\n' + errs.join('\n') : '✅ ผ่าน'); process.exit(errs.length ? 1 : 0);
 })();

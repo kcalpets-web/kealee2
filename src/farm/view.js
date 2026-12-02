@@ -1,0 +1,207 @@
+// KEALEE FARM · ฉากฟาร์ม 3D: พื้น · รั้ว · ของ · ชาวสวน · กล้อง · ลากนิ้วเดิน · แตะของ · โหมดสร้าง
+import * as THREE from '../../lib/three.module.min.js';
+import { make, model, farmerParts, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY } from '../art/models.js';
+import { BUILD, DEBRIS } from '../data/farm.js';
+import * as F from './logic.js';
+
+const SPEED = 3.2, R = .22, SZ = .8; // ความเร็ว (ช่อง/วิ) · รัศมีชน · ขนาดตัวละคร (เล็กลง 20%)
+const rnd = (() => { let s = 3; return () => (s = s * 16807 % 2147483647) / 2147483647 })();
+
+export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
+  const S = () => getState();
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9ad6ea); scene.fog = new THREE.Fog(0x9ad6ea, 30, 60);
+  scene.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5));
+  const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0xc8e0ff, .6); rim.position.set(-4, 2, -3); scene.add(rim);
+  const cam = new THREE.PerspectiveCamera(45, 1, .1, 140);
+  const world = new THREE.Group(), objs = new THREE.Group(); scene.add(world, objs);
+  const nodes = new Map(); // id → {g, key}
+  let builtSize = 0, farmer = null, farmerKey = '';
+  const pos = new THREE.Vector2(...(S().pos || [.5, 1.5])), face = { y: 0 };
+  let joy = null, path = null, onArrive = null, busy = null, walkT = 0;
+  const camT = new THREE.Vector3(pos.x, 0, pos.y); let zoom = 1, buildOn = false, ghost = null;
+
+  // ---------- พื้น รั้ว ฉากรอบนอก ----------
+  function buildWorld() {
+    const s = S(), N = s.size, h = N / 2; builtSize = N; world.clear();
+    let g = new THREE.PlaneGeometry(N, N, N, N).toNonIndexed(); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position, col = [], c = new THREE.Color();
+    for (let i = 0; i < p.count; i += 3) {
+      const x = Math.floor((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 + h), z = Math.floor((p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3 + h);
+      c.setHex((x + z) % 2 ? 0x86c85a : 0x8ccd60); c.offsetHSL(0, 0, (Math.sin(i * 7.1) * .5) * .02); for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+    world.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
+    const out = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshLambertMaterial({ color: 0x7abc4e })); out.rotation.x = -Math.PI / 2; out.position.y = -.01; world.add(out);
+    const edge = new THREE.Mesh(new THREE.PlaneGeometry(N + .7, N + .7), new THREE.MeshLambertMaterial({ color: 0xc8ae78 })); edge.rotation.x = -Math.PI / 2; edge.position.y = -.005; world.add(edge);
+    // รั้วรอบ · เว้นประตูด้านล่างกลาง (ทางออกผจญภัย)
+    const parts = [];
+    for (let i = -h; i <= h; i++) for (const [x, z] of [[i, -h], [i, h], [-h, i], [h, i]]) if (!(z === h && x === 0)) parts.push([x, z]);
+    const post = make(THREE, 'post', SCENERY.post, { shadow: 0 });
+    const seen = new Set(); for (const [x, z] of parts) { const k = x + ',' + z; if (seen.has(k)) continue; seen.add(k); const m = post.clone(); m.position.set(x, 0, z); world.add(m) }
+    const rail = (x, z, len, rot) => { const m = make(THREE, 'rail' + len, () => SCENERY.rail(len), { shadow: 0 }); m.position.set(x, 0, z); m.rotation.y = rot; world.add(m) };
+    rail(0, -h, N, 0); rail(-h, 0, N, Math.PI / 2); rail(h, 0, N, Math.PI / 2); rail(-(h + 1) / 2, h, h - 1, 0); rail((h + 1) / 2, h, h - 1, 0); // ช่องประตู x -1..1
+    // ป้ายประตู
+    const sign = model(THREE, [{ s: 'box', z: [.1, .9, .1], p: [-1.1, .45, 0], c: 0x8a5a34, r: [0, 0, 0] }, { s: 'box', z: [.1, .9, .1], p: [1.1, .45, 0], c: 0x8a5a34, r: [0, 0, 0] }, { s: 'box', z: [2.3, .3, .08], p: [0, .95, 0], c: 0xc08c58, r: [0, 0, 0] }], { shadow: 0 });
+    sign.position.set(0, 0, h); world.add(sign);
+    // ต้นไม้นอกรั้ว
+    for (let i = 0; i < 46; i++) {
+      const a = rnd() * Math.PI * 2, d = h + 1.8 + rnd() * 7, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (z > h && Math.abs(x) < 2.5) continue;
+      const s2 = .8 + rnd() * .7, t = make(THREE, 'tree' + Math.round(s2 * 4), () => SCENERY.tree(Math.round(s2 * 4) / 4, i % 3 ? 0x5aa84a : 0x4e9a42)); t.position.set(x, 0, z); t.rotation.y = rnd() * 6; world.add(t);
+    }
+    const gl = []; for (let i = -h; i <= h; i++) gl.push(i, .02, -h, i, .02, h, -h, .02, i, h, .02, i);
+    gridLines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gl, 3)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45 }));
+    gridLines.visible = buildOn; world.add(gridLines);
+  }
+  let gridLines = null;
+
+  // ---------- ของในฟาร์ม ----------
+  const center = o => { if (o.deb) return [o.x + .5, o.z + .5]; const [w, d] = F.dims(o.k, o.r); return [o.x + w / 2, o.z + d / 2] };
+  function cropKey(o, now) { if (!o.crop) return 'none'; const st = F.stage(o, now); return o.crop + ':' + (st >= 1 ? 2 : st >= .5 ? 1 : 0) }
+  function nodeFor(o, now) {
+    if (o.deb) return make(THREE, 'deb_' + o.k, DEBRIS_PARTS[o.k], { shadow: .32 });
+    const g = make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: o.k === 'plot' || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
+    if (o.k === 'plot' && o.crop) { const [c, st] = cropKey(o, now).split(':'); const m = make(THREE, 'crop_' + c + st, () => st === '0' ? CROP_PARTS.sprout() : st === '1' ? CROP_PARTS.grow(c) : CROP_PARTS[c](), { shadow: 0 }); g.add(m) }
+    return g;
+  }
+  function sync() {
+    const s = S(), now = Date.now(); if (s.size !== builtSize) buildWorld();
+    const live = new Set();
+    for (const o of [...s.objs, ...s.debris]) {
+      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (o.k === 'plot' ? cropKey(o, now) : '');
+      let n = nodes.get(o.id); if (n && n.key === key) continue;
+      if (n) objs.remove(n.g); const g = nodeFor(o, now), [cx, cz] = center(o); g.position.set(cx, 0, cz); g.rotation.y = -(o.r || 0) * Math.PI / 2;
+      objs.add(g); nodes.set(o.id, { g, key, o });
+    }
+    for (const [id, n] of nodes) if (!live.has(id)) { objs.remove(n.g); nodes.delete(id) }
+    const fk = JSON.stringify(s.look);
+    if (fk !== farmerKey) { if (farmer) scene.remove(farmer); farmer = model(THREE, farmerParts(s.look), { shadow: .28 }); farmer.scale.setScalar(SZ); scene.add(farmer); farmerKey = fk }
+  }
+
+  // ---------- จอ ↔ พื้น ----------
+  const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+  function groundAt(cx, cy) {
+    const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), cam);
+    return ray.ray.intersectPlane(plane, hit) ? [Math.floor(hit.x), Math.floor(hit.z), hit.x, hit.z] : null;
+  }
+  function toScreen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(cam), r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left - o.left, (1 - v.y) / 2 * r.height + r.top - o.top, v.z < 1] }
+
+  // ---------- เดิน ----------
+  const occCache = { t: 0, m: null };
+  function blocked(x, z) { const s = S(); if (!occCache.m || occCache.t !== syncN) { occCache.m = F.occupancy(s); occCache.t = syncN } return !F.walkable(s, Math.floor(x), Math.floor(z), occCache.m) }
+  let syncN = 0;
+  function tryMove(dx, dz) {
+    const nx = pos.x + dx, nz = pos.y + dz, h = S().size / 2;
+    const ok = (x, z) => ![[R, R], [-R, R], [R, -R], [-R, -R]].some(([a, b]) => blocked(x + a, z + b)) || (z > h - .2 && Math.abs(x) < 1.1);
+    if (ok(nx, pos.y)) pos.x = nx; if (ok(pos.x, nz)) pos.y = nz;
+    // ออกประตูล่าง = ไปผจญภัย
+    if (pos.y > h + .3) { pos.y = h - .2; hooks.onGate && hooks.onGate() }
+  }
+  function walkTo(o, then) {
+    const s = S(), from = [Math.floor(pos.x), Math.floor(pos.y)];
+    const tgt = o ? [...F.around(s, o), ...(o.deb || !BUILD[o.k].walk ? [] : F.foot(o))] : null;
+    if (tgt && tgt.some(([x, z]) => x === from[0] && z === from[1])) { then && then(); return true }
+    const p = F.pathTo(s, from, tgt); if (!p) { hooks.toast && hooks.toast('ไปไม่ถึง 🚧'); return false }
+    path = p.slice(1); onArrive = then; return true;
+  }
+  function walkTile(x, z) { const s = S(); if (!F.walkable(s, x, z)) return; const p = F.pathTo(s, [Math.floor(pos.x), Math.floor(pos.y)], [[x, z]]); if (p) { path = p.slice(1); onArrive = null } }
+
+  // ---------- นิ้ว: ลาก = จอยสติ๊ก/เลื่อนกล้อง · แตะ = ใช้ของ ----------
+  const joyEl = document.createElement('div'); joyEl.className = 'joy'; joyEl.innerHTML = '<i></i>'; overlay.appendChild(joyEl);
+  let down = null;
+  canvas.addEventListener('pointerdown', e => { down = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: camT.x, cz: camT.z, moved: false }; canvas.setPointerCapture(e.pointerId) });
+  canvas.addEventListener('pointermove', e => {
+    if (!down || e.pointerId !== down.id) return; const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (!down.moved && Math.hypot(dx, dy) > 12) { down.moved = true; if (!buildOn) { path = null; onArrive = null; busy = null; joyEl.style.display = 'block'; joyEl.style.left = down.x - overlay.getBoundingClientRect().left + 'px'; joyEl.style.top = down.y - overlay.getBoundingClientRect().top + 'px' } }
+    if (!down.moved) return;
+    if (buildOn) { const k = 18 / canvas.clientWidth * zoom * 1.6; camT.x = down.cx - dx * k; camT.z = down.cz - dy * k; clampCam(); return }
+    const L = Math.hypot(dx, dy), m = Math.min(L, 50); joy = [dx / L * m / 50, dy / L * m / 50];
+    joyEl.firstChild.style.transform = `translate(${dx / L * m}px,${dy / L * m}px)`;
+  });
+  const up = e => {
+    if (!down || e.pointerId !== down.id) return; const d = down; down = null; joy = null; joyEl.style.display = 'none';
+    if (d.moved) return; const g = groundAt(e.clientX, e.clientY); if (!g) return; const [x, z] = g, s = S();
+    if (buildOn) { hooks.onBuildTap && hooks.onBuildTap(x, z, F.at(s, x, z)); return }
+    const o = F.at(s, x, z); tapFx(g[2], g[3]);
+    if (!o) { walkTile(x, z); return }
+    walkTo(o, () => { face.y = Math.atan2(center(o)[0] - pos.x, center(o)[1] - pos.y); hooks.onUse && hooks.onUse(o) });
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', e => { zoom = Math.max(.7, Math.min(1.8, zoom * (e.deltaY > 0 ? 1.1 : .9))) }, { passive: true });
+  function tapFx(x, z) { const m = new THREE.Mesh(new THREE.RingGeometry(.15, .22, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); scene.add(m); fx.push({ m, t: 0 }) }
+  const fx = [];
+  function clampCam() { const h = S().size / 2 + 2; camT.x = Math.max(-h, Math.min(h, camT.x)); camT.z = Math.max(-h, Math.min(h + 2, camT.z)) }
+
+  // ---------- เคลียร์สิ่งกีดขวาง (ค้างแล้วทุบ) ----------
+  function work(o, sec, done) { busy = { o, t: 0, sec, done, ring: ring() } }
+  function ring() { const d = document.createElement('div'); d.className = 'prog'; d.innerHTML = '<i></i>'; overlay.appendChild(d); return d }
+
+  // ---------- ป้ายเหนือแปลงผัก ----------
+  const badges = new Map();
+  function updBadges(now) {
+    const s = S(), want = new Set();
+    for (const o of s.objs) if (o.k === 'plot' && o.crop && F.stage(o, now) >= 1) {
+      want.add(o.id); let b = badges.get(o.id); if (!b) { b = document.createElement('div'); b.className = 'badge'; overlay.appendChild(b); badges.set(o.id, b) }
+      const [cx, cz] = center(o), [x, y, vis] = toScreen(cx, .9, cz); b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.display = vis && !buildOn ? '' : 'none'; b.textContent = '✨';
+    }
+    for (const [id, b] of badges) if (!want.has(id)) { b.remove(); badges.delete(id) }
+  }
+
+  // ---------- โหมดสร้าง ----------
+  const footMat = new THREE.MeshBasicMaterial({ color: 0x5ad06a, transparent: true, opacity: .45, depthWrite: false });
+  function setBuild(on) { buildOn = on; if (gridLines) gridLines.visible = on; if (!on) setGhost(null); zoom = on ? 1.35 : 1; if (on) { camT.set(pos.x, 0, pos.y) } }
+  function setGhost(g) { // g = {k, x, z, r, moving}
+    if (ghost) { scene.remove(ghost.m); scene.remove(ghost.f) } ghost = null; if (!g) return;
+    const m = model(THREE, BUILD_PARTS[g.k]()), [w, d] = F.dims(g.k, g.r);
+    m.traverse(q => { if (q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .75 } });
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(w - .06, d - .06), footMat.clone()); f.rotation.x = -Math.PI / 2;
+    scene.add(m, f); ghost = { ...g, m, f }; placeGhost();
+  }
+  function placeGhost() {
+    if (!ghost) return; const [w, d] = F.dims(ghost.k, ghost.r), cx = ghost.x + w / 2, cz = ghost.z + d / 2;
+    ghost.m.position.set(cx, .02, cz); ghost.m.rotation.y = -ghost.r * Math.PI / 2; ghost.f.position.set(cx, .03, cz);
+    const ok = F.canPlace(S(), ghost.k, ghost.x, ghost.z, ghost.r, ghost.moving); ghost.ok = ok; ghost.f.material.color.setHex(ok ? 0x5ad06a : 0xe84a3a);
+    if (ghost.moving) { const n = nodes.get(ghost.moving.id); if (n) n.g.visible = false }
+  }
+  function ghostTo(x, z) { if (!ghost) return; const [w, d] = F.dims(ghost.k, ghost.r); ghost.x = x - Math.floor((w - 1) / 2); ghost.z = z - Math.floor((d - 1) / 2); placeGhost() }
+  function ghostRotate() { if (!ghost) return; ghost.r = (ghost.r + 1) % 4; placeGhost() }
+  function screenCenterTile() { const r = canvas.getBoundingClientRect(), g = groundAt(r.left + r.width / 2, r.top + r.height * .45); return g ? [g[0], g[1]] : [0, 0] }
+
+  // ---------- ทุกเฟรม ----------
+  let badgeT = 0, cropT = 0;
+  function update(dt) {
+    const T = performance.now() / 1000, now = Date.now(); let moving = false;
+    if (joy && !buildOn) { const L = Math.hypot(...joy); if (L > .15) { tryMove(joy[0] * SPEED * dt, joy[1] * SPEED * dt); face.y = Math.atan2(joy[0], joy[1]); moving = true } }
+    else if (path && path.length) {
+      const [tx, tz] = path[0], gx = tx + .5, gz = tz + .5, dx = gx - pos.x, dz = gz - pos.y, L = Math.hypot(dx, dz), st = SPEED * dt;
+      if (L <= st) { pos.set(gx, gz); path.shift(); if (!path.length) { path = null; const a = onArrive; onArrive = null; a && a() } }
+      else { pos.x += dx / L * st; pos.y += dz / L * st; face.y = Math.atan2(dx, dz) } moving = true;
+    }
+    if (busy) {
+      busy.t += dt; const [cx, cz] = center(busy.o), [x, y] = toScreen(cx, 1.0, cz); busy.ring.style.left = x + 'px'; busy.ring.style.top = y + 'px'; busy.ring.firstChild.style.width = Math.min(100, busy.t / busy.sec * 100) + '%';
+      const n = nodes.get(busy.o.id); if (n) n.g.rotation.z = Math.sin(T * 30) * .06;
+      if (busy.t >= busy.sec) { busy.ring.remove(); const b = busy; busy = null; b.done() }
+    }
+    if (farmer) {
+      const s = S(); s.pos = [pos.x, pos.y]; walkT = moving ? walkT + dt : 0;
+      farmer.position.set(pos.x, moving ? Math.abs(Math.sin(walkT * 11)) * .05 : 0, pos.y);
+      let d = face.y - farmer.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); farmer.rotation.y += d * Math.min(1, dt * 14);
+      farmer.rotation.z = moving ? Math.sin(walkT * 11) * .06 : busy ? Math.sin(T * 20) * .08 : 0;
+    }
+    if (!buildOn) camT.lerp(new THREE.Vector3(pos.x, 0, pos.y), Math.min(1, dt * 5));
+    const off = new THREE.Vector3(0, 15.5, 12).multiplyScalar(zoom * (cam.aspect < .7 ? 1.08 : 1)); cam.position.copy(camT).add(off); cam.lookAt(camT.x, 0, camT.z - .3);
+    for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; f.m.scale.setScalar(1 + f.t * 4); f.m.material.opacity = 1 - f.t / .4; if (f.t > .4) { scene.remove(f.m); fx.splice(i, 1) } }
+    if ((cropT -= dt) <= 0) { cropT = .5; sync() }
+    if ((badgeT -= dt) <= 0 || moving) { badgeT = .1; updBadges(now) }
+  }
+  function resize(w, h) { cam.aspect = w / h; cam.updateProjectionMatrix() }
+  function render() { renderer.render(scene, cam) }
+  return {
+    scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo,
+    setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile,
+    toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], teleport: (x, z) => { pos.set(x, z); path = null },
+    pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },
+    clearOverlay: () => { for (const b of badges.values()) b.remove(); badges.clear() },
+  };
+}
