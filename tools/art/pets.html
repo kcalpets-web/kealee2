@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>idle · น้องแบบสมจริง</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;overflow:hidden;background:linear-gradient(#eceae4,#dcd9d0);font-family:Loma,sans-serif;color:#3a342c}
+canvas{position:absolute;inset:0}
+.t{position:absolute;font-weight:700}
+.c{position:absolute;text-align:center;width:533px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="t" style="left:28px;top:18px;font-size:26px">Kealee2 · น้องแบบสมจริง (R) <span style="font-size:15px;font-weight:400;color:#7a7266">ทดลองภาพ · low-poly เหลี่ยมเรียบ · ยังไม่ขึ้นเกม</span></div>
+<div id="ui"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { beast } from './beasts.js';
+const W=1600,H=900,R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
+R.setPixelRatio(devicePixelRatio);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setScissorTest(true);R.setClearColor(0,0);
+const K=[['fox','จิ้งจอก','fox',1],['wolf','หมาป่า','wolf',.66],['deer','กวาง','deer',.46]];
+const ui=document.getElementById('ui');
+K.forEach(([k,th,en,sc],i)=>{
+  const S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xf4f0ff,0x8a7a60,1.1));
+  const d=new THREE.DirectionalLight(0xfff2dc,2.4);d.position.set(3,6,4);d.castShadow=true;d.shadow.mapSize.set(1024,1024);Object.assign(d.shadow.camera,{left:-2,right:2,top:2,bottom:-2});S.add(d);
+  const rim=new THREE.DirectionalLight(0xb8c8ff,.9);rim.position.set(-4,3,-4);S.add(rim);
+  const gr=new THREE.Mesh(new THREE.CircleGeometry(3,24),new THREE.ShadowMaterial({opacity:.22}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;S.add(gr);
+  const b=beast(THREE,k);b.scale.setScalar(sc);S.add(b);
+  const ht=new THREE.Box3().setFromObject(b).getSize(new THREE.Vector3()).y;
+  const x0=i*533;
+  // มุม 3/4 (ใหญ่) + มุมข้าง + มุมเกม (มองจากสูง)
+  const views=[[x0,300,533,500,[1.55,.85,1.7],.4,32],[x0,70,266,220,[2.3,.5,0],.38,26],[x0+266,70,266,220,[1.2,2.3,1.5],.25,26]];
+  views.forEach(([x,y,w,h,pos,ly,fov])=>{const cam=new THREE.PerspectiveCamera(fov,w/h,.05,50);cam.position.set(...pos);cam.lookAt(0,ly,0);
+    R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);R.render(S,cam)});
+  ui.insertAdjacentHTML('beforeend',`<div class="c" style="left:${x0}px;top:70px;font-size:28px;font-weight:700">${th} <span style="font-size:16px;font-weight:400;color:#8a8070">· ${en}</span></div>
+   <div class="c" style="left:${x0}px;top:862px;font-size:14px;color:#6a6258">${b.userData.tris} สามเหลี่ยม · ร่างจริงสูง ~${(ht/sc).toFixed(2)} ม.</div>
+   <div style="position:absolute;left:${x0}px;top:832px;width:266px;text-align:center;font-size:12px;color:#8a8070">มุมข้าง</div>
+   <div style="position:absolute;left:${x0+266}px;top:832px;width:266px;text-align:center;font-size:12px;color:#8a8070">มุมในเกม</div>
+   ${i?`<div style="position:absolute;left:${x0}px;top:100px;height:760px;border-left:1px dashed #bdb6a8"></div>`:''}`);
+});
+document.title='ready';
+</script></body></html>

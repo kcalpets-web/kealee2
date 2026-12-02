@@ -32,6 +32,7 @@ html,body{width:390px;height:844px;overflow:hidden;background:#0d1a2b;font-famil
 <div id="ui"></div>
 <script type="module">
 import * as THREE from '../../lib/three.module.min.js';
+import { beast } from './beasts.js';
 const W=390,H=844,scene_=new URLSearchParams(location.search).get('s')||'battle';
 const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
 R.setPixelRatio(window.devicePixelRatio||1);R.setSize(W,H,false);
@@ -125,8 +126,7 @@ if(scene_==='battle'){
   lights(0xcfefff,0x5a7a3a,0xfff1d6,2.2,[8,16,9],.9);
   cam=new THREE.PerspectiveCamera(38,W/H,.1,200);cam.position.set(4,24,23);cam.lookAt(.2,0,4.6);
   at(hero(),-1.4,hf(-1.4,2.2),2.2,1.35,.75);
-  at(pet(),-2.7,hf(-2.7,3.2),3.2,1.3,.8);
-  at(pet(0x6aa8e8,0xeaf6ff),-.3,hf(-.3,3.7),3.7,1.2,.55);
+  at(beast(THREE,'fox',{pose:'walk'}),-.2,hf(-.2,3.3),3.3,1.9,2.3);
   const en=[[1.4,-.6,0x6ccf5a,1],[2.6,1.0,0x5ab8e0,.9],[.4,-2.2,0x6ccf5a,.9],[3.0,-1.8,0xe08ad0,1.0]];
   en.forEach(([x,z,c,s])=>at(slime(c,s*1.3),x,hf(x,z),z,1,-.7));
   // slash vfx
@@ -155,7 +155,7 @@ if(scene_==='battle'){
   <div style="position:absolute;top:122px;left:10px;display:flex;flex-direction:column;gap:6px"><div class="pill" style="font-size:11px">📜 เควส: ซ่อมท่าเรือ 2/3</div><div class="pill" style="font-size:11px">⏩ x2</div></div>`);
   // skill bar
   add(`<div style="position:absolute;top:446px;left:0;right:0;display:flex;justify-content:center;gap:10px">
-   ${[['⚔️','ฟันกวาด',0],['🛡️','โล่',.6],['💧','ฟองน้ำ',.25],['🔥','ลูกไฟ',1]].map(([e,n,cd])=>`<div style="width:56px;height:56px;border-radius:50%;background:conic-gradient(rgba(0,0,0,.55) ${cd*360}deg,transparent 0),#2f4a6a;border:3px solid ${cd?'#5a7090':'#ffd23f'};display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;position:relative">${e}<span style="position:absolute;bottom:-16px;font-size:10px;white-space:nowrap">${n}</span></div>`).join('')}
+   ${[['⚔️','ฟันกวาด',0],['🛡️','โล่',.6],['🦊','จิ้งจอกกัด',.25],['🔥','ลูกไฟ',1]].map(([e,n,cd])=>`<div style="width:56px;height:56px;border-radius:50%;background:conic-gradient(rgba(0,0,0,.55) ${cd*360}deg,transparent 0),#2f4a6a;border:3px solid ${cd?'#5a7090':'#ffd23f'};display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;position:relative">${e}<span style="position:absolute;bottom:-16px;font-size:10px;white-space:nowrap">${n}</span></div>`).join('')}
    <div style="width:44px;height:44px;margin-top:6px;border-radius:12px;background:#3aa84a;border:2px solid #9dff8a;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center">AUTO</div></div>`);
   add(`<div class="panel" style="top:528px">
    <div style="display:flex;gap:6px;padding:8px 10px 2px">${['ฮีโร่','น้อง','ทักษะ'].map((t,i)=>`<div style="flex:1;text-align:center;padding:5px;border-radius:10px;font-size:13px;font-weight:700;${i?'background:#1a2a3e;color:#8ea4bf':'background:#ffd23f;color:#4a2a00'}">${t}</div>`).join('')}</div>
@@ -192,7 +192,7 @@ if(scene_==='town'){
     const a=mesh(new THREE.CylinderGeometry(0,.9,.4,4),c);a.rotation.y=Math.PI/4;a.position.y=1.2;a.scale.set(1,1,.7);g.add(a);[-.45,.45].forEach(px=>{const p=mesh(new THREE.CylinderGeometry(.03,.03,1,4),0x5a3a22);p.position.set(px,.6,.25);g.add(p)});
     [0xffb03a,0x9ad04a,0xe84a6a].forEach((fc,i)=>{const f=mesh(new THREE.IcosahedronGeometry(.1,0),fc);f.position.set(-.3+i*.3,.56,0);g.add(f)});at(g,x,hf(x,z),z,1,Math.PI/2)});
   // characters in town
-  at(hero(),-4.6,.6,-.6,.9,1.3);at(pet(),-4.4,.6,.4,.8,1.6);
+  at(hero(),-4.6,.6,-.6,.9,1.3);at(beast(THREE,'fox'),-4.3,.6,.5,1.3,1.6);
   at(hero(0x2f8a5a,0xdcdcdc),-6.6,.6,-4.2,.9,.4); // ลุงฮาวซิฟ stand-in
   R.render(S,cam);
   const L=[[-5.6,2.6,-6.8,'⚒️ ช่างตีเหล็ก'],[-8.2,2.4,-4.6,'🧪 ร้านยา'],[-8.6,2.6,-1,'🍺 โรงเตี๊ยม'],[-8.2,2.6,2.6,'🛡️ กิลด์'],[-5.6,2.4,4.4,'🪡 ร้านตัดเสื้อ'],[-6.2,1.8,-1.1,'🧺 ตลาด'],[2.6,2.6,3.3,'⛵ ออกเรือ → นาวาลี'],[-4.4,4.6,7.2,'🗼 ประภาคาร'],[-6.6,2.0,-4.2,'❗']];
@@ -239,7 +239,7 @@ if(scene_==='night'){
   [[6.5,0,1.5],[7.6,2.2,1.2],[2.6,-1.8,1.0],[6.8,-2.4,1.3]].forEach(([x,z,s])=>at(pine(s,0x234a40),x,3.35,z,1,rnd()*6));
   for(let i=0;i<8;i++)at(bush(0x2a5a44),1.5+rnd()*5,3.4,-1+rnd()*4,.6+rnd()*.5);
   // hero + pet on cliff edge, looking at the cloud
-  const h=hero(0x3a78c8);at(h,1.4,3.35,2.6,1.15,Math.PI+.35);const p=pet();at(p,0.6,3.35,3.2,1.0,Math.PI+.1);
+  const h=hero(0x3a78c8);at(h,1.4,3.35,2.6,1.15,Math.PI+.35);const p=beast(THREE,'fox');at(p,0.5,3.35,3.0,1.7,Math.PI+.5);
   // เมฆทมิฬ — dark cloud mass over the sea, glowing violet core
   const cloud=G();for(let i=0;i<34;i++){const r=1.2+rnd()*2.2;const c=mesh(jit(new THREE.IcosahedronGeometry(r,0),r*.3),rnd()<.5?0x231a36:0x2e2244,{emissive:0x150a22});
     const a=rnd()*Math.PI*2,d=rnd()*7;c.position.set(Math.cos(a)*d*1.3,Math.sin(a)*d*.45+rnd()*1.5,(rnd()-.5)*4);cloud.add(c)}
@@ -253,9 +253,8 @@ if(scene_==='night'){
   const far=mesh(jit(new THREE.ConeGeometry(7,3,8,2),.8),0x22304a);at(far,-14,-1.4,-42);const far2=mesh(jit(new THREE.ConeGeometry(4,2.6,7,2),.6),0x1e2b44);at(far2,16,-1.4,-46);
   R.render(S,cam);
   add(`<div style="position:absolute;top:96px;left:0;right:0;text-align:center">
-    <div style="font-size:15px;letter-spacing:6px;color:#ffd9a8;text-shadow:0 2px 6px #000">KEALEE</div>
-    <div style="font-size:40px;font-weight:900;line-height:1.15;color:#fff;text-shadow:0 3px 0 #5a2a8a,0 0 18px rgba(176,74,255,.6)">ตามหาคีลี</div>
-    <div style="font-size:13px;color:#d8d0ff;margin-top:4px;text-shadow:0 1px 3px #000">Idle RPG · ชื่อชั่วคราว</div></div>
+    <div style="font-size:46px;font-weight:900;letter-spacing:2px;line-height:1.15;color:#fff;text-shadow:0 3px 0 #5a2a8a,0 0 18px rgba(176,74,255,.6)">Kealee2</div>
+    <div style="font-size:14px;color:#d8d0ff;margin-top:4px;text-shadow:0 1px 3px #000">Idle RPG · ตามหาคีลี</div></div>
   <div style="position:absolute;bottom:118px;left:0;right:0;text-align:center">
     <div class="pill" style="font-size:13px;background:rgba(10,14,34,.6)">🏝️ บทที่ 1 · เกาะวาเนยา & เมืองท่า</div>
     <div style="width:230px;margin:14px auto 0;padding:14px;border-radius:16px;background:linear-gradient(#ffcf3f,#f0a020);color:#4a2a00;font-weight:900;font-size:18px;border-bottom:4px solid #b56d00">แตะเพื่อเริ่ม</div></div>`);
