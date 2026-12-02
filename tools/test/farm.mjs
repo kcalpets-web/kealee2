@@ -40,4 +40,12 @@ s.lv = 9; ok(!F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpki
 ok(F.lockOf(s, { bp: 'k1boss', lv: 1 }).bp === 'k1boss', 'บอกเหตุผลล็อก = แบบแปลน');
 const got = F.grantBlueprint(s, 'k1boss'); ok(got.includes('pumpkin') && got.includes('statue'), 'ชนะบอส → ได้ฟักทอง + รูปปั้น');
 ok(F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'มีแบบแปลนแล้ว ปลูกได้'); ok(F.grantBlueprint(s, 'k1boss') === null, 'ได้ซ้ำไม่นับ');
+// ต้นไม้ตัดได้
+s.inv.fiber = 5; const tr = F.place(s, 'woodtree', 2, 2, 0) || F.place(s, 'woodtree', 3, 3, 0); ok(tr && tr.o.at, 'ปลูกต้นไม้ตัดได้');
+ok(!F.chop(s, tr.o.id, tr.o.at + 60e3), 'ยังไม่โต ตัดไม่ได้'); const w0 = s.inv.wood; ok(F.chop(s, tr.o.id, tr.o.at + 601e3) && s.inv.wood === w0 + 4, 'โตแล้วตัดได้ไม้ 4');
+ok(F.treeStage(tr.o, tr.o.at + 1) < .01, 'ตัดแล้วกลับเป็นต้นกล้า งอกใหม่');
+// ของงอกใหม่เอง
+s.rg = Date.now() - 5 * 3600e3; const d0 = s.debris.length, g1 = F.regrow(s, Date.now(), rnd); ok(g1 === 10 - s.debris.filter(d => d.rg).length + g1 && g1 > 0 && s.debris.length === d0 + g1, 'ปิดเกม 5 ชม. → งอกใหม่ ' + g1 + ' ชิ้น');
+s.rg = Date.now() - 48 * 3600e3; F.regrow(s, Date.now(), rnd); ok(s.debris.filter(d => d.rg).length === 10, 'ค้างได้สูงสุด 10 ชิ้น');
+ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'ของงอกใหม่ไม่ทับของเดิม');
 console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

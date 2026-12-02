@@ -1,6 +1,6 @@
 // KEALEE FARM · ฉากฟาร์ม 3D: พื้น · รั้ว · ของ · ชาวสวน · กล้อง · ลากนิ้วเดิน · แตะของ · โหมดสร้าง
 import * as THREE from '../../lib/three.module.min.js';
-import { make, model, farmerParts, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY } from '../art/models.js';
+import { make, model, farmerParts, WOODTREE_PARTS, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY } from '../art/models.js';
 import { BUILD, DEBRIS } from '../data/farm.js';
 import * as F from './logic.js';
 
@@ -70,8 +70,10 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   // ---------- ของในฟาร์ม ----------
   const center = o => { if (o.deb) return [o.x + .5, o.z + .5]; const [w, d] = F.dims(o.k, o.r); return [o.x + w / 2, o.z + d / 2] };
   function cropKey(o, now) { if (!o.crop) return 'none'; const st = F.stage(o, now); return o.crop + ':' + (st >= 1 ? 2 : st >= .5 ? 1 : 0) }
+  const treeKey = (o, now) => { const st = F.treeStage(o, now); return st >= 1 ? 2 : st >= .4 ? 1 : 0 };
   function nodeFor(o, now) {
     if (o.deb) return make(THREE, 'deb_' + o.k, DEBRIS_PARTS[o.k], { shadow: .32 });
+    if (BUILD[o.k].grow) { const st = treeKey(o, now); return make(THREE, 'wt' + st, WOODTREE_PARTS[st], { shadow: st ? .35 : 0 }) }
     const g = make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: o.k === 'plot' || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
     if (o.k === 'plot' && o.crop) { const [c, st] = cropKey(o, now).split(':'); const m = make(THREE, 'crop_' + c + st, () => st === '0' ? CROP_PARTS.sprout() : st === '1' ? CROP_PARTS.grow(c) : CROP_PARTS[c](), { shadow: 0 }); g.add(m) }
     return g;
@@ -80,7 +82,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const s = S(), now = Date.now(); if (JSON.stringify(s.chunks) !== builtSize) buildWorld();
     const live = new Set();
     for (const o of [...s.objs, ...s.debris]) {
-      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (o.k === 'plot' ? cropKey(o, now) : '');
+      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (o.k === 'plot' ? cropKey(o, now) : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : '');
       let n = nodes.get(o.id); if (n && n.key === key) continue;
       if (n) objs.remove(n.g); const g = nodeFor(o, now), [cx, cz] = center(o); g.position.set(cx, 0, cz); g.rotation.y = -(o.r || 0) * Math.PI / 2;
       objs.add(g); nodes.set(o.id, { g, key, o });
@@ -165,9 +167,9 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const badges = new Map();
   function updBadges(now) {
     const s = S(), want = new Set();
-    for (const o of s.objs) if (o.k === 'plot' && o.crop && F.stage(o, now) >= 1) {
+    for (const o of s.objs) if ((o.k === 'plot' && o.crop && F.stage(o, now) >= 1) || (BUILD[o.k].grow && F.treeStage(o, now) >= 1)) {
       want.add(o.id); let b = badges.get(o.id); if (!b) { b = document.createElement('div'); b.className = 'badge'; overlay.appendChild(b); badges.set(o.id, b) }
-      const [cx, cz] = center(o), [x, y, vis] = toScreen(cx, .9, cz); b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.display = vis && !buildOn && !expandOn ? '' : 'none'; b.textContent = '✨';
+      const [cx, cz] = center(o), [x, y, vis] = toScreen(cx, o.k === 'plot' ? .9 : 1.9, cz); b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.display = vis && !buildOn && !expandOn ? '' : 'none'; b.textContent = o.k === 'plot' ? '✨' : '🪓';
     }
     for (const [id, b] of badges) if (!want.has(id)) { b.remove(); badges.delete(id) }
   }

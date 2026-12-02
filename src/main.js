@@ -107,6 +107,7 @@ function startGame() {
   if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onGate, toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
+  const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
 }
 function onGate() { toast('🗺️ ประตูผจญภัย · เปิดในขั้นถัดไป') }
 function lvUp(n) { if (n) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); hud() } }
@@ -116,6 +117,10 @@ function onUse(o) {
     if (!o.crop) return seedTools(o);
     if (F.stage(o) >= 1) return sickleTool(o);
     const sLeft = Math.ceil(F.left(o)); toast(`${CROPS[o.crop].ic} อีก ${sLeft >= 60 ? Math.ceil(sLeft / 60) + ' นาที' : sLeft + ' วิ'}`); return;
+  }
+  if (BUILD[o.k].grow) { // ต้นไม้ตัดได้
+    if (F.treeStage(o) < 1) { const l = Math.ceil(F.treeLeft(o)); return toast(`🌱 อีก ${l >= 60 ? Math.ceil(l / 60) + ' นาที' : l + ' วิ'} ถึงจะตัดได้`) }
+    view.work(o, BUILD[o.k].chop, () => { const r = F.chop(S, o.id); if (r) { view.pop(o, Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); bagBump(); view.sync(); lvUp(r.up); after() } }); return;
   }
   if (o.k === 'sellbox') return sellPop();
   if (o.k === 'house') return housePop();
@@ -285,7 +290,7 @@ function settingsPop() {
 let last = performance.now(), saveT = 3, hudT = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
+  if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
 addEventListener('resize', resize);

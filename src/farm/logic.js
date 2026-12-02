@@ -1,6 +1,6 @@
 // KEALEE FARM · ตรรกะฟาร์ม (ไม่มีภาพ · ทดสอบใน node ได้)
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
-import { CH, MAX_R, EXPAND_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, BLUEPRINTS, xpNeed } from '../data/farm.js';
+import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, BLUEPRINTS, xpNeed } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -28,7 +28,7 @@ export function walkable(s, x, z, occ = occupancy(s)) { if (!inside(s, x, z)) re
 // ---------- เริ่มฟาร์มใหม่ ----------
 export function newFarm(name, look, rnd = Math.random) {
   const s = {
-    v: 1, name, look, lv: 1, xp: 0, chunks: [[0, 0]], seq: 0, q: 0, stat: {}, bp: [], t: Date.now(), pos: [0.5, 1.5],
+    v: 1, name, look, lv: 1, xp: 0, chunks: [[0, 0]], rg: Date.now(), seq: 0, q: 0, stat: {}, bp: [], t: Date.now(), pos: [0.5, 1.5],
     inv: { coin: 60, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
     objs: [], debris: [],
   };
@@ -76,7 +76,7 @@ export function canPlace(s, k, x, z, r, ignore) {
 }
 export function place(s, k, x, z, r = 0) {
   const b = BUILD[k]; if (!b || b.fixed || lockOf(s, b) || !canPlace(s, k, x, z, r) || !pay(s, b.cost)) return null;
-  stat(s, 'built_' + k); const up = gainXp(s, 1); return { o: add(s, k, x, z, r), up };
+  stat(s, 'built_' + k); const up = gainXp(s, 1), o = add(s, k, x, z, r); if (b.grow) o.at = Date.now(); return { o, up };
 }
 export function move(s, id, x, z, r) {
   const o = s.objs.find(q => q.id === id); if (!o || !canPlace(s, o.k, x, z, r, o)) return false;
@@ -113,6 +113,30 @@ export function sellAll(s) {
 }
 export const readyCount = (s, now = Date.now()) => s.objs.filter(o => o.crop && stage(o, now) >= 1).length;
 
+// ---------- ต้นไม้ตัดได้: โต → ตัด → งอกใหม่ ----------
+export const treeStage = (o, now = Date.now()) => Math.min(1, (now - (o.at || 0)) / (BUILD[o.k].grow * 1000));
+export const treeLeft = (o, now = Date.now()) => Math.max(0, BUILD[o.k].grow - (now - (o.at || 0)) / 1000);
+export function chop(s, id, now = Date.now()) {
+  const o = s.objs.find(q => q.id === id); if (!o || !BUILD[o.k].grow || treeStage(o, now) < 1) return null;
+  const b = BUILD[o.k]; o.at = now; give(s, b.give); stat(s, 'chop'); return { give: b.give, up: gainXp(s, b.xp) };
+}
+// ---------- ของงอกใหม่เอง (หญ้า หิน ต้นไม้เล็ก) ----------
+// คิดย้อนหลังตามเวลาที่ผ่านไป · ช่องว่างใดก็ได้ในฟาร์ม ยกเว้นช่องที่ชาวสวนยืน และหน้าประตู
+export function regrow(s, now = Date.now(), rnd = Math.random) {
+  if (!s.rg) s.rg = now;
+  const due = Math.floor((now - s.rg) / (REGROW_SEC * 1000)); if (due <= 0) return 0;
+  s.rg += due * REGROW_SEC * 1000;
+  let room = REGROW_CAP - s.debris.filter(d => d.rg).length, n = 0; if (room <= 0) return 0;
+  const occ = occupancy(s), free = [], me = (s.pos || [0, 0]).map(Math.floor), gz = gateZ(s);
+  for (const [cx, cz] of s.chunks) { const [x0, z0] = chunkMin(cx, cz); for (let x = x0; x < x0 + CH; x++) for (let z = z0; z < z0 + CH; z++) if (!occ.has(key(x, z)) && !(x === me[0] && z === me[1]) && !(Math.abs(x + .5) < 1.5 && z === gz - 1)) free.push([x, z]) }
+  for (let i = 0; i < Math.min(due, room) && free.length; i++) {
+    const [x, z] = free.splice(Math.floor(rnd() * free.length), 1)[0]; let v = rnd(), k = 'weed';
+    for (const [kk, w] of REGROW_MIX) { if ((v -= w) < 0) { k = kk; break } }
+    s.debris.push({ id: ++s.seq, deb: 1, rg: 1, k, x, z }); n++;
+  }
+  return n;
+}
+
 // ---------- ขยายฟาร์ม ----------
 // แปลงรอบๆ ในตาราง 3×3 · ok = ซื้อได้ (ติดขอบกับแปลงที่มี) · มุมต้องมีแปลงข้างๆ ก่อน
 export const expandCost = s => EXPAND_COST[s.chunks.length - 1] || null;
@@ -132,6 +156,7 @@ export function expandAt(s, cx, cz, rnd = Math.random) {
 }
 // เซฟเก่า (ขยายแบบ 12 → 16 → 20) → แปลงเป็นระบบแปลง: ให้แปลง 4 ทิศที่ครอบพื้นที่เดิม
 export function migrate(s) {
+  if (s && !s.rg) s.rg = Date.now();
   if (!s || s.chunks) return s;
   s.chunks = [[0, 0]]; if ((s.size || 12) > 12) s.chunks.push([0, -1], [1, 0], [0, 1], [-1, 0]);
   delete s.size; s.debris = s.debris.filter(d => inside(s, d.x, d.z)); s.objs = s.objs.filter(o => foot(o).every(([x, z]) => inside(s, x, z)));

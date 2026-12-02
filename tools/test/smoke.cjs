@@ -11,7 +11,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console: ' + m.text()));
   const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) };
   const tap = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.up() };
-  const ev = f => p.evaluate(f);
+  const ev = (f, a) => p.evaluate(f, a);
   await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await shot('1-title');
   await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.click('[data-k="outfit"][data-v="1"]'); await p.fill('#nm', 'ลิน'); await p.waitForTimeout(300); await shot('2-create');
   await p.click('#goB'); await p.waitForTimeout(1500); await shot('3-farm');
@@ -19,7 +19,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const clearNear = async k => ev(k => { const S = __kf.S, [px, pz] = __kf.view.farmerPos(), F = __kf.logic, from = [Math.floor(px), Math.floor(pz)];
     const ok = d => { const [x, y] = __kf.view.toScreen(d.x + .5, .1, d.z + .5); return x > 25 && x < 365 && y > 170 && y < 740 }; // ต้องอยู่ในจอ ไม่ใต้ปุ่ม HUD
     const d = S.debris.filter(d => (!k || d.k === k) && ok(d) && F.pathTo(S, from, F.around(S, d))).sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0]; if (!d) return null; const [x, y] = __kf.view.toScreen(d.x + .5, .1, d.z + .5); return [x, y, d.id] }, k);
-  for (let i = 0; i < 3; i++) { const t = await clearNear('weed'); if (!t) { console.log('ไม่มีหญ้าที่เดินถึง'); break } if (t[0] < 0 || t[0] > 390 || t[1] < 0 || t[1] > 844) console.log('หญ้านอกจอ', t); await tap(t[0], t[1]); await p.waitForTimeout(3500); console.log('รอบ', i, await ev(() => [__kf.S.stat.clear || 0, __kf.view.farmerPos().map(v => v.toFixed(1))])) }
+  for (let i = 0; i < 3; i++) { const t = await clearNear('weed'); if (!t) { console.log('ไม่มีหญ้าที่เดินถึง'); break } if (t[0] < 0 || t[0] > 390 || t[1] < 0 || t[1] > 844) console.log('หญ้านอกจอ', t); await tap(t[0], t[1]); await p.waitForTimeout(3500); console.log('รอบ', i, await ev(([id, x, y]) => [__kf.S.stat.clear || 0, __kf.view.farmerPos().map(v => v.toFixed(1)), __kf.S.debris.some(d => d.id === id) ? 'ยังอยู่' : 'หายแล้ว', document.elementFromPoint(x, y).id || document.elementFromPoint(x, y).className, document.getElementById('toast').textContent], [t[2], t[0], t[1]])) }
   const st1 = await ev(() => ({ clear: __kf.S.stat.clear || 0, fiber: __kf.S.inv.fiber })); console.log('เคลียร์:', JSON.stringify(st1)); if (st1.clear < 2) errs.push('เคลียร์หญ้าไม่ได้');
   await shot('4-cleared');
   await p.click('#qCard'); await p.waitForTimeout(300);
@@ -69,6 +69,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { const F = __kf.logic, S = __kf.S; S.inv.stone += 5; for (let x = 2; x < 5; x++) for (let z = 2; z < 5; z++) if (F.canPlace(S, 'path', x, z, 0)) { F.place(S, 'path', x, z, 0); __kf.sync(); window.__pt = [x, z]; return } });
   const pt = await ev(() => { const [x, z] = window.__pt; return __kf.view.toScreen(x + .5, 0, z + .5) }); await tap(pt[0], pt[1]); await p.waitForTimeout(2500);
   const onPath = await ev(() => { const [x, z] = window.__pt, [a, b] = __kf.view.farmerPos(); return Math.floor(a) === x && Math.floor(b) === z }); console.log('เดินบนทางหิน:', onPath); if (!onPath) errs.push('แตะทางหินแล้วไม่เดิน');
+  // ต้นไม้ตัดได้: ปลูก → โต → แตะตัด
+  await ev(() => { const F = __kf.logic, S = __kf.S; S.inv.fiber += 2; S.inv.coin += 50; const [fx, fz] = __kf.view.farmerPos().map(Math.floor); for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [2, 0], [0, 2]]) if (F.canPlace(S, 'woodtree', fx + dx, fz + dz, 0)) { const r = F.place(S, 'woodtree', fx + dx, fz + dz, 0); r.o.at -= 3600e3; window.__wt = r.o; break } __kf.sync() });
+  await p.waitForTimeout(800); await shot('9g-woodtree'); const wt = await ev(() => __kf.view.toScreen(__kf.view.nodePos(window.__wt)[0], .3, __kf.view.nodePos(window.__wt)[1]));
+  const wd0 = await ev(() => __kf.S.inv.wood); await tap(wt[0], wt[1]); await p.waitForTimeout(3500); const wd1 = await ev(() => __kf.S.inv.wood); console.log('ตัดไม้:', wd0, '→', wd1); if (wd1 !== wd0 + 4) errs.push('ตัดต้นไม้ไม่ได้');
   // ลากนิ้วเดียว = เลื่อนฉาก (ชาวสวนไม่เดิน)
   const p0 = await ev(() => __kf.view.farmerPos()), c0 = await ev(() => __kf.view.camTarget);
   await p.mouse.move(195, 500); await p.mouse.down(); await p.mouse.move(195, 600, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(400);

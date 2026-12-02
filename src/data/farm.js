@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.3.2';
+export const VER = '0.3.3';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -26,7 +26,9 @@ export const BUILD = {
   path: { name: 'ทางเดินหิน', ic: '🪨', w: 1, d: 1, walk: 1, cost: { stone: 1 }, lv: 1, cat: 'deco' },
   flowers: { name: 'แปลงดอกไม้', ic: '🌸', w: 1, d: 1, cost: { coin: 15, fiber: 2 }, lv: 1, cat: 'deco' },
   fence: { name: 'รั้วไม้', ic: '🪵', w: 1, d: 1, cost: { wood: 2 }, lv: 1, cat: 'deco' },
-  sapling: { name: 'ต้นไม้', ic: '🌳', w: 1, d: 1, cost: { wood: 3, fiber: 1 }, lv: 2, cat: 'deco', bp: 'k1a1' },
+  sapling: { name: 'ต้นไม้ประดับ', ic: '🌳', w: 1, d: 1, cost: { wood: 3, fiber: 1 }, lv: 2, cat: 'deco', bp: 'k1a1' },
+  // ต้นไม้ปลูกเอง: โตตามเวลาจริง → ตัดได้ไม้ → เหลือตอแล้วงอกใหม่เอง (ผู้ออกแบบ 3 ธ.ค.)
+  woodtree: { name: 'ต้นไม้ตัดได้', ic: '🌱', w: 1, d: 1, cost: { coin: 20, fiber: 1 }, lv: 1, cat: 'farm', grow: 600, give: { wood: 4 }, chop: 2, xp: 2 },
   lamp: { name: 'โคมไฟ', ic: '🏮', w: 1, d: 1, cost: { wood: 2, stone: 2 }, lv: 2, cat: 'deco', bp: 'k1a2' },
   bench: { name: 'ม้านั่ง', ic: '🪑', w: 2, d: 1, cost: { wood: 6 }, lv: 3, cat: 'deco', bp: 'k1a3' },
   pond: { name: 'บ่อน้ำ', ic: '💧', w: 2, d: 2, cost: { stone: 10, coin: 50 }, lv: 3, cat: 'deco', bp: 'k1a4' },
@@ -45,6 +47,8 @@ export const BLUEPRINTS = {
   k1boss: { from: 'ชนะบอส อาณาจักรแรก' },
 };
 // สิ่งกีดขวางในพื้นที่ใหม่ · แตะเพื่อเคลียร์
+// ของงอกใหม่เองในฟาร์ม: ทุก REGROW_SEC วินาทีงอก 1 ชิ้นในช่องว่าง (รวมตอนปิดเกม) · ค้างได้สูงสุด REGROW_CAP ชิ้น · ไม่มีก้อนใหญ่
+export const REGROW_SEC = 1200, REGROW_CAP = 10, REGROW_MIX = [['weed', .5], ['rock', .3], ['tree', .2]];
 // สัดส่วนสุ่มสิ่งกีดขวาง (แบบเดียวกันทุกแปลง)
 export const DEBRIS_MIX = [['weed', .42], ['rock', .17], ['stump', .14], ['tree', .15], ['bigRock', .06], ['bigTree', .06]];
 export const DEBRIS = {
