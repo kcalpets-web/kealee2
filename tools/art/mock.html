@@ -393,5 +393,113 @@ if(['sq','line','open'].includes(scene_)){const K=scene_;
   {const [a,b]=proj(hx,hf(hx,hz)+2.05,hz);add(`<div class="lbl" style="left:${a}px;top:${b}px;width:50px"><div class="bar" style="height:6px;border:1px solid rgba(0,0,0,.5)"><i style="width:72%;background:#5ad06a"></i></div></div>`)}
 }
 
+// =============== FARM GAME (แนวใหม่): home / explore / team ===============
+function farmer(tool='hoe',pal){const h=heroR(THREE,{pal:Object.assign({vest:0x8a6a3a,tunic:0x5a7a4a,shirt:0xeee2c8},pal||{})});
+  h.children.filter(c=>c.userData.part==='sword').forEach(c=>c.visible=false);
+  const hat=G();const br=mesh(new THREE.CylinderGeometry(.24,.26,.03,10),0xd8b860);hat.add(br);const cr=mesh(new THREE.CylinderGeometry(.11,.13,.12,8),0xd0ac50);cr.position.y=.07;hat.add(cr);
+  const band=mesh(new THREE.CylinderGeometry(.132,.132,.03,8),0x9a4a2a);band.position.y=.03;hat.add(band);hat.position.set(0,1.75,-.01);h.add(hat);
+  const t=G();const hd=mesh(new THREE.CylinderGeometry(.018,.018,1.0,5),0x8a6040);hd.position.y=.3;t.add(hd);
+  const bl=tool==='axe'?mesh(new THREE.BoxGeometry(.03,.16,.2),0xb8c0c8):mesh(new THREE.BoxGeometry(.18,.03,.1),0x9aa2aa);bl.position.set(0,.76,tool==='axe'?.09:.05);t.add(bl);
+  t.position.set(.27,.88,.05);t.rotation.set(tool==='axe'?-1.0:.25,0,-.15);h.add(t);return h}
+function fence(x1,z1,x2,z2){const L=Math.hypot(x2-x1,z2-z1),n=Math.round(L/1.2),a=Math.atan2(x2-x1,z2-z1);
+  for(let i=0;i<=n;i++){const x=x1+(x2-x1)*i/n,z=z1+(z2-z1)*i/n;at(mesh(new THREE.BoxGeometry(.12,.7,.12),0x9a7048),x,.35+FY,z)}
+  [.25,.5].forEach(y=>{const r=mesh(new THREE.BoxGeometry(.06,.07,L),0xb08454);r.rotation.y=a;r.position.set((x1+x2)/2,y+FY,(z1+z2)/2);S.add(r)})}
+let FY=0;function plot(x,z,crop){const b0=mesh(jit(new THREE.BoxGeometry(1.5,.12,1.1),.03),0x6a4a30);at(b0,x,.06+FY,z);const _at=at;const at2=(o,a,y,c,...r)=>_at(o,a,y+FY,c,...r);const b=mesh(jit(new THREE.BoxGeometry(1.5,.12,1.1),.03),0x6a4a30);at(b,x,.06,z);
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++){const px=x-.5+i*.5,pz=z-.25+j*.5;
+    if(crop==='sprout'){const sp=mesh(new THREE.ConeGeometry(.06,.18,4),0x7acc4a);at2(sp,px,.2,pz)}
+    else if(crop==='carrot'){const lf=mesh(new THREE.ConeGeometry(.09,.3,4),0x4a9a3a);at2(lf,px,.27,pz);const c=mesh(new THREE.ConeGeometry(.05,.1,5),0xe87a2a);c.rotation.x=Math.PI;at2(c,px,.14,pz)}
+    else if(crop==='wheat'){for(let k=0;k<3;k++){const w=mesh(new THREE.CylinderGeometry(.015,.015,.45,3),0xd8b84a);w.rotation.z=(k-1)*.2;at2(w,px+(k-1)*.05,.32,pz);const e=mesh(new THREE.ConeGeometry(.035,.12,4),0xe8c860);at2(e,px+(k-1)*.1,.56,pz)}}
+    else if(crop==='cabbage'){at2(mesh(jit(new THREE.IcosahedronGeometry(.14,0),.04),0x8acc6a),px,.2,pz)}}}
+function badge(x,y,z,t,bg='#ffd23f',fg='#4a2a00'){lab(x,y,z,`<div style="background:${bg};color:${fg};border:2px solid #fff;border-radius:12px;padding:2px 7px;font-size:12px;font-weight:900;box-shadow:0 2px 0 rgba(0,0,0,.3)">${t}</div>`)}
+const TOPRES=(list)=>`<div style="position:absolute;top:10px;left:8px;right:8px;display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+  <div class="pill" style="padding:3px 9px 3px 3px"><span style="width:28px;height:28px;border-radius:50%;background:#e2b48e;border:2px solid #9dff8a;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#3a5a20">8</span>ลิน</div>
+  ${list.map(t=>`<div class="pill" style="font-size:12px;padding:4px 8px">${t}</div>`).join('')}</div>`;
+const FNAV=(on)=>`<div class="nav">${[['🏡','บ้าน'],['🗺️','ผจญภัย'],['🐾','สัตว์'],['🔨','สร้าง'],['🎒','คลัง']].map(([e,t])=>`<div class="${t===on?'on':''}"><b>${e}</b>${t}</div>`).join('')}</div>`;
+
+if(scene_==='home'){FY=.2;
+  S.background=new THREE.Color(0x9ad6ea);S.fog=new THREE.Fog(0x9ad6ea,30,55);
+  const g=(x,z)=>Math.abs(x)<9&&Math.abs(z)<9?.2+.02*Math.sin(x*1.7+z):-.05+Math.sin(x*.4)*.3+Math.cos(z*.5)*.3;
+  island({size:60,seg:60,hf:g,col:(y,x,z)=>Math.abs(x)<8.6&&Math.abs(z)<8.6?((Math.abs(x+.4)<.6&&z>-1.5)||(Math.abs(z+1.5)<.55&&x>-6&&x<4)?0xd6c08a:0x7cc052):y>.2?0x5e9c3e:0x6aac46,water:0x3aa0c0});
+  lights(0xe8f6ff,0x6a8a4a,0xfff1d6,2.3,[9,16,8],.95);
+  cam=new THREE.PerspectiveCamera(38,W/H,.1,200);cam.position.set(3,33,23);cam.lookAt(.2,0,1.6);S.fog=new THREE.Fog(0x9ad6ea,45,80);
+  fence(-8.6,-8.6,8.6,-8.6);fence(-8.6,8.6,8.6,8.6);fence(-8.6,-8.6,-8.6,8.6);fence(8.6,-8.6,8.6,8.6);
+  // บ้าน + ปล่องไฟ
+  const hs=house(2.6,2,0xf0e2c6,0xb8503a);at(hs,-.4,.2,-4.6,1.3,0);const ch=mesh(new THREE.BoxGeometry(.3,.7,.3),0x8a6a5a);at(ch,.6,2.3,-5.1);
+  // แปลงผัก
+  plot(-5,-1.5,'wheat');plot(-3.2,-1.5,'carrot');plot(-5,.2,'cabbage');plot(-3.2,.2,'sprout');plot(-5,1.9,'sprout');plot(-3.2,1.9,null);
+  // สวน: บ่อน้ำ ดอกไม้ ต้นไม้
+  const pond=new THREE.Mesh(new THREE.CircleGeometry(1.4,9),new THREE.MeshStandardMaterial({color:0x4ab0d0,flatShading:true,roughness:.3}));pond.rotation.x=-Math.PI/2;pond.position.set(4.6,.24,2.4);S.add(pond);
+  for(let i=0;i<9;i++){const a=i/9*6.28;at(rock(),4.6+Math.cos(a)*1.5,.05,2.4+Math.sin(a)*1.5,.35,i)}
+  for(let i=0;i<22;i++){const a=rnd()*6.28,d=2+rnd()*.8;at(flower([0xff7aa8,0xffe066,0xffffff,0xb48cff][i%4]),2+Math.cos(a)*d*.6,.2,5.6+Math.sin(a)*d*.4,1.2)}
+  [[6.8,-6.5],[-7,6.4],[6.6,6.8],[-6.8,-6.8]].forEach(([x,z],i)=>at(tree(1.2,i%2?0x6aaa40:0x5a9a3c),x,.2,z,1,i));
+  [[-7.4,-2],[7.4,-1.6]].forEach(([x,z])=>at(bush(),x,.1,z,1.2));
+  // คอกสัตว์ + สัตว์เลี้ยง
+  fence(2,-6.8,6.4,-6.8);fence(2,-3.4,6.4,-3.4);fence(6.4,-6.8,6.4,-3.4);
+  const tr=mesh(new THREE.BoxGeometry(1,.25,.4),0x8a6040);at(tr,3,.35,-6.2);
+  at(beast(THREE,'fox'),3.6,.2,-4.6,1.4,.6);at(beast(THREE,'wolf'),5.2,.2,-5.4,.95,-.8);at(beast(THREE,'deer'),4.6,.2,-4.2,.6,2.4);
+  // ชาวสวน + กล่องเก็บของ + จุดว่าง
+  at(farmer('hoe'),-1.6,.2,1.0,1.1,-.9);
+  at(crate(),.9,.4,-2.6,1);at(crate(),1.3,.4,-2.5,.9,.3);at(barrel(),1.1,.39,-2.1);
+  const sp=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.22}));sp.rotation.x=-Math.PI/2;sp.position.set(1.8,.25,4.4);S.add(sp);
+  R.render(S,cam);
+  badge(-5,1.0,-1.5,'🌾 เก็บได้!');badge(-3.2,.9,-1.5,'🥕 เก็บได้!');badge(-3.2,.6,1.9,'➕ ปลูก','#fff','#2a4a20');badge(1.8,.4,4.4,'🔨 ว่าง · สร้างได้','#22364f','#fff');
+  badge(4.2,1.6,-5.0,'🍖 หิว 2 ตัว','#ff9a6a','#4a1a00');badge(-.4,3.8,-4.6,'🏡 บ้าน Lv 2','#22364f','#fff');
+  add(TOPRES(['🪙 3,450','🪵 128','🪨 64','🌾 22'])+`
+  <div style="position:absolute;top:52px;left:8px" class="pill" style="font-size:11px">📜 สร้างคอกไก่ 0/1</div>
+  <div style="position:absolute;right:10px;bottom:84px;display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+   <div style="width:60px;height:60px;border-radius:16px;background:linear-gradient(#5ac06a,#2a8a3a);border:3px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:900;width:72px">🗺️<span>ผจญภัย</span></div></div>`+FNAV('บ้าน'));
+}
+if(scene_==='explore'){
+  S.background=new THREE.Color(0x8fd3e8);S.fog=new THREE.Fog(0x8fd3e8,22,40);
+  const hf=(x,z)=>{const r=Math.hypot(x*.9,(z+1)*1.05);let h=2.2-r*.16+Math.sin(x*.5)*.25+Math.cos(z*.6+x*.2)*.2;return Math.max(h,-1.2)-1.1};
+  island({size:60,seg:66,hf,col:(y)=>y<.05?0xe9d49a:y<.25?0xd9c288:y>.9?0x5d9e3e:0x74b648});
+  lights(0xcfefff,0x5a7a3a,0xfff1d6,2.2,[8,16,9],.9);
+  cam=new THREE.PerspectiveCamera(40,W/H,.1,200);cam.position.set(2.6,14.5,11.6);cam.lookAt(0,0,.2);
+  // ชาวสวนตัดไม้
+  const fx=-1.6,fz=1.6;at(farmer('axe'),fx,hf(fx,fz),fz,1.05,-2.2);const tg=tree(1.3);at(tg,fx-1.0,hf(fx-1,fz-.7)-.05,fz-.7,1,0);
+  // ทีมสัตว์ 3 ตัว สู้มอนสเตอร์
+  at(beast(THREE,'fox',{pose:'walk'}),.9,hf(.9,.4),.4,1.4,2.6);at(beast(THREE,'wolf',{pose:'walk'}),2.1,hf(2.1,1.0),1.0,1.0,-2.8);at(beast(THREE,'deer'),.4,hf(.4,1.8),1.8,.6,2.9);
+  const en=[[1.6,-.9,'goblin',1.1,1.35,.4],[2.8,-.2,'slime',1.0,.75,.7],[.4,-1.4,'slime',1.0,.75,1]];en.forEach(([x,z,k,s])=>at(monster(THREE,k),x,hf(x,z),z,s,Math.atan2(1-x,.8-z)));
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.6,.05,3,14,Math.PI*.9),new THREE.MeshBasicMaterial({color:0xffc070,transparent:true,opacity:.95}));arc.position.set(1.3,hf(1.3,-.3)+.6,-.3);arc.rotation.set(-1.2,0,.4);S.add(arc);
+  // ทรัพยากรรอบๆ
+  [[-3.4,-1.6],[-4.2,3.6],[3.8,3.4]].forEach(([x,z])=>at(rock(1,0x9a9aa6),x,hf(x,z)+.1,z,.8,x));
+  [[-3,-3.6],[-4.6,.6],[4.6,-3],[-1,-4.6],[3.2,-4.6],[-5.6,-3.6]].forEach(([x,z],i)=>at(i%2?pine(1.1):tree(1.1),x,hf(x,z)-.05,z,1,i));
+  [[-2.6,3.2],[1.2,3.8],[-.6,-3.2]].forEach(([x,z])=>{at(bush(0x3a8a3a),x,hf(x,z),z,.8);const b=mesh(new THREE.IcosahedronGeometry(.07,0),0xd03a5a);at(b,x+.1,hf(x,z)+.3,z+.1)});
+  at(beast(THREE,'deer',{tint:0xffffff,tintK:.15}),-4.4,hf(-4.4,-1.2),-1.2,.75,1.4);
+  R.render(S,cam);
+  en.forEach(([x,z,k,s,hy,f])=>hpOver(x,hf(x,z)+hy*s,z,f));
+  lab(fx-.6,hf(fx,fz)+2.6,fz-.4,'<div style="text-align:center"><div style="width:40px;height:40px;border-radius:50%;background:conic-gradient(#9dff8a 250deg,rgba(0,0,0,.4) 0);display:flex;align-items:center;justify-content:center"><div style="width:30px;height:30px;border-radius:50%;background:#22364f;display:flex;align-items:center;justify-content:center;font-size:16px">🪓</div></div></div>');
+  lab(fx-1.8,hf(fx,fz)+1.8,fz,'<div class="dmg g" style="position:static;transform:none;font-size:15px;color:#ffe9a0">+3 🪵</div>');
+  lab(-3.4,1.2,-1.6,'<div class="pill" style="font-size:11px">⛏️ หิน</div>');lab(-2.6,.8,3.2,'<div class="pill" style="font-size:11px">🫐 เบอร์รี่</div>');
+  lab(-4.4,1.6,-1.2,'<div class="pill" style="font-size:11px">🦌 กวางป่า · <b style="color:#5ab8ff">Rare</b></div>');
+  lab(1.6,2.3,-.9,'<div class="dmg cr" style="position:static;transform:none">340!</div>');
+  add(TOPRES(['🎒 36/60'])+`
+  <div style="position:absolute;top:52px;left:0;right:0;text-align:center"><div class="pill" style="font-size:13px">🏝️ เกาะวาเนยา · ป่าริมหาด</div>
+   <div class="s" style="margin-top:3px;color:#fff;text-shadow:0 1px 2px #000">👑 บอส: หัวหน้าก็อบลิน · ทางขวาบน →</div></div>
+  <div style="position:absolute;top:50px;right:8px" class="pill">🏠 กลับบ้าน</div>
+  <div style="position:absolute;left:8px;bottom:22px;display:flex;flex-direction:column;gap:6px">
+   ${[['🦊','จิ้งจอก',.8],['🐺','หมาป่า',.55],['🦌','กวาง',1]].map(([e,n,f])=>`<div style="display:flex;gap:6px;align-items:center;background:rgba(14,28,44,.8);border:2px solid #2e4866;border-radius:12px;padding:4px 8px 4px 4px"><span style="font-size:22px">${e}</span><div style="width:70px"><div style="font-size:10px">${n}</div><div class="bar"><i style="width:${f*100}%;background:#5ad06a"></i></div></div></div>`).join('')}</div>
+  <div style="position:absolute;left:240px;top:700px;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1)"></div>
+  <div style="position:absolute;left:214px;top:684px;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.85)"></div>
+  <div class="pill" style="position:absolute;right:10px;bottom:150px;font-size:11px;background:rgba(14,28,44,.6)">ลากนิ้วเดิน · เดินชนทรัพยากร = เก็บ</div>`);
+}
+if(scene_==='team'){
+  S.background=new THREE.Color(0x2a3d5a);
+  S.add(new THREE.HemisphereLight(0xdfe8ff,0x4a4030,1.1));const d=new THREE.DirectionalLight(0xffe8c8,2.3);d.position.set(2,6,5);d.castShadow=true;d.shadow.mapSize.set(1024,1024);Object.assign(d.shadow.camera,{left:-4,right:4,top:4,bottom:-4});S.add(d);
+  const rim=new THREE.DirectionalLight(0x9ab8ff,1.2);rim.position.set(-3,3,-4);S.add(rim);
+  cam=new THREE.PerspectiveCamera(30,W/H,.1,100);cam.position.set(0,4.2,17);cam.lookAt(0,-1.55,0);
+  [[-1.45,'fox',1.5],[0,'wolf',1.0],[1.45,'deer',.8]].forEach(([x,k,s])=>{const st=mesh(new THREE.CylinderGeometry(.62,.68,.14,9),0x5a6a5a);at(st,x,.07,0);at(beast(THREE,k),x,.14,0,s,.5)});
+  R.render(S,cam);
+  const slot=(x,e,n,lv,el,r,rc)=>`<div style="position:absolute;top:356px;left:${x}px;width:118px;text-align:center"><div style="font-weight:900;font-size:13px">${e} ${n} <span style="color:${rc};font-size:11px">${r}</span></div><div class="s">Lv ${lv} · ${el}</div></div>`;
+  add(TOPRES(['🪙 3,450','🍖 18','🫐 9'])+`<div style="position:absolute;top:52px;left:0;right:0;text-align:center;font-size:17px;font-weight:900">🐾 ทีมผจญภัย (3/3)</div>`+
+   slot(8,'🦊','จิ้งจอก',12,'🔥 ไฟ','Rare','#5ab8ff')+slot(136,'🐺','หมาป่า',9,'❄️ น้ำแข็ง','Epic','#c07aff')+slot(264,'🦌','กวาง',10,'🌱 ใบไม้','Basic','#b8c4d0')+
+   `<div class="panel" style="top:410px;bottom:64px;padding:8px 0">
+    <div class="row" style="border-color:#ffd23f"><div class="ic">🦊</div><div style="flex:1"><div class="t">จิ้งจอก · Lv 12 <span class="s">· ⚔️ 186 · ❤️ 1,240</span></div>
+      <div class="s">อิ่ม 60% · EXP</div><div class="bar" style="margin-top:3px"><i style="width:45%;background:#9dff8a"></i></div></div>
+      <div style="display:flex;flex-direction:column;gap:4px"><div class="btn" style="min-width:70px;padding:4px">🍖 ให้อาหาร</div><div class="btn blue" style="min-width:70px;padding:4px">⬆️ พัฒนา</div></div></div>
+    <div class="s" style="margin:6px 14px 2px">สัตว์ในคอก (ไม่ได้ลงทีม)</div>
+    ${[['🦊','จิ้งจอก','Basic','#b8c4d0',4],['🐗','หมูป่า','Rare','#5ab8ff',6],['🦅','อินทรี','Basic','#b8c4d0',3]].map(([e,n,r,c,l])=>`<div class="row" style="padding:5px 12px"><div class="ic" style="width:32px;height:32px;font-size:18px">${e}</div><div class="t" style="font-size:13px">${n} <span style="color:${c};font-size:11px">${r}</span> · Lv ${l}</div><div class="btn off" style="min-width:60px;padding:3px">สลับ</div></div>`).join('')}</div>`+FNAV('สัตว์'));
+}
+
 document.title='ready';
 </script></body></html>
