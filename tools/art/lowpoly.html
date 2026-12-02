@@ -111,7 +111,7 @@ if(!PH){
   G.push(O([.95,.05,.75],[1.6,.02,3.2],0x6ac0e0,{s:[9,3]}));for(let i=0;i<10;i++){const a=i/10*6.28;G.push(O([.14,.08,.12],[1.6+Math.cos(a)*1.0,.04,3.2+Math.sin(a)*.8],0xa8a8a0,{s:[5,3]}))}
   for(let i=0;i<14;i++){const x=-3.4+(i%7)*.25,z=2.4+Math.floor(i/7)*.35;G.push(CY(.01,.1,[x,.05,z],0x4a8a3a,{n:3}),O([.045,.03,.045],[x,.11,z],[0xff8ab0,0xffe066,0xffffff,0xc89aff][i%4],{s:[5,3]}))}
   const ground=model(G,0);S.add(ground);
-  const pl=(m,x,z,ry,s=1)=>{m.position.set(x,0,z);m.rotation.y=ry;m.scale.setScalar(s);S.add(m);return m};
+  const pl=(m,x,z,ry,s=1)=>{m.position.set(x,0,z);m.rotation.y=ry;m.scale.setScalar(s*.8);S.add(m);return m};
   pl(model(FARMER(),.3),-.5,.6,.5);pl(model(PETS[0][2](),.26),.4,1.1,.2);pl(model(PETS[1][2](),.26),-1.3,1.6,.9);pl(model(PETS[2][2](),.26),.9,.2,-.3);
   pl(model(PETS[3][2](),.28),2.6,-1.6,-.6);pl(model(PETS[4][2](),.24),-2.9,-2.8,.8);pl(model(PETS[5][2](),.22),2.9,1.9,-.9);
   const c=new THREE.PerspectiveCamera(36,W/H,.1,80);c.position.set(3.4,19.5,14.2);c.lookAt(.1,0,-.2);R.setViewport(0,0,W,H);R.setScissor(0,0,W,H);R.render(S,c);
@@ -136,15 +136,15 @@ if(VV==='battle'){
   [[-2.4,1.6,.3],[2.6,1.4,.25],[2.1,-1.6,.2],[-2.6,-1.2,.22]].forEach(([x,z,r])=>G.push(O([r,r*.7,r*.9],[x,r*.3,z],0xa8a8a0,{s:[5,4]})));
   for(let i=0;i<16;i++){const a=i*.9,d=2.2+(i%3)*.5,x=Math.cos(a)*d*1.2,z=Math.sin(a)*d*.9;if(Math.abs(z)<1.3&&Math.abs(x)<2)continue;G.push(CY(.01,.1,[x,.05,z],0x4a8a3a,{n:3}),O([.045,.03,.045],[x,.11,z],[0xff8ab0,0xffe066,0xffffff,0xc89aff][i%4],{s:[5,3]}))}
   S.add(model(G,0));
-  const put=(parts,x,z,ry,sc,sh=.3)=>{const m=model(parts,sh);m.position.set(x,0,z);m.rotation.y=ry;m.scale.setScalar(sc);S.add(m);return m};
+  const SZ=.8;const put=(parts,x,z,ry,sc,sh=.3)=>{const m=model(parts,sh);m.position.set(x,0,z);m.rotation.y=ry;m.scale.setScalar(sc*SZ);S.add(m);return m};
   const ally=[[PETS[1][2](),-.05,1.55,2.75,1.25],[PETS[0][2](),-1.35,1.15,2.55,1.25],[PETS[2][2](),1.25,1.15,2.95,1.2]];
   const foe=[[SHROOM(),-.85,-1.15,.35,1.35],[STUMP(),.35,-1.6,.1,1.25],[SHROOM(),1.45,-1.05,-.3,1.15]];
   ally.forEach(a=>put(...a));foe.forEach(a=>put(...a));
   // วงเหลือง = ตาของใคร · วงแดง = เป้าหมาย · ลูกไฟกำลังพุ่ง
-  const ring=(x,z,c,r=.42)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,.035,3,20),new THREE.MeshBasicMaterial({color:c}));m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);S.add(m)};
+  const ring=(x,z,c,r=.42)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r*SZ,.035,3,20),new THREE.MeshBasicMaterial({color:c}));m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);S.add(m)};
   ring(-.05,1.55,0xffd23f);ring(-.85,-1.15,0xff4040,.48);
   const fb=model([O([.13,.13,.13],[0,0,0],0xffa030,{s:[6,4]}),O([.08,.08,.08],[0,0,.05],0xfff060,{s:[5,3]}),CN(.09,.3,[-.18,0,.12],0xff7a20,{r:[0,0,1.2],n:4}),CN(.06,.22,[-.3,.02,.2],0xffc040,{r:[0,0,1.2],n:4})],0);
-  fb.position.set(-.5,.8,.25);fb.rotation.y=-1.3;S.add(fb);
+  fb.position.set(-.5,.65,.25);fb.scale.setScalar(SZ);fb.rotation.y=-1.3;S.add(fb);
   const cam=new THREE.PerspectiveCamera(30,W/H,.1,80);cam.position.set(.7,12.2,13.4);cam.lookAt(.1,.2,-.05);cam.setViewOffset(W,H,0,95,W,H);
   R.setViewport(0,0,W,H);R.setScissor(0,0,W,H);R.render(S,cam);
   const pr=(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]};
@@ -152,11 +152,11 @@ if(VV==='battle'){
     <div style="font-size:10px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap">${n} <span style="opacity:.85">Lv${lv}</span></div>
     <div style="height:7px;border-radius:4px;background:rgba(0,0,0,.45);border:1px solid rgba(0,0,0,.4);overflow:hidden;margin-top:1px"><i style="display:block;height:100%;width:${hp*100}%;background:${col}"></i></div>
     ${me?'<div style="height:4px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:1px"><i style="display:block;height:100%;width:'+me*100+'%;background:#5ab8ff"></i></div>':''}</div>`)};
-  tag(-.05,1.05,1.55,'🔥 ไฟจุก',12,.82,'#5ad06a',.6);tag(-1.35,.98,1.15,'🌱 ปุยใบ',11,.55,'#5ad06a',.9);tag(1.25,1.1,1.15,'💧 ฟองฟู',10,1,'#5ad06a',.4);
-  tag(-.85,1.05,-1.15,'🍄 เห็ดหัวร้อน',9,.62,'#e84a3a');tag(.35,.9,-1.6,'🪵 ตอหนาม',10,1,'#e84a3a');tag(1.45,.95,-1.05,'🍄 เห็ดหัวร้อน',8,.3,'#e84a3a');
-  {const[a,b]=pr(-.85,1.4,-1.15);add(`<div style="position:absolute;left:${a-38}px;top:${b+34}px;font-weight:900;font-size:24px;color:#ffd23f;text-shadow:0 2px 0 #7a2e10,0 0 6px rgba(0,0,0,.5)">-128</div>
+  tag(-.05,0.84,1.55,'🔥 ไฟจุก',12,.82,'#5ad06a',.6);tag(-1.35,0.78,1.15,'🌱 ปุยใบ',11,.55,'#5ad06a',.9);tag(1.25,0.88,1.15,'💧 ฟองฟู',10,1,'#5ad06a',.4);
+  tag(-.85,0.84,-1.15,'🍄 เห็ดหัวร้อน',9,.62,'#e84a3a');tag(.35,0.72,-1.6,'🪵 ตอหนาม',10,1,'#e84a3a');tag(1.45,0.76,-1.05,'🍄 เห็ดหัวร้อน',8,.3,'#e84a3a');
+  {const[a,b]=pr(-.85,1.15,-1.15);add(`<div style="position:absolute;left:${a-38}px;top:${b+34}px;font-weight:900;font-size:24px;color:#ffd23f;text-shadow:0 2px 0 #7a2e10,0 0 6px rgba(0,0,0,.5)">-128</div>
     <div style="position:absolute;left:${a-52}px;top:${b+66}px;font-size:11px;font-weight:900;background:#e84a3a;color:#fff;border-radius:8px;padding:1px 6px">🔥 ชนะทาง ×1.5</div>`)}
-  {const[a,b]=pr(-.05,1.6,1.55);add(`<div style="position:absolute;left:${a}px;top:${b-6}px;transform:translate(-50%,-100%);font-size:18px;color:#ffd23f;text-shadow:0 1px 2px #000">▼</div>`)}
+  {const[a,b]=pr(-.05,1.3,1.55);add(`<div style="position:absolute;left:${a}px;top:${b-6}px;transform:translate(-50%,-100%);font-size:18px;color:#ffd23f;text-shadow:0 1px 2px #000">▼</div>`)}
   add(`<div style="position:absolute;top:10px;left:8px;right:8px;display:flex;gap:6px;align-items:center">
     <span class="pill">🌿 ทุ่งต้นกล้า · 1-4</span><span class="pill" style="margin-left:auto">เทิร์น 3</span><span class="pill">⏩ ออโต้</span></div>
    <div style="position:absolute;top:52px;left:8px;right:8px;display:flex;gap:4px;align-items:center;background:rgba(20,32,46,.55);border-radius:14px;padding:4px 8px">
