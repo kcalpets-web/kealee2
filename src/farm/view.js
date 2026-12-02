@@ -202,7 +202,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   // ---------- เครื่องมือลาก (เคียว / เมล็ด): ลากผ่านหลายแปลงได้ในครั้งเดียว ----------
   const toolEl = document.createElement('div'); toolEl.className = 'tools'; overlay.appendChild(toolEl);
   let tool = null;
-  function showTools(o, items, onOver) { const [cx, cz] = center(o); tool = { o, onOver, cx, cz }; toolEl.innerHTML = items.map(it => `<div class="tl" data-t="${it.id}">${it.html}</div>`).join('') + '<small class="thint">กดค้างแล้วลากผ่านหลายแปลงได้</small>'; toolEl.style.display = 'flex'; placeTools() }
+  function showTools(o, items, onOver) { const [cx, cz] = center(o); tool = { o, onOver, cx, cz }; toolEl.innerHTML = items.map(it => `<div class="tl" data-t="${it.id}">${it.html}</div>`).join('') + '<small class="thint">☝️ กดค้าง ลากผ่านหลายแปลงได้</small>'; toolEl.style.display = 'flex'; placeTools() }
   function placeTools() { if (!tool) return; const [x, y] = toScreen(tool.cx, .5, tool.cz); toolEl.style.left = x + 'px'; toolEl.style.top = y + 'px' }
   function hideTools() { tool = null; toolEl.style.display = 'none' }
   toolEl.addEventListener('pointerdown', e => {
