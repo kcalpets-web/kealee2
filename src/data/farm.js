@@ -1,11 +1,13 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.5.5';
+export const VER = '0.5.6';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
 // ราคาแพงขึ้นตามจำนวนแปลงที่มีแล้ว (ไม่ขึ้นกับทิศ) · index = แปลงที่ 2…9
 export const EXPAND_COST = [{ coin: 300, wood: 20 }, { coin: 500, wood: 40, stone: 20 }, { coin: 800, wood: 60, stone: 40 }, { coin: 1200, wood: 90, stone: 60 },
   { coin: 1800, wood: 120, stone: 90 }, { coin: 2600, wood: 160, stone: 120 }, { coin: 3600, wood: 220, stone: 160 }, { coin: 5000, wood: 300, stone: 220 }];
+// ช่องจัดฟาร์ม: ช่องแรกฟรี · ราคาช่องที่ 2, 3, 4
+export const LAYOUT_COST = [{ coin: 500 }, { coin: 1500 }, { coin: 4000 }];
 export const DEBRIS_PER_CHUNK = 34; // สิ่งกีดขวางในแปลงใหม่ (ต้นเกมมี 22)
 
 // ผัก: sec = เวลาโต (วินาที) · seed = ค่าเมล็ด · sell = ราคาขาย (คำนวณจาก SELL_MARGIN ด้านล่าง) · lv = เลเวลชาวสวนที่ปลดล็อก

@@ -83,7 +83,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(() => (__kf.S.store || {}).plot === 1))) errs.push('จัดฟาร์ม: เก็บเข้าคลังไม่ได้');
   await p.click('[data-un="plot"]'); await p.waitForTimeout(200); const free2 = await ev(() => { const F = __kf.logic, S = __kf.S; for (let x = -4; x < 4; x++) for (let z = 2; z < 5; z++) if (F.canPlace(S, 'plot', x, z, 0)) return __kf.view.toScreen(x + .5, 0, z + .5) });
   await tap(free2[0], free2[1]); await p.waitForTimeout(200); await p.click('[data-ly="ok"]'); await p.waitForTimeout(300);
-  if (await ev(() => (__kf.S.store || {}).plot)) errs.push('จัดฟาร์ม: วางกลับจากคลังไม่ได้'); await p.click('[data-ly="done"]'); await p.waitForTimeout(300);
+  if (await ev(() => (__kf.S.store || {}).plot)) errs.push('จัดฟาร์ม: วางกลับจากคลังไม่ได้');
+  await ev(() => { __kf.S.inv.coin += 600 }); await p.click('[data-ly="buy"]'); await p.waitForTimeout(200); await p.click('[data-ls="1"]'); await p.waitForTimeout(300);
+  const lp3 = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'plot' && !o.crop); window.__lp3 = [o.id, o.x, o.z]; return __kf.view.toScreen(o.x + .5, 0, o.z + .5) }); await tap(lp3[0], lp3[1]); await p.waitForTimeout(200); await p.click('[data-ly="st"]'); await p.waitForTimeout(200); await shot('9j-layout-slot2');
+  await p.click('[data-ls="0"]'); await p.waitForTimeout(300);
+  if (!(await ev(() => __kf.S.lay.list.length === 2 && __kf.S.lay.cur === 0 && __kf.S.objs.some(o => o.k === 'plot' && o.x === window.__lp3[1] && o.z === window.__lp3[2])))) errs.push('จัดฟาร์ม: สลับแบบไม่ได้');
+  await p.click('[data-ly="done"]'); await p.waitForTimeout(300);
   // ต้นไม้ตัดได้: ปลูก → โต → แตะตัด
   await ev(() => { const F = __kf.logic, S = __kf.S; S.inv.fiber += 2; S.inv.coin += 50; const [fx, fz] = __kf.view.farmerPos().map(Math.floor); for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [2, 0], [0, 2]]) if (F.canPlace(S, 'woodtree', fx + dx, fz + dz, 0)) { const r = F.place(S, 'woodtree', fx + dx, fz + dz, 0); r.o.at -= 3600e3; window.__wt = r.o; break } __kf.sync() });
   await p.waitForTimeout(800); await shot('9g-woodtree'); const wt = await ev(() => __kf.view.toScreen(__kf.view.nodePos(window.__wt)[0], .3, __kf.view.nodePos(window.__wt)[1]));

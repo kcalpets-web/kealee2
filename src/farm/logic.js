@@ -1,6 +1,6 @@
 // KEALEE FARM · ตรรกะฟาร์ม (ไม่มีภาพ · ทดสอบใน node ได้)
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
-import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, BLUEPRINTS, xpNeed } from '../data/farm.js';
+import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, BLUEPRINTS, xpNeed } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -99,6 +99,31 @@ export function unstore(s, k, x, z, r = 0) {
   s.store[k]--; if (!s.store[k]) delete s.store[k]; const o = add(s, k, x, z, r); if (BUILD[k].grow) o.at = Date.now(); return o;
 }
 
+// 🗂️ ช่องจัดฟาร์ม: จำตำแหน่งของทุกชิ้นไว้หลายแบบ · สลับได้ · ซื้อช่องเพิ่มด้วยเหรียญ (LAYOUT_COST)
+// แบบ = [{id,k,x,z,r}] · สลับแบบ: จับคู่ id เดิมก่อน แล้วชนิดเดียวกัน (รวมของในคลัง) · ที่ไม่มีที่ลง → เข้าคลัง (หรือหาช่องว่างใกล้ ๆ ถ้าเก็บไม่ได้)
+const snap = s => s.objs.filter(o => !o.deb).map(o => ({ id: o.id, k: o.k, x: o.x, z: o.z, r: o.r || 0 }));
+export function lays(s) { if (!s.lay) s.lay = { cur: 0, list: [snap(s)] }; return s.lay }
+export const layCost = s => LAYOUT_COST[lays(s).list.length - 1] || null;
+export function buyLay(s) { const L = lays(s), c = layCost(s); if (!c || !pay(s, c)) return false; L.list.push(snap(s)); return true }
+export function saveLay(s) { const L = lays(s); L.list[L.cur] = snap(s) }
+export function nearFree(s, k, x, z, r) { for (let d = 0; d < 30; d++) for (let i = -d; i <= d; i++) for (let j = -d; j <= d; j++) if (Math.max(Math.abs(i), Math.abs(j)) === d && canPlace(s, k, x + i, z + j, r)) return [x + i, z + j]; return null }
+export function useLay(s, n) {
+  const L = lays(s); if (!L.list[n]) return false; saveLay(s); if (n === L.cur) return true;
+  const want = L.list[n], pool = s.objs.filter(o => !o.deb); s.objs = s.objs.filter(o => o.deb); s.store = s.store || {};
+  const used = new Set(), put = (o, e) => { if (!canPlace(s, o.k, e.x, e.z, e.r)) return false; Object.assign(o, { x: e.x, z: e.z, r: e.r }); s.objs.push(o); used.add(o); return true };
+  const rest = [];
+  for (const e of want) { const o = pool.find(q => q.id === e.id && !used.has(q)); if (!(o && put(o, e))) rest.push(e) }
+  for (const e of rest) {
+    const o = pool.find(q => q.k === e.k && !used.has(q) && !q.crop && !q.egg);
+    if (o) { put(o, e); continue }
+    if (s.store[e.k] > 0 && canPlace(s, e.k, e.x, e.z, e.r)) { s.store[e.k]--; if (!s.store[e.k]) delete s.store[e.k]; const q = add(s, e.k, e.x, e.z, e.r); if (BUILD[e.k].grow) q.at = Date.now() }
+  }
+  for (const o of pool) if (!used.has(o)) {
+    if (canStore(o)) { s.store[o.k] = (s.store[o.k] || 0) + 1; continue }
+    const f = canPlace(s, o.k, o.x, o.z, o.r || 0) ? [o.x, o.z] : nearFree(s, o.k, o.x, o.z, o.r || 0) || [o.x, o.z]; o.x = f[0]; o.z = f[1]; s.objs.push(o);
+  }
+  L.cur = n; L.list[n] = snap(s); return true;
+}
 export function clearDebris(s, id) {
   const i = s.debris.findIndex(q => q.id === id), d = s.debris[i]; if (!d) return null;
   s.debris.splice(i, 1); const D = DEBRIS[d.k]; give(s, D.give); stat(s, 'clear'); if (d.k !== 'weed') stat(s, 'clearHard');

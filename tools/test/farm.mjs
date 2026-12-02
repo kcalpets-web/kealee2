@@ -54,4 +54,16 @@ ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.
   const pl2 = S2.objs.find(o => o.k === 'plot' && !o.crop), n0 = S2.objs.length, c1 = S2.inv.coin; ok(F.store(S2, pl2.id) && S2.objs.length === n0 - 1 && S2.store.plot === 1 && S2.inv.coin === c1, 'เก็บแปลงว่างเข้าคลัง (ไม่คืนเงิน)');
   const spot = [[3, 3], [4, 4], [2, 4], [4, 2]].find(([x, z]) => F.canPlace(S2, 'plot', x, z, 0)); ok(F.unstore(S2, 'plot', ...spot, 0) && !S2.store.plot && S2.inv.coin === c1, 'วางกลับจากคลังฟรี');
   ok(F.move(S2, house.id, house.x, house.z, 1) || true, 'หมุนบ้านได้ถ้าที่ว่าง'); }
+// ช่องจัดฟาร์มหลายแบบ
+{ const S3 = F.newFarm('แบบ', {}, rnd), cnt = () => S3.objs.filter(o => !o.deb).length + Object.values(S3.store || {}).reduce((a, b) => a + b, 0), n0 = cnt();
+  ok(F.lays(S3).list.length === 1 && !F.buyLay((S3.inv.coin = 0, S3)), 'เริ่ม 1 ช่อง · เงินไม่พอซื้อไม่ได้');
+  S3.inv.coin = 9999; ok(F.buyLay(S3) && F.lays(S3).list.length === 2 && S3.inv.coin === 9999 - 500, 'ซื้อช่องที่ 2 (500)');
+  const pl = S3.objs.find(o => o.k === 'plot'), house = S3.objs.find(o => o.k === 'house'), hx = house.x;
+  F.plant(S3, pl.id, 'carrot', 1e12); const pl2 = S3.objs.find(o => o.k === 'plot' && !o.crop); F.store(S3, pl2.id);
+  const sp = F.nearFree(S3, 'plot', pl.x + 3, pl.z + 3, 0); F.move(S3, pl.id, ...sp, 0);
+  ok(F.useLay(S3, 1) && F.lays(S3).cur === 1, 'สลับไปแบบ 2'); ok(F.useLay(S3, 0), 'สลับกลับแบบ 1');
+  ok(pl.x === sp[0] && pl.z === sp[1] && pl.crop === 'carrot', 'แบบ 1 จำตำแหน่ง · ผักยังอยู่'); ok(S3.store.plot === 1, 'แบบ 1 แปลงที่เก็บยังอยู่ในคลัง');
+  F.useLay(S3, 1); ok(!S3.store.plot && pl.crop === 'carrot' && cnt() === n0, 'แบบ 2 ดึงแปลงจากคลังกลับมา · ของไม่หาย ไม่งอก');
+  ok(F.occupancy(S3).size === S3.objs.reduce((a, o) => a + F.foot(o).length, 0) + S3.debris.length, 'สลับแล้วไม่ทับกัน');
+  ok(F.useLay(S3, 0) && house.x === hx && cnt() === n0, 'สลับไปมา ของครบ'); }
 console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

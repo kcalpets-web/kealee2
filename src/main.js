@@ -301,7 +301,7 @@ let lay = false;
 function openLayout() {
   if (build) nav('farm'); lay = true; view.hideTools(); view.setBuild(true); $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('layUi').classList.add('on'); drawLay();
 }
-function closeLayout() { if (view.ghost) { view.setGhost(null); view.sync() } lay = false; view.setBuild(false); $('layUi').classList.remove('on'); $('hud').style.display = ''; $('nav').style.display = ''; hud() }
+function closeLayout() { if (view.ghost) { view.setGhost(null); view.sync() } F.saveLay(S); after(); lay = false; view.setBuild(false); $('layUi').classList.remove('on'); $('hud').style.display = ''; $('nav').style.display = ''; hud() }
 function layTap(x, z, o) {
   if (view.ghost) { view.ghostTo(x, z); return }
   if (!o) return; if (o.deb) return toast('สิ่งกีดขวางย้ายไม่ได้ · แตะในโหมดปกติเพื่อเคลียร์');
@@ -310,13 +310,16 @@ function layTap(x, z, o) {
 function drawLay() {
   const g = view.ghost, st = Object.entries(S.store || {}).filter(([, n]) => n > 0);
   $('layUi').innerHTML = `<div class="etop"><span class="pill">✏️ จัดฟาร์ม</span><span class="btn" data-ly="done" style="padding:6px 14px">✔ เสร็จ</span></div>
+    <div class="lslot">${F.lays(S).list.map((_, i) => `<span class="ls${i === S.lay.cur ? ' on' : ''}" data-ls="${i}">แบบ ${i + 1}</span>`).join('')}${F.layCost(S) ? `<span class="ls add" data-ly="buy">＋ ช่อง 🪙${fmt(F.layCost(S).coin)}</span>` : ''}</div>
     <div class="ecard">${g ? `<div style="text-align:center;font-weight:900;margin-bottom:8px">${BUILD[g.k].ic} ${BUILD[g.k].name}<span class="s"> · แตะพื้นเพื่อย้าย</span></div>
       <div style="display:flex;gap:6px"><div class="btn off" data-ly="x" style="flex:1">✕</div><div class="btn blue" data-ly="r" style="flex:1">⟳ หมุน</div>${g.moving && F.canStore(g.moving) ? '<div class="btn blue" data-ly="st" style="flex:1.4">📦 เก็บ</div>' : ''}<div class="btn" data-ly="ok" style="flex:1.4">✔ วาง</div></div>`
       : `<div style="text-align:center"><b>แตะของในฟาร์มเพื่อหยิบขึ้นมา</b><div class="s">ลากนิ้วเลื่อนดู · ของที่เก็บไว้วางกลับได้ฟรี</div></div>
       ${st.length ? `<div class="cat" style="margin-top:8px">${st.map(([k, n]) => `<div class="it" data-un="${k}"><b>${BUILD[k].ic}</b><div>${BUILD[k].name}</div><small>×${n}</small></div>`).join('')}</div>` : '<div class="s" style="text-align:center;margin-top:6px">📦 คลังของตกแต่ง: ว่าง</div>'}`}</div>`;
 }
 $('layUi').addEventListener('click', e => {
-  const t = e.target.closest('[data-ly],[data-un]'); if (!t) return; const g = view.ghost;
+  const t = e.target.closest('[data-ly],[data-un],[data-ls]'); if (!t) return; const g = view.ghost;
+  if (t.dataset.ls) { const n = +t.dataset.ls; if (n === S.lay.cur) return; if (g) view.setGhost(null); F.useLay(S, n); view.sync(); after(); toast(`🗂️ ใช้แบบ ${n + 1}`); return drawLay() }
+  if (t.dataset.ly === 'buy') { const c = F.layCost(S); if (!F.buyLay(S)) return toast(`เหรียญไม่พอ (ต้องใช้ 🪙${fmt(c.coin)})`); after(); toast(`🗂️ ได้ช่องแบบ ${S.lay.list.length} · เริ่มจากแบบปัจจุบัน`); return drawLay() }
   if (t.dataset.un) { const [x, z] = view.screenCenterTile(); view.setGhost({ k: t.dataset.un, x, z, r: 0, fromStore: true }); view.ghostTo(x, z); return drawLay() }
   const a = t.dataset.ly;
   if (a === 'done') return closeLayout();
