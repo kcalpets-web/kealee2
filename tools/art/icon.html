@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>*{margin:0}body{width:512px;height:512px;overflow:hidden;background:transparent}canvas{width:512px;height:512px}</style></head><body>
+<canvas id="c"></canvas>
+<script type="module">
+// ไอคอนเกม: หน้าชาวสวน + หมวกฟาง บนพื้นหญ้า/ฟ้า · ?m=1 = maskable (เว้นขอบให้ตัดเป็นวงกลมได้)
+import * as THREE from '../../lib/three.module.min.js';
+import { model, farmerParts } from '../../src/art/models.js';
+import { part as P, PARTS } from '../../src/art/kit.js';
+const _t = THREE.BufferGeometry.prototype.toNonIndexed; THREE.BufferGeometry.prototype.toNonIndexed = function () { return this.index ? _t.call(this) : this };
+const M = new URLSearchParams(location.search).get('m') === '1';
+const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(512, 512, false);
+const S = new THREE.Scene(); S.background = new THREE.Color(0x9ad6ea);
+S.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.55)); const d = new THREE.DirectionalLight(0xfff0d8, 1.9); d.position.set(3, 5, 6); S.add(d);
+// เนินหญ้า + ต้นอ่อน
+const hill = model(THREE, [P('sphere', [7, 2, 5], [0, -.98, 0], 0x86c85a), P('sphere', [3, 1.4, 2], [-2.2, -.6, -1.8], 0x7abc4e)], { shadow: 0 }); S.add(hill);
+const sp = model(THREE, [...PARTS.sprout([0, 0, 0], 1.6)], { shadow: 0 }); sp.position.set(.62, 0, .3); S.add(sp);
+const f = model(THREE, farmerParts({ skin: 0, hair: 0, outfit: 0 }), { shadow: 0 }); f.rotation.y = .3; S.add(f);
+const cam = new THREE.PerspectiveCamera(30, 1, .1, 50); cam.position.set(.2, 1.0, 2.75 * (M ? 1.35 : 1)); cam.lookAt(.05, .58, 0);
+R.render(S, cam); document.title = 'ready';
+</script></body></html>
