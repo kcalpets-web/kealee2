@@ -113,7 +113,7 @@ let adv = null;
 function startGame() {
   if (adv) adv.setActive(false); $('advHud').classList.remove('on'); $('hud').style.display = ''; $('nav').style.display = '';
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
-  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onGate, toast, onToolEnd, onExpandTap } });
+  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onBuildPress, onGhostDrop, onGate, toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
@@ -296,41 +296,83 @@ $('ghostBar').addEventListener('click', e => {
   view.sync(); lvUp(r.up); after(); catalog(); toast(`${BUILD[g.k].ic} สร้าง${BUILD[g.k].name}แล้ว`);
   if (!F.canPay(S, BUILD[g.k].cost)) { view.setGhost(null); ghostBar() } else view.ghostTo(g.x + F.dims(g.k, g.r)[0], g.z);
 });
-// ---------- ✏️ จัดฟาร์ม (ผู้ออกแบบ 4 ธ.ค.): แตะของ = หยิบ · แตะพื้น = ย้าย · หมุน · 📦 เก็บเข้าคลัง (ไม่คืนเงิน) แล้ววางกลับฟรี ----------
-let lay = false;
+// ---------- ✏️ จัดฟาร์ม (ผู้ออกแบบ 4 ธ.ค. · แนวโหมดแก้ไขหมู่บ้าน) ----------
+// แก้เป็นร่าง: กดค้างลากของย้ายได้เลย · แถบล่าง = ของที่ยกออก + ของในคลัง (แตะ/ลากขึ้นมาวาง) · 🧺 ยกออกหมด · 🧽 โหมดเก็บ (แตะ = ยกลงแถบ)
+// ✔ บันทึก = ใช้แบบนี้ (ของที่ยังอยู่ในแถบเข้าคลัง · บ้าน/กล่องขาย/แปลงที่ปลูก/รังที่มีไข่ ต้องวางให้ครบ) · ✕ ยกเลิก = กลับเหมือนก่อนเข้า
+let lay = false, ed = null;
+const mustPlace = o => BUILD[o.k].fixed || o.crop || o.egg;
 function openLayout() {
-  if (build) nav('farm'); lay = true; view.hideTools(); view.setBuild(true); $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('layUi').classList.add('on'); drawLay();
+  if (build) nav('farm'); lay = true; view.hideTools(); view.setBuild(true); $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('layUi').classList.add('on');
+  F.lays(S); ed = { bak: JSON.stringify({ objs: S.objs, store: S.store || {}, lay: S.lay, debris: S.debris }), held: [], erase: false }; drawLay();
 }
-function closeLayout() { if (view.ghost) { view.setGhost(null); view.sync() } F.saveLay(S); after(); lay = false; view.setBuild(false); $('layUi').classList.remove('on'); $('hud').style.display = ''; $('nav').style.display = ''; hud() }
+function endLayout() { if (view.ghost) view.setGhost(null); ed = null; lay = false; view.setBuild(false); view.sync(); $('layUi').classList.remove('on'); $('hud').style.display = ''; $('nav').style.display = ''; after() }
+function saveLayout() {
+  if (view.ghost) dropGhost(true);
+  const need = ed.held.filter(mustPlace); if (need.length) return toast('ต้องวางให้ครบก่อน: ' + [...new Set(need.map(o => BUILD[o.k].ic + ' ' + BUILD[o.k].name + (o.crop ? '(มีผัก)' : o.egg ? '(มีไข่)' : '')))].join(' · '));
+  S.store = S.store || {}; for (const o of ed.held) S.store[o.k] = (S.store[o.k] || 0) + 1; ed.held = [];
+  F.saveLay(S); endLayout(); toast(`✔ บันทึกแบบ ${S.lay.cur + 1} แล้ว`);
+}
+function cancelLayout() { const b = JSON.parse(ed.bak); Object.assign(S, b); endLayout(); toast('ยกเลิกการจัด · กลับเหมือนเดิม') }
+const lift = o => { S.objs.splice(S.objs.indexOf(o), 1); ed.held.push(o) };
+function invList() { // [k, จำนวน]
+  const m = {}; for (const o of ed.held) m[o.k] = (m[o.k] || 0) + 1; for (const [k, n] of Object.entries(S.store || {})) if (n > 0) m[k] = (m[k] || 0) + n;
+  return Object.entries(m).sort((a, b) => Object.keys(BUILD).indexOf(a[0]) - Object.keys(BUILD).indexOf(b[0]));
+}
+function pickInv(k, x, z) { // หยิบจากแถบล่าง → ของลอย
+  const o = ed.held.find(q => q.k === k && mustPlace(q)) || ed.held.find(q => q.k === k);
+  view.setGhost({ k, x, z, r: o ? o.r || 0 : 0, held: o || null, fromStore: !o }); view.ghostTo(x, z); drawLay();
+}
+function dropGhost(back) { // วางของลอย · back = วางไม่ได้ให้กลับที่เดิม/ลงแถบ
+  const g = view.ghost; if (!g) return false;
+  if (!g.ok) { if (!back) { toast('วางตรงนี้ไม่ได้ 🚫'); return false } if (g.moving) lift(g.moving); view.setGhost(null); view.sync(); drawLay(); return false }
+  if (g.moving) F.move(S, g.moving.id, g.x, g.z, g.r);
+  else if (g.held) { Object.assign(g.held, { x: g.x, z: g.z, r: g.r }); ed.held.splice(ed.held.indexOf(g.held), 1); S.objs.push(g.held) }
+  else F.unstore(S, g.k, g.x, g.z, g.r);
+  view.setGhost(null); view.sync(); drawLay(); return true;
+}
+function onBuildPress(x, z, o) { // กดลงบนของ (ยังไม่มีของลอย) = หยิบขึ้นมาลากได้เลย
+  if (!lay || view.ghost || ed.erase || !o || o.deb) return false;
+  view.setGhost({ k: o.k, x: o.x, z: o.z, r: o.r || 0, moving: o }); drawLay(); return true;
+}
+function onGhostDrop() { if (lay && view.ghost && view.ghost.ok) dropGhost() }
 function layTap(x, z, o) {
-  if (view.ghost) { view.ghostTo(x, z); return }
-  if (!o) return; if (o.deb) return toast('สิ่งกีดขวางย้ายไม่ได้ · แตะในโหมดปกติเพื่อเคลียร์');
+  if (view.ghost) { view.ghostTo(x, z); return drawLay() }
+  if (!o) return; if (o.deb) return toast('สิ่งกีดขวางย้ายไม่ได้ · เคลียร์ในโหมดปกติ');
+  if (ed.erase) { lift(o); view.sync(); return drawLay() }
   view.setGhost({ k: o.k, x: o.x, z: o.z, r: o.r || 0, moving: o }); drawLay();
 }
 function drawLay() {
-  const g = view.ghost, st = Object.entries(S.store || {}).filter(([, n]) => n > 0);
-  $('layUi').innerHTML = `<div class="etop"><span class="pill">✏️ จัดฟาร์ม</span><span class="btn" data-ly="done" style="padding:6px 14px">✔ เสร็จ</span></div>
-    <div class="lslot">${F.lays(S).list.map((_, i) => `<span class="ls${i === S.lay.cur ? ' on' : ''}" data-ls="${i}">แบบ ${i + 1}</span>`).join('')}${F.layCost(S) ? `<span class="ls add" data-ly="buy">＋ ช่อง 🪙${fmt(F.layCost(S).coin)}</span>` : ''}</div>
-    <div class="ecard">${g ? `<div style="text-align:center;font-weight:900;margin-bottom:8px">${BUILD[g.k].ic} ${BUILD[g.k].name}<span class="s"> · แตะพื้นเพื่อย้าย</span></div>
-      <div style="display:flex;gap:6px"><div class="btn off" data-ly="x" style="flex:1">✕</div><div class="btn blue" data-ly="r" style="flex:1">⟳ หมุน</div>${g.moving && F.canStore(g.moving) ? '<div class="btn blue" data-ly="st" style="flex:1.4">📦 เก็บ</div>' : ''}<div class="btn" data-ly="ok" style="flex:1.4">✔ วาง</div></div>`
-      : `<div style="text-align:center"><b>แตะของในฟาร์มเพื่อหยิบขึ้นมา</b><div class="s">ลากนิ้วเลื่อนดู · ของที่เก็บไว้วางกลับได้ฟรี</div></div>
-      ${st.length ? `<div class="cat" style="margin-top:8px">${st.map(([k, n]) => `<div class="it" data-un="${k}"><b>${BUILD[k].ic}</b><div>${BUILD[k].name}</div><small>×${n}</small></div>`).join('')}</div>` : '<div class="s" style="text-align:center;margin-top:6px">📦 คลังของตกแต่ง: ว่าง</div>'}`}</div>`;
+  const g = view.ghost, inv = invList(), L = F.lays(S);
+  $('layUi').innerHTML = `<div class="etop"><span class="pill">✏️ จัดฟาร์ม</span><span style="display:flex;gap:6px"><span class="btn off" data-ly="cancel" style="padding:6px 12px">✕ ยกเลิก</span><span class="btn" data-ly="save" style="padding:6px 12px">✔ บันทึก</span></span></div>
+    <div class="lslot">${L.list.map((_, i) => `<span class="ls${i === L.cur ? ' on' : ''}" data-ls="${i}">แบบ ${i + 1}</span>`).join('')}${F.layCost(S) ? `<span class="ls add" data-ly="buy">＋ ช่อง 🪙${fmt(F.layCost(S).coin)}</span>` : ''}</div>
+    <div class="ltools"><span class="ls" data-ly="all">🧺 ยกออกหมด</span><span class="ls${ed.erase ? ' on' : ''}" data-ly="erase">🧽 โหมดเก็บ: ${ed.erase ? 'เปิด' : 'ปิด'}</span></div>
+    <div class="lbar">${g ? `<div class="lgh"><b>${BUILD[g.k].ic} ${BUILD[g.k].name}</b><span class="s"> · ลากหรือแตะพื้นเพื่อย้าย</span>
+        <div style="display:flex;gap:6px;margin-top:6px"><div class="btn off" data-ly="x" style="flex:1">✕</div><div class="btn blue" data-ly="r" style="flex:1">⟳ หมุน</div><div class="btn blue" data-ly="st" style="flex:1.3">⬇️ ลงแถบ</div><div class="btn" data-ly="ok" style="flex:1.3">✔ วาง</div></div></div>`
+      : `<div class="s" style="text-align:center;margin-bottom:5px">${ed.erase ? 'แตะของในฟาร์ม = ยกลงแถบ' : 'กดค้างที่ของแล้วลากเพื่อย้าย · แตะ/ลากของในแถบขึ้นไปวาง'}</div>
+      <div class="linv">${inv.length ? inv.map(([k, n]) => `<div class="it" data-un="${k}"><b>${BUILD[k].ic}</b><div>${BUILD[k].name}</div><small>×${n}</small></div>`).join('') : '<div class="s" style="padding:14px;width:100%;text-align:center">วางครบทุกชิ้นแล้ว ✨</div>'}</div>`}</div>`;
 }
+// ลากของจากแถบขึ้นไปบนฉาก
+$('layUi').addEventListener('pointerdown', e => {
+  const t = e.target.closest('[data-un]'); if (!t || !lay) return; const k = t.dataset.un, y0 = e.clientY; let started = false;
+  const mv = ev => { if (!started && y0 - ev.clientY > 25) { started = true; const g = view.tileAt(ev.clientX, ev.clientY); if (g) pickInv(k, g[0], g[1]) }
+    if (started && view.ghost) { const g = view.tileAt(ev.clientX, ev.clientY); if (g) view.ghostTo(g[0], g[1]) } };
+  const end = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); if (started) { ed.dragged = Date.now(); if (view.ghost && view.ghost.ok) dropGhost() } };
+  addEventListener('pointermove', mv); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+});
 $('layUi').addEventListener('click', e => {
-  const t = e.target.closest('[data-ly],[data-un],[data-ls]'); if (!t) return; const g = view.ghost;
-  if (t.dataset.ls) { const n = +t.dataset.ls; if (n === S.lay.cur) return; if (g) view.setGhost(null); F.useLay(S, n); view.sync(); after(); toast(`🗂️ ใช้แบบ ${n + 1}`); return drawLay() }
-  if (t.dataset.ly === 'buy') { const c = F.layCost(S); if (!F.buyLay(S)) return toast(`เหรียญไม่พอ (ต้องใช้ 🪙${fmt(c.coin)})`); after(); toast(`🗂️ ได้ช่องแบบ ${S.lay.list.length} · เริ่มจากแบบปัจจุบัน`); return drawLay() }
-  if (t.dataset.un) { const [x, z] = view.screenCenterTile(); view.setGhost({ k: t.dataset.un, x, z, r: 0, fromStore: true }); view.ghostTo(x, z); return drawLay() }
+  const t = e.target.closest('[data-ly],[data-un],[data-ls]'); if (!t || !ed) return; const g = view.ghost;
+  if (t.dataset.ls) { const n = +t.dataset.ls; if (n === S.lay.cur) return; if (g) view.setGhost(null); const ex = ed.held; ed.held = []; F.useLay(S, n, ex); view.sync(); toast(`🗂️ แบบ ${n + 1}`); return drawLay() }
+  if (t.dataset.un) { if (Date.now() - (ed.dragged || 0) < 400) return; const [x, z] = view.screenCenterTile(); return pickInv(t.dataset.un, x, z) }
   const a = t.dataset.ly;
-  if (a === 'done') return closeLayout();
+  if (a === 'buy') { const c = F.layCost(S); if (!F.buyLay(S)) return toast(`เหรียญไม่พอ (ต้องใช้ 🪙${fmt(c.coin)})`); save(S); toast(`🗂️ ได้ช่องแบบ ${S.lay.list.length} · เริ่มจากแบบปัจจุบัน`); return drawLay() }
+  if (a === 'save') return saveLayout();
+  if (a === 'cancel') return cancelLayout();
+  if (a === 'all') { if (g) view.setGhost(null); for (const o of S.objs.filter(o => !o.deb)) lift(o); view.sync(); toast('🧺 ยกของทั้งหมดลงแถบแล้ว'); return drawLay() }
+  if (a === 'erase') { ed.erase = !ed.erase; if (g) view.setGhost(null); return drawLay() }
   if (a === 'x') { view.setGhost(null); view.sync(); return drawLay() }
-  if (a === 'r') return view.ghostRotate();
-  if (a === 'st' && g && g.moving) { if (!F.store(S, g.moving.id)) return toast(g.moving.crop ? 'เก็บผักก่อน' : g.moving.egg ? 'ฟักไข่ก่อน' : 'เก็บไม่ได้'); view.setGhost(null); view.sync(); after(); toast(`📦 เก็บ${BUILD[g.k].name}เข้าคลังแล้ว`); return drawLay() }
-  if (a === 'ok' && g) {
-    if (!g.ok) return toast('วางตรงนี้ไม่ได้ 🚫');
-    if (g.moving) F.move(S, g.moving.id, g.x, g.z, g.r); else if (g.fromStore) F.unstore(S, g.k, g.x, g.z, g.r);
-    view.setGhost(null); view.sync(); after(); drawLay();
-  }
+  if (a === 'r') { view.ghostRotate(); return }
+  if (a === 'st' && g) { if (g.moving) lift(g.moving); view.setGhost(null); view.sync(); return drawLay() }
+  if (a === 'ok' && g) dropGhost();
 });
 function onBuildTap(x, z, o) {
   if (lay) return layTap(x, z, o);

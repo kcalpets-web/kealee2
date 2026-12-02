@@ -147,6 +147,10 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     }
     if (pts.size > 2) return;
     down = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: camT.x, cz: camT.z, moved: false };
+    // โหมดจัดฟาร์ม: กดที่ของแล้วลาก = ย้ายของตามนิ้ว (ไม่เลื่อนฉาก)
+    if (buildOn && hooks.onBuildPress) { const g = groundAt(e.clientX, e.clientY); if (g) {
+      const inG = ghost && g[0] >= ghost.x && g[1] >= ghost.z && g[0] < ghost.x + F.dims(ghost.k, ghost.r)[0] && g[1] < ghost.z + F.dims(ghost.k, ghost.r)[1];
+      if (inG || hooks.onBuildPress(g[0], g[1], F.at(S(), g[0], g[1]))) { if (ghost) down.gd = [g[0] - ghost.x, g[1] - ghost.z] } } }
   });
   canvas.addEventListener('pointermove', e => {
     if (!active) return;
@@ -159,6 +163,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (!down || e.pointerId !== down.id) return; const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (!down.moved && Math.hypot(dx, dy) > 12) down.moved = true;
     if (!down.moved) return;
+    if (down.gd && ghost) { const g = groundAt(e.clientX, e.clientY); if (g && (ghost.x !== g[0] - down.gd[0] || ghost.z !== g[1] - down.gd[1])) { ghost.x = g[0] - down.gd[0]; ghost.z = g[1] - down.gd[1]; placeGhost() } return }
     // ลากนิ้วเดียว = เลื่อนฉาก (ผู้ออกแบบ 3 ธ.ค. · เลิกใช้จอยสติ๊ก เดินด้วยการแตะ) · กล้องหยุดตามตัวจนกว่าจะสั่งเดินใหม่
     const k = 9.5 / canvas.clientWidth * (expandOn ? 4.4 : zoom * bz); /* ≈ ภาพเลื่อนตามนิ้วพอดี (กว้างจอ ≈ 9.5 ช่องที่ซูม 1) */
     camT.x = down.cx - dx * k; camT.z = down.cz - dy * k * 1.3; free = true; clampCam();
@@ -167,6 +172,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (!active) { pts.clear(); down = null; pinch = null; return }
     pts.delete(e.pointerId); if (pinch) { if (pts.size < 2) pinch = null; return }
     if (!down || e.pointerId !== down.id) return; const d = down; down = null;
+    if (d.gd && d.moved) { hooks.onGhostDrop && hooks.onGhostDrop(); return }
     if (d.moved) return; const g = groundAt(e.clientX, e.clientY); if (!g) return; const [x, z] = g, s = S();
     if (expandOn) { hooks.onExpandTap && hooks.onExpandTap(F.chunkOf(x, z)); return }
     if (buildOn) { hooks.onBuildTap && hooks.onBuildTap(x, z, F.at(s, x, z)); return }
@@ -292,7 +298,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   function render() { renderer.render(scene, cam) }
   return {
     setActive: b => { active = b; if (!b) { hideTools(); for (const b2 of badges.values()) b2.style.display = 'none' } }, get zoom() { return zoom }, get camTarget() { return [camT.x, camT.z] }, scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo, showTools, hideTools, setExpand,
-    setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile,
+    setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile, tileAt: (x, y) => groundAt(x, y),
     toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], teleport: (x, z) => { pos.set(x, z); path = null },
     pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },
     clearOverlay: () => { for (const b of badges.values()) b.remove(); badges.clear() },

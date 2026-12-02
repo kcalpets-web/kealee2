@@ -107,9 +107,9 @@ export const layCost = s => LAYOUT_COST[lays(s).list.length - 1] || null;
 export function buyLay(s) { const L = lays(s), c = layCost(s); if (!c || !pay(s, c)) return false; L.list.push(snap(s)); return true }
 export function saveLay(s) { const L = lays(s); L.list[L.cur] = snap(s) }
 export function nearFree(s, k, x, z, r) { for (let d = 0; d < 30; d++) for (let i = -d; i <= d; i++) for (let j = -d; j <= d; j++) if (Math.max(Math.abs(i), Math.abs(j)) === d && canPlace(s, k, x + i, z + j, r)) return [x + i, z + j]; return null }
-export function useLay(s, n) {
-  const L = lays(s); if (!L.list[n]) return false; saveLay(s); if (n === L.cur) return true;
-  const want = L.list[n], pool = s.objs.filter(o => !o.deb); s.objs = s.objs.filter(o => o.deb); s.store = s.store || {};
+export function useLay(s, n, extra = []) { /* extra = ของที่ยกออกมาค้างไว้ (โหมดจัดฟาร์ม) */
+  const L = lays(s); if (!L.list[n]) return false; saveLay(s); if (n === L.cur && !extra.length) return true;
+  const want = L.list[n], pool = s.objs.filter(o => !o.deb).concat(extra); s.objs = s.objs.filter(o => o.deb); s.store = s.store || {};
   const used = new Set(), put = (o, e) => { if (!canPlace(s, o.k, e.x, e.z, e.r)) return false; Object.assign(o, { x: e.x, z: e.z, r: e.r }); s.objs.push(o); used.add(o); return true };
   const rest = [];
   for (const e of want) { const o = pool.find(q => q.id === e.id && !used.has(q)); if (!(o && put(o, e))) rest.push(e) }
