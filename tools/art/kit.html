@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>ชุดรูปทรง + ชิ้นส่วนสำเร็จรูป</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{width:1600px;height:900px;overflow:hidden;background:linear-gradient(#f2f4ea,#dde4d2);font-family:Loma,sans-serif;color:#33402c}
+canvas{position:absolute;inset:0;width:1600px;height:900px}.l{position:absolute;transform:translateX(-50%);font-size:12px;white-space:nowrap;text-align:center}
+.h{position:absolute;font-size:20px;font-weight:900}</style></head><body>
+<canvas id="c"></canvas><div id="ui"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { SHAPES, PARTS, PART_NAMES, model, shapeOnly, part as P, pair } from '../../src/art/kit.js';
+const W=1600,H=900,R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});R.setPixelRatio(devicePixelRatio);R.setSize(W,H,false);R.setClearColor(0,0);
+const S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xfaf6ff,0x8a9a70,1.5));const d=new THREE.DirectionalLight(0xfff0d8,1.9);d.position.set(3,6,4);S.add(d);const r2=new THREE.DirectionalLight(0xc8e0ff,.6);r2.position.set(-4,2,-3);S.add(r2);
+// กล้องมุมเฉียงแบบออร์โธ (ไม่มีมุมมองไกล-ใกล้) ให้ขนาดเทียบกันได้
+const cam=new THREE.OrthographicCamera(-8,8,4.5,-4.5,.1,100);cam.position.set(6,8,10);cam.lookAt(0,0,0);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+const labels=[],add=(m,x,z,ry=.5,name)=>{m.position.set(x,0,z);m.rotation.y=ry;S.add(m);if(name)labels.push([x,z,name,m]);return m};
+const grid=(x0,z0,dx,dz,cols)=>(i)=>[x0+(i%cols)*dx,z0+Math.floor(i/cols)*dz];
+// พิกัดโลก → จอ: แถวบน = รูปทรง · แถวกลาง = ชิ้นส่วน · ล่างซ้าย = ชาวสวนแยกชิ้น · ล่างขวา = ใช้ชิ้นซ้ำ
+const toScr=v=>{const p=v.clone().project(cam);return[(p.x+1)/2*W,(1-p.y)/2*H]};
+const place=(sx,sy)=>{ // หาจุดบนพื้นที่ตรงกับตำแหน่งบนจอ
+  const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(sx/W*2-1,-(sy/H*2-1)),cam);const t=-ray.ray.origin.y/ray.ray.direction.y;return ray.ray.origin.clone().addScaledVector(ray.ray.direction,t)};
+const put=(m,sx,sy,ry=.5,name)=>{const w=place(sx,sy);m.position.copy(w);m.rotation.y=ry;S.add(m);if(name)labels.push([m,name]);return m};
+// 1) รูปทรงมาตรฐาน
+Object.entries(SHAPES).forEach(([k,n],i)=>put(model(THREE,shapeOnly(k),{shadow:.22}),70+i*112,175,.5,n));
+// 2) ชิ้นส่วนสำเร็จรูป (บนหัวเปล่าสีเทา ให้เห็นตำแหน่งที่แปะ)
+const HEAD=[P('rbox',[.5,.42,.42],[0,.21,0],0xd8d4c8)];
+const demo={eyesDot:[0,.24,.21],eyesSleepy:[0,.24,.21],eyesAngry:[0,.24,.21],earPoint:[0,.48,0],earRound:[0,.42,0],earLong:[0,.42,0],earFin:[0,.3,0],hornSpike:[0,.44,0],hornCurl:[0,.42,0],hornCrystal:[0,.48,0],
+  tailFlame:[0,.2,-.26],tailFluff:[0,.2,-.26],tailLeaf:[0,.24,-.26],wingFeather:[.1,.24,0],wingBat:[.12,.26,0],sprout:[0,.46,0],hatStraw:[0,.43,0],crown:[0,.46,0]};
+Object.entries(demo).forEach(([k,p],i)=>{const parts=[...HEAD,...PARTS[k](p)];if(k.startsWith('tail'))parts.push(...PARTS.eyesDot([0,.24,.21],.8));put(model(THREE,parts,{shadow:.25}),60+i*82.5,395,k.startsWith('tail')?2.2:.45,PART_NAMES[k])});
+// 3) ชาวสวน: แยกชิ้น → ประกอบ
+const SKIN=0xf7d4b2;
+const FARMER=[P('rbox',[.13,.2,.14],[.1,.13,0],0x4a6ab0,{r:[0,0,.18]}),P('rbox',[.13,.2,.14],[-.1,.13,0],0x4a6ab0,{r:[0,0,-.18]}),
+  ...pair([P('rbox',[.15,.08,.19],[.125,.04,.02],0x7a4a2a)]),P('rbox',[.36,.3,.25],[0,.35,0],0x4f80cc),P('rbox',[.37,.11,.26],[0,.47,0],0xf4e8ca),
+  ...pair([P('rbox',[.1,.22,.1],[.24,.36,0],0xf4e8ca,{r:[0,0,.7]}),P('sphere',[.11,.11,.11],[.32,.27,0],SKIN)]),P('cyl',[.1,.06,.1],[0,.54,0],SKIN),
+  P('rbox',[.58,.48,.48],[0,.79,0],SKIN,{k:.45}),P('rbox',[.62,.2,.52],[0,.97,-.02],0x6e3c22,{k:.5}),P('rbox',[.62,.34,.18],[0,.86,-.2],0x6e3c22,{k:.5}),
+  ...PARTS.hatStraw([0,1.06,0]),...PARTS.eyesDot([0,.78,.235]),...PARTS.cheeks([0,.71,.228])];
+// แยกชิ้น: ดันแต่ละชิ้นออกจากศูนย์กลาง
+const EXP=FARMER.map(q=>{const c=[q.p[0],q.p[1]-.55,q.p[2]],L=Math.hypot(...c)||1;return{...q,p:[q.p[0]+c[0]/L*.32,q.p[1]+c[1]/L*.26+.08,q.p[2]+c[2]/L*.32]}});
+put(model(THREE,EXP,{shadow:0}),180,820,.5).scale.setScalar(1.55);put(model(THREE,FARMER,{shadow:.3}),490,815,.5).scale.setScalar(1.7);
+// 4) ใช้ชิ้นซ้ำ: ตัวเดียวกัน เปลี่ยนสี/ขนาด/ชิ้นแปะ
+const BODY=(c,c2)=>[P('sphere',[.5,.46,.48],[0,.25,0],c),P('sphere',[.3,.26,.12],[0,.2,.18],c2)];
+const V=[
+  ['ไฟจุก',[...BODY(0xf08a3a,0xfff0d8),...PARTS.earPoint([0,.5,0]),...PARTS.tailFlame([0,.3,-.26]),...PARTS.eyesDot([0,.32,.235],.9),...PARTS.cheeks([0,.25,.22],.85),...PARTS.legs4([0,.05,0],1,0xd8702a)]],
+  ['น้ำแข็งจุก',[...BODY(0x8ad0f0,0xf0faff),...PARTS.earPoint([0,.5,0],1,0x6ab8e8,0xffffff),...PARTS.tailFluff([0,.25,-.26]),...PARTS.eyesSleepy([0,.32,.235],.9),...PARTS.cheeks([0,.25,.22],.85),...PARTS.legs4([0,.05,0],1,0x5aa8d8)]],
+  ['เขาหิน',[...BODY(0xa89a88,0xcabca8),...PARTS.hornCrystal([0,.5,0]),...PARTS.tailLeaf([0,.26,-.26],1,0x7ab04a),...PARTS.eyesAngry([0,.32,.235],.9),...PARTS.feet2([0,.04,0],1,0x8a7c6c)]],
+  ['ปีกม่วง',[...BODY(0x8a6aa8,0xe8dcf4),...PARTS.wingBat([.14,.32,0]),...PARTS.hornCurl([0,.46,0],.8),...PARTS.eyesDot([0,.32,.235],.9),...PARTS.cheeks([0,.25,.22],.85),...PARTS.feet2([0,.04,0],1,0x6a4a88)]],
+];
+V.forEach(([n,parts],i)=>put(model(THREE,parts,{shadow:.28}),810+i*215,770,.45,n).scale.setScalar(2.3));
+R.render(S,cam);
+const ui=document.getElementById('ui');
+labels.forEach(([m,n])=>{const b=new THREE.Box3().setFromObject(m.children[0]);const[x,y]=toScr(new THREE.Vector3((b.min.x+b.max.x)/2,b.min.y,(b.min.z+b.max.z)/2));ui.insertAdjacentHTML('beforeend',`<div class="l" style="left:${x}px;top:${y+(m.scale.x>1?34:16)}px;${m.scale.x>1?'font-size:15px;font-weight:700':''}">${n}</div>`)});
+const tris=m=>m.userData.tris;
+ui.insertAdjacentHTML('beforeend',`
+ <div class="h" style="left:24px;top:22px">① รูปทรงมาตรฐาน <span style="font-size:13px;font-weight:400">ปรับได้ 5 อย่าง: ขนาด · ตำแหน่ง · หมุน · สี · ความมน</span></div>
+ <div class="h" style="left:24px;top:262px">② ชิ้นส่วนสำเร็จรูป <span style="font-size:13px;font-weight:400">ทำครั้งเดียว ตัดแปะใช้ได้ทุกตัว (แปะบนหัวเปล่าให้ดูตำแหน่ง)</span></div>
+ <div class="h" style="left:24px;top:540px">③ ชาวสวน: แยกชิ้น → ประกอบ <span style="font-size:13px;font-weight:400">${FARMER.length} ชิ้น → รวมเป็นก้อนเดียว</span></div>
+ <div class="h" style="left:700px;top:540px">④ ใช้ชิ้นซ้ำ <span style="font-size:13px;font-weight:400">ตัวเดียวกัน เปลี่ยนสี + สลับหู/เขา/หาง/ตา = สัตว์ใหม่</span></div>
+ <div style="position:absolute;left:318px;top:700px;font-size:40px;color:#6a7a5a">→</div>
+ <div style="position:absolute;left:0;width:1600px;top:872px;text-align:center;font-size:13px;color:#6a7a5a">ไฟล์ชุดนี้ใช้ในเกมจริง: src/art/kit.js · low-poly · ทดลองภาพ ยังไม่ขึ้นเกม</div>`);
+document.title='ready';
+</script></body></html>
