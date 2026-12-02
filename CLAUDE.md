@@ -28,8 +28,7 @@ src/art/creatures.js  สัตว์แฟนตาซี 6 ตัว (PETS) + 
 src/art/kit.js        ชุดรูปทรง + ชิ้นส่วนสำเร็จรูป + model() รวมเป็นก้อนเดียว
 src/art/models.js     โมเดลทุกชิ้นในเกม (ชาวสวน บ้าน ผัก ...) + แคช
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
-tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs && node tools/test/adv.mjs
-NODE_PATH=$(npm root -g) node tools/test/adv.cjs /tmp/kfa
+tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
 tools/test/adv.mjs    ทดสอบตรรกะผจญภัย (ทุกพื้นที่เดินถึงทุกจุด)
 tools/test/adv.cjs    เล่นผจญภัยจริงในเบราว์เซอร์
 tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ
@@ -42,7 +41,8 @@ tools/art/            ห้องทำภาพตัวอย่าง (old/ 
 
 ## ทดสอบก่อน commit
 ```bash
-node tools/test/farm.mjs
+node tools/test/farm.mjs && node tools/test/adv.mjs
+NODE_PATH=$(npm root -g) node tools/test/adv.cjs /tmp/kfa     # ผจญภัยในเบราว์เซอร์
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
