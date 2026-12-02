@@ -1,4 +1,4 @@
-// จำลองผู้เล่นอัตโนมัติ: node idle/tools/sim.js [ชั่วโมง]  → เวลาที่ผ่านแต่ละด่าน
+// จำลองผู้เล่นอัตโนมัติ: node tools/sim.js [ชั่วโมง]  → เวลาที่ผ่านแต่ละด่าน
 import { newSave, stats } from '../src/state.js';
 import { createBattle, tick, tryCatch, setStage } from '../src/battle.js';
 import { UPGRADES, petCost, STAGES } from '../src/data.js';

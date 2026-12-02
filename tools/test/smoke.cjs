@@ -1,4 +1,4 @@
-// ทดสอบเล่นจริงในเบราว์เซอร์: NODE_PATH=$(npm root -g) node idle/tools/test/smoke.cjs [outdir]
+// ทดสอบเล่นจริงในเบราว์เซอร์: NODE_PATH=$(npm root -g) node tools/test/smoke.cjs [outdir]
 // สร้างตัว → เล่น → จับน้อง → ออฟไลน์ · เช็ก error · ถ่ายภาพหน้าจอ
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
