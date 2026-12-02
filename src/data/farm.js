@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.2.1';
+export const VER = '0.2.2';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 export const SIZES = [12, 16, 20]; // ขนาดฟาร์ม (ช่อง) · ขยายตามลำดับ
 export const EXPAND_COST = [null, { coin: 500, wood: 40, stone: 30 }, { coin: 2000, wood: 120, stone: 90 }];

@@ -62,7 +62,7 @@ $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'
 // ---------- เข้าเกม ----------
 function startGame() {
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
-  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onGate, toast } });
+  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onGate, toast, onToolEnd } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
 }
@@ -71,8 +71,8 @@ function lvUp(n) { if (n) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); hud() }
 function onUse(o) {
   if (o.deb) { const D = DEBRIS[o.k]; view.work(o, D.sec, () => { const r = F.clearDebris(S, o.id); if (r) { view.pop(o, Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); bagBump(); view.sync(); lvUp(r.up); after() } }); return }
   if (o.k === 'plot') {
-    if (!o.crop) return plantPop(o);
-    if (F.stage(o) >= 1) { const r = F.harvest(S, o.id); view.pop(o, `+1 ${CROPS[r.crop].ic}`); bagBump(); view.sync(); lvUp(r.up); after(); return }
+    if (!o.crop) return seedTools(o);
+    if (F.stage(o) >= 1) return sickleTool(o);
     const sLeft = Math.ceil(F.left(o)); toast(`${CROPS[o.crop].ic} อีก ${sLeft >= 60 ? Math.ceil(sLeft / 60) + ' นาที' : sLeft + ' วิ'}`); return;
   }
   if (o.k === 'sellbox') return sellPop();
@@ -80,6 +80,28 @@ function onUse(o) {
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
 function after() { save(S); hud() }
+// เคียว: แตะแปลงที่พร้อมเก็บ → ลากเคียวผ่านแปลงอื่นๆ ได้ในครั้งเดียว
+const SICKLE = '<svg viewBox="0 0 40 40" width="34" height="34"><path d="M8 33 L21 20" stroke="#8a5a34" stroke-width="5" stroke-linecap="round"/><path d="M19 22 C13 10 22 3 34 6 C26 7 21 12 23 20 Z" fill="#cfd6de" stroke="#7a8290" stroke-width="1.5"/></svg>';
+let toolUp = 0, tipShown = {};
+function sickleTool(o) {
+  if (!tipShown.s) { tipShown.s = 1; toast('🌾 ลากเคียวผ่านแปลงที่พร้อมเก็บได้หลายแปลง') }
+  view.showTools(o, [{ id: 'sickle', html: SICKLE }], (id, x, z) => {
+    const p = F.at(S, x, z); if (!p || p.k !== 'plot' || !p.crop || F.stage(p) < 1) return;
+    const r = F.harvest(S, p.id); view.pop(p, `+1 ${CROPS[r.crop].ic}`); bagBump(); toolUp += r.up; view.sync();
+  });
+}
+// เมล็ด: แตะแปลงว่าง → เลือกเมล็ด แตะ = ปลูกแปลงนี้ · ลาก = ปลูกหลายแปลง
+function seedTools(o) {
+  const list = Object.entries(CROPS).filter(([, c]) => !F.lockOf(S, c));
+  if (!tipShown.p) { tipShown.p = 1; toast('🌱 แตะเมล็ดเพื่อปลูก · ลากผ่านแปลงว่างเพื่อปลูกหลายแปลง') }
+  let warned = false;
+  view.showTools(o, list.map(([k, c]) => ({ id: k, html: `<b>${c.ic}</b><small>🪙${c.seed}</small>` })), (k, x, z) => {
+    const p = F.at(S, x, z); if (!p || p.k !== 'plot' || p.crop) return;
+    if (!F.plant(S, p.id, k)) { if (!warned) { warned = true; toast('🪙 เหรียญไม่พอ') } return }
+    view.pop(p, CROPS[k].ic); view.sync();
+  });
+}
+function onToolEnd() { lvUp(toolUp); toolUp = 0; after() }
 const lockTxt = l => l.bp ? '📜 แบบแปลน' : 'Lv ' + l.lv; // ข้อความบนปุ่ม/การ์ด
 const lockMsg = l => l.bp ? `📜 ต้องมีแบบแปลน: ${l.from}` : `ปลดล็อกที่ชาวสวน Lv ${l.lv}`;
 function bagBump() { const b = document.querySelector('#nav [data-tab="bag"]'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump') } }
@@ -159,14 +181,6 @@ const modal = $('modal');
 function pop(html, onClick) { modal.innerHTML = `<div class="card">${html}</div>`; modal.classList.add('on'); modal.onclick = e => { if (e.target === modal || e.target.closest('[data-x]')) close(); else onClick && onClick(e) } }
 function close() { modal.classList.remove('on'); modal.innerHTML = '' }
 function toast(t) { const d = document.createElement('div'); d.textContent = t; $('toast').appendChild(d); setTimeout(() => d.remove(), 2200); while ($('toast').children.length > 3) $('toast').firstChild.remove() }
-function plantPop(o) {
-  pop(`<h2>🌱 ปลูกอะไรดี?</h2><div class="list">${Object.entries(CROPS).map(([k, c]) => { const lock = F.lockOf(S, c), ok = S.inv.coin >= c.seed;
-    return `<div class="row ${lock || !ok ? 'dim' : ''}" data-c="${k}"><span class="ic">${lock ? (lock.bp ? '📜' : '🔒') : c.ic}</span><div style="flex:1"><b>${c.name}</b><div class="s">โต ${c.sec >= 60 ? c.sec / 60 + ' นาที' : c.sec + ' วิ'} · ขาย 🪙${c.sell}</div></div><div class="btn ${lock ? 'off' : ''}">${lock ? lockTxt(lock) : '🪙 ' + c.seed}</div></div>` }).join('')}</div>`, e => {
-    const r = e.target.closest('[data-c]'); if (!r) return; const k = r.dataset.c, c = CROPS[k];
-    { const l = F.lockOf(S, c); if (l) return toast(lockMsg(l)) } if (!F.plant(S, o.id, k)) return toast('เหรียญไม่พอ');
-    close(); view.sync(); view.pop(o, `${c.ic} ปลูกแล้ว`); after();
-  });
-}
 function sellPop() {
   const have = Object.entries(CROPS).filter(([k]) => S.inv[k] > 0), total = have.reduce((a, [k, c]) => a + S.inv[k] * c.sell, 0);
   pop(`<h2>📦 กล่องขายของ</h2>${have.length ? `<div class="list">${have.map(([k, c]) => `<div class="row"><span class="ic">${c.ic}</span><div style="flex:1"><b>${c.name} ×${S.inv[k]}</b><div class="s">ชิ้นละ 🪙${c.sell}</div></div><b>🪙 ${fmt(S.inv[k] * c.sell)}</b></div>`).join('')}</div>

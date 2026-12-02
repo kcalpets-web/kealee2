@@ -25,11 +25,23 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => __kf.view.teleport(-.5, 1.5)); await p.waitForTimeout(1200);
   const plot = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'plot' && !o.crop); const [x, y] = __kf.view.toScreen(o.x + .5, .1, o.z + .5); return [x, y] });
   await tap(...plot); await p.waitForTimeout(3500); await shot('5-plant');
-  const pr = await p.$('[data-c="carrot"]'); if (pr) { await pr.click(); await p.waitForTimeout(300) } else errs.push('ไม่เห็นหน้าต่างปลูก');
+  const pr = await p.$('[data-t="carrot"]'); if (pr) { await pr.click(); await p.waitForTimeout(300) } else errs.push('ไม่เห็นเมล็ดให้เลือก');
+  if (!(await ev(() => __kf.S.objs.some(o => o.crop)))) errs.push('แตะเมล็ดแล้วไม่ปลูก');
   // เร่งเวลาให้โต แล้วเก็บ
   await ev(() => { for (const o of __kf.S.objs) if (o.crop) o.at -= 3600e3; __kf.sync() }); await p.waitForTimeout(800); await shot('6-ready');
   const plot2 = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'plot' && o.crop); const [x, y] = __kf.view.toScreen(o.x + .5, .1, o.z + .5); return [x, y] });
-  await tap(...plot2); await p.waitForTimeout(2500);
+  await tap(...plot2); await p.waitForTimeout(500); await shot('6b-sickle'); const sk = await p.$('[data-t="sickle"]'); if (sk) await sk.click(); else errs.push('ไม่เห็นเคียว'); await p.waitForTimeout(500);
+  // ลากเมล็ดผ่านแปลงว่าง 3 แปลง แล้วลากเคียวเก็บ
+  const empt = await ev(() => __kf.S.objs.filter(o => o.k === 'plot' && !o.crop).map(o => __kf.view.toScreen(o.x + .5, .05, o.z + .5)));
+  await tap(empt[0][0], empt[0][1]); await p.waitForTimeout(400);
+  const seed = await p.$('[data-t="carrot"]'); const bb = await seed.boundingBox();
+  await p.mouse.move(bb.x + 25, bb.y + 25); await p.mouse.down(); for (const q of empt) await p.mouse.move(q[0], q[1], { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);
+  const planted = await ev(() => __kf.S.objs.filter(o => o.crop).length); console.log('ลากปลูก:', planted, '/', empt.length); if (planted < 3) errs.push('ลากเมล็ดปลูกหลายแปลงไม่ได้');
+  await ev(() => { for (const o of __kf.S.objs) if (o.crop) o.at -= 3600e3; __kf.sync() }); await p.waitForTimeout(600);
+  const full = await ev(() => __kf.S.objs.filter(o => o.crop).map(o => __kf.view.toScreen(o.x + .5, .05, o.z + .5)));
+  await tap(full[0][0], full[0][1]); await p.waitForTimeout(400); const sk2 = await (await p.$('[data-t="sickle"]')).boundingBox();
+  await p.mouse.move(sk2.x + 25, sk2.y + 25); await p.mouse.down(); for (const q of full) await p.mouse.move(q[0], q[1], { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);
+  const left = await ev(() => __kf.S.objs.filter(o => o.crop).length); console.log('ลากเคียว เหลือ:', left); if (left > 0) errs.push('ลากเคียวเก็บไม่ครบ');
   const h = await ev(() => __kf.S.inv.carrot); console.log('แครอท:', h); if (h < 1) errs.push('เก็บผักไม่ได้');
   // ขาย
   await ev(() => __kf.view.teleport(1.5, -1.5)); await p.waitForTimeout(1200);

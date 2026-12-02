@@ -123,8 +123,9 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (!down || e.pointerId !== down.id) return; const d = down; down = null; joy = null; joyEl.style.display = 'none';
     if (d.moved) return; const g = groundAt(e.clientX, e.clientY); if (!g) return; const [x, z] = g, s = S();
     if (buildOn) { hooks.onBuildTap && hooks.onBuildTap(x, z, F.at(s, x, z)); return }
-    const o = F.at(s, x, z); tapFx(g[2], g[3]);
+    hideTools(); const o = F.at(s, x, z); tapFx(g[2], g[3]);
     if (!o) { walkTile(x, z); return }
+    if (o.k === 'plot') { hooks.onUse && hooks.onUse(o); return } // แปลงผัก: ใช้ได้จากระยะไกล ไม่ต้องเดินไป
     walkTo(o, () => { face.y = Math.atan2(center(o)[0] - pos.x, center(o)[1] - pos.y); hooks.onUse && hooks.onUse(o) });
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -147,6 +148,26 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     }
     for (const [id, b] of badges) if (!want.has(id)) { b.remove(); badges.delete(id) }
   }
+
+  // ---------- เครื่องมือลาก (เคียว / เมล็ด): ลากผ่านหลายแปลงได้ในครั้งเดียว ----------
+  const toolEl = document.createElement('div'); toolEl.className = 'tools'; overlay.appendChild(toolEl);
+  let tool = null;
+  function showTools(o, items, onOver) { const [cx, cz] = center(o); tool = { o, onOver, cx, cz }; toolEl.innerHTML = items.map(it => `<div class="tl" data-t="${it.id}">${it.html}</div>`).join(''); toolEl.style.display = 'flex'; placeTools() }
+  function placeTools() { if (!tool) return; const [x, y] = toScreen(tool.cx, .5, tool.cz); toolEl.style.left = x + 'px'; toolEl.style.top = y + 'px' }
+  function hideTools() { tool = null; toolEl.style.display = 'none' }
+  toolEl.addEventListener('pointerdown', e => {
+    const t = e.target.closest('[data-t]'); if (!t || !tool) return; e.preventDefault(); e.stopPropagation();
+    const id = t.dataset.t, cur = tool, x0 = e.clientX, y0 = e.clientY, seen = new Set(), drag = document.createElement('div');
+    drag.className = 'tl drag'; drag.innerHTML = t.innerHTML; overlay.appendChild(drag); let moved = false;
+    const at = ev => { const r = overlay.getBoundingClientRect(); drag.style.left = ev.clientX - r.left + 'px'; drag.style.top = ev.clientY - r.top + 'px' };
+    const mv = ev => {
+      at(ev); if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 10) return;
+      if (!moved) { moved = true; toolEl.style.display = 'none'; seen.add(cur.o.x + ',' + cur.o.z); cur.onOver(id, cur.o.x, cur.o.z) }
+      const g = groundAt(ev.clientX, ev.clientY); if (!g) return; const k = g[0] + ',' + g[1]; if (seen.has(k)) return; seen.add(k); cur.onOver(id, g[0], g[1]);
+    };
+    const end = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); drag.remove(); if (!moved) cur.onOver(id, cur.o.x, cur.o.z); hideTools(); hooks.onToolEnd && hooks.onToolEnd() };
+    at(e); addEventListener('pointermove', mv); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  });
 
   // ---------- โหมดสร้าง ----------
   const footMat = new THREE.MeshBasicMaterial({ color: 0x5ad06a, transparent: true, opacity: .45, depthWrite: false });
@@ -193,12 +214,13 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const off = new THREE.Vector3(0, 15.5, 12).multiplyScalar(zoom * (cam.aspect < .7 ? 1.08 : 1)); cam.position.copy(camT).add(off); cam.lookAt(camT.x, 0, camT.z - .3);
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; f.m.scale.setScalar(1 + f.t * 4); f.m.material.opacity = 1 - f.t / .4; if (f.t > .4) { scene.remove(f.m); fx.splice(i, 1) } }
     if ((cropT -= dt) <= 0) { cropT = .5; sync() }
+    placeTools();
     if ((badgeT -= dt) <= 0 || moving) { badgeT = .1; updBadges(now) }
   }
   function resize(w, h) { cam.aspect = w / h; cam.updateProjectionMatrix() }
   function render() { renderer.render(scene, cam) }
   return {
-    scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo,
+    scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo, showTools, hideTools,
     setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile,
     toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], teleport: (x, z) => { pos.set(x, z); path = null },
     pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },

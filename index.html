@@ -43,6 +43,10 @@ input{font:inherit;width:100%;background:#fff;border:2px solid #e0d6c0;border-ra
 .it b{font-size:22px;display:block}.it small{display:block;font-size:10px;color:#7a6e58}.it.lock{opacity:.5}.it.bp{opacity:.75;border-style:dashed;border-color:#c8a060}.it.poor small{color:#c0503a}
 #ghostBar{position:absolute;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom));display:none;gap:8px;align-items:center;justify-content:space-between;background:rgba(255,251,240,.97);border-radius:16px;padding:8px}#ghostBar.on{display:flex}
 /* วางบนฉาก */
+.tools{position:absolute;transform:translate(-50%,-115%);display:none;gap:6px;background:rgba(255,251,240,.96);border-radius:18px;padding:6px;box-shadow:0 3px 0 rgba(0,0,0,.15);pointer-events:auto;touch-action:none}
+.tl{width:50px;height:50px;border-radius:14px;background:#fff;border:2px solid #efe4cc;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:grab;touch-action:none}
+.tl b{font-size:24px;line-height:1}.tl small{font-size:10px;font-weight:700;color:#7a6e58}
+.tl.drag{position:absolute;transform:translate(-50%,-120%);pointer-events:none;box-shadow:0 6px 10px rgba(0,0,0,.25);border-color:#ffd24a;z-index:5}
 .joy{position:absolute;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(255,255,255,.15);display:none}
 .joy i{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9)}
 .badge{position:absolute;transform:translate(-50%,-100%);font-size:18px;animation:bob 1s ease-in-out infinite}
@@ -58,7 +62,7 @@ input{font:inherit;width:100%;background:#fff;border:2px solid #e0d6c0;border-ra
 .row .ic{font-size:26px;width:34px;text-align:center}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cell{background:#fff;border:2px solid #efe4cc;border-radius:12px;padding:6px 2px;text-align:center;display:flex;flex-direction:column}
 .cell span{font-size:24px}.cell small{font-size:10px;color:#7a6e58}
-#toast{position:absolute;left:50%;top:38%;transform:translateX(-50%);z-index:15;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+#toast{position:absolute;left:50%;top:calc(128px + env(safe-area-inset-top));transform:translateX(-50%);z-index:15;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
 #toast div{background:rgba(255,251,240,.97);border-radius:14px;padding:8px 16px;font-weight:900;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.15);animation:tst 2.2s forwards;white-space:nowrap}
 @keyframes tst{0%{opacity:0;transform:translateY(8px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 </style></head>
