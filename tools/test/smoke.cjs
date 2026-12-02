@@ -6,13 +6,13 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  await ctx.route('http://kf.local/**', r => { let f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealee2/, '')); if (f.endsWith('/')) f += 'index.html'; r.fulfill({ body: fs.readFileSync(f), contentType: T[path.extname(f)] || 'application/octet-stream' }) });
+  await ctx.route('http://kf.local/**', r => { let f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealeefarm/, '')); if (f.endsWith('/')) f += 'index.html'; r.fulfill({ body: fs.readFileSync(f), contentType: T[path.extname(f)] || 'application/octet-stream' }) });
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console: ' + m.text()));
   const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) };
   const tap = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.up() };
   const ev = f => p.evaluate(f);
-  await p.goto('http://kf.local/kealee2/'); await p.waitForTimeout(1200); await shot('1-title');
+  await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await shot('1-title');
   await p.click('#startB'); await p.waitForTimeout(400); await p.click('[data-k="outfit"][data-v="1"]'); await p.fill('#nm', 'ลิน'); await p.waitForTimeout(300); await shot('2-create');
   await p.click('#goB'); await p.waitForTimeout(1500); await shot('3-farm');
   // แตะหญ้ารกที่ใกล้สุด → เดินไปเคลียร์

@@ -1,6 +1,8 @@
 # KEALEE FARM — คู่มือสำหรับ Claude Code
 
-เกมฟาร์ม + จับสัตว์ + ผจญภัย (turn-based) · มือถือแนวตั้ง · ลิงก์ https://kcalpets-web.github.io/kealee2/ (GitHub Pages จาก main)
+repo: `kcalpets-web/kealeefarm` (เดิมชื่อ kealee2 · เปลี่ยนชื่อ 3 ธ.ค. 2569)
+
+เกมฟาร์ม + จับสัตว์ + ผจญภัย (turn-based) · มือถือแนวตั้ง · ลิงก์ https://kcalpets-web.github.io/kealeefarm/ (GitHub Pages จาก main)
 แผน: `docs/PLAN-v1.md` (อ่านก่อนเริ่มงาน) · เรื่องเก่า (idle / KEALEE) ใน `docs/PLAN.md` ใช้อ้างอิงเท่านั้น · ไม่มีเนื้อเรื่อง
 
 ## กฎ
