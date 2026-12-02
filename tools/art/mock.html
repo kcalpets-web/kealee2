@@ -275,5 +275,72 @@ if(scene_==='night'){
     <div class="pill" style="font-size:13px;background:rgba(10,14,34,.6)">🏝️ บทที่ 1 · เกาะวาเนยา & เมืองท่า</div>
     <div style="width:230px;margin:14px auto 0;padding:14px;border-radius:16px;background:linear-gradient(#ffcf3f,#f0a020);color:#4a2a00;font-weight:900;font-size:18px;border-bottom:4px solid #b56d00">แตะเพื่อเริ่ม</div></div>`);
 }
+// =============== SCENE · ROAM (ลากนิ้วเดิน · ตีอัตโนมัติ) + TREE (ต้นไม้ทักษะ) ===============
+if(scene_==='roam'||scene_==='tree'){const TREE=scene_==='tree';
+  S.background=new THREE.Color(0x8fd3e8);S.fog=new THREE.Fog(0x8fd3e8,22,40);
+  const hf=(x,z)=>{const r=Math.hypot(x*.9,(z+1)*1.05);let h=2.2-r*.16+Math.sin(x*.5)*.25+Math.cos(z*.6+x*.2)*.2;
+    if(Math.abs(x-.3+Math.sin(z*.3)*1.2)<1.2&&z<6)h=Math.min(h,.95+.02*z);return Math.max(h,-1.2)-1.1};
+  island({size:44,seg:62,hf,col:(y,x,z)=>y<.05?0xe9d49a:y<.25?0xd9c288:(Math.abs(x-.3+Math.sin(z*.3)*1.2)<1.0&&z<6)?0xc9a66b:y>.9?0x5d9e3e:0x74b648});
+  lights(0xcfefff,0x5a7a3a,0xfff1d6,2.2,[8,16,9],.9);
+  const hx=.2,hz=1.0;cam=new THREE.PerspectiveCamera(40,W/H,.1,200);cam.position.set(hx+2.6,13.5,hz+10.5);cam.lookAt(hx,0,hz-.6);
+  at(heroR(THREE,{pose:'fight'}),hx,hf(hx,hz),hz,1.05,.6);
+  at(beast(THREE,'fox',{pose:'walk'}),hx-1.1,hf(hx-1.1,hz+.6),hz+.6,1.4,.8);
+  // ลูกศรทางเดินบนพื้น (ทิศที่ลากนิ้ว)
+  for(let i=1;i<=3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.22,.45,3),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75-i*.15}));
+    const x=hx+.55*i*.75,z=hz-.55*i*.66;c.position.set(x,hf(x,z)+.08,z);c.rotation.set(-Math.PI/2,0,-Math.atan2(.75,-.66)+Math.PI);S.add(c)}
+  const en=[[1.7,-.4,'goblin',1.1,1.35,.55],[2.9,.9,'crab',1.3,.6,1],[-2.6,-1.6,'slime',1.0,.75,1],[.9,-3.4,'slime',1.0,.75,.8],[-1.4,-4.6,'crab',1.3,.6,1]];
+  en.forEach(([x,z,k,s])=>at(monster(THREE,k),x,hf(x,z),z,s,Math.atan2(hx-x,hz-z)));
+  at(monster(THREE,'bat'),-.8,hf(-.8,-2)+.3,-2,1.4,.4);
+  const deer=beast(THREE,'deer');at(deer,-3.4,hf(-3.4,2.6),2.6,.9,2.2);
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.9,.06,3,14,Math.PI*.9),new THREE.MeshBasicMaterial({color:0xfff6b0,transparent:true,opacity:.95}));arc.position.set(1.0,hf(1,0)+.8,.1);arc.rotation.set(-1.25,0,.5);S.add(arc);
+  [[-6,-5,1.2],[-7.5,-2,1],[-5.5,-8,1.3],[6.5,-6,1.1],[5.2,-3.5,.9],[-6.4,2.5,1.1],[4.8,-8,1.2],[-3.5,-8.5,1]].forEach(([x,z,s],i)=>at(i%3?pine(s):tree(s),x,hf(x,z)-.05,z,1,rnd()*6));
+  [[5.5,3.5],[-5.8,5.6],[6.6,.8]].forEach(([x,z])=>at(palm(.95),x,hf(x,z),z,1,rnd()*6));
+  [[-4,-3,.9],[3.6,2.6,.7],[-4.6,.6,.6],[3.4,-5.2,1.1]].forEach(([x,z,s])=>at(rock(),x,hf(x,z)+.1,z,s,rnd()*6));
+  for(let i=0;i<30;i++){const x=(rnd()-.5)*14,z=(rnd()-.5)*12-1;if(Math.hypot(x-hx,z-hz)<1.6)continue;at(rnd()<.55?bush(rnd()<.5?0x4c8a34:0x5e9c3a):flower([0xff7aa8,0xffe066,0xffffff,0xb48cff][i%4]),x,hf(x,z),z,.6+rnd()*.6,rnd()*6)}
+  R.render(S,cam);
+  en.forEach(([x,z,k,s,hy,f])=>hpOver(x,hf(x,z)+hy*s,z,f));
+  lab(1.7,1.9,-.4,'<div class="dmg cr" style="position:static;transform:none">1,240!</div>');lab(.6,2.2,.2,'<div class="dmg" style="position:static;transform:none">486</div>');
+  lab(-3.4,1.4,2.6,'<div class="pill" style="font-size:11px">🦌 กวางป่า · <b style="color:#5ab8ff">Rare</b></div>');
+  const NAV=(on)=>`<div class="nav">${[['⚔️','อัปเกรด'],['🌳','ทักษะ'],['🐾','น้อง'],['🎒','อุปกรณ์'],['🗺️','แผนที่']].map(([e,t])=>`<div class="${t===on?'on':''}"><b>${e}</b>${t}</div>`).join('')}</div>`;
+  const TOP=`<div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;align-items:center">
+   <div class="pill" style="padding:3px 10px 3px 3px"><span style="width:30px;height:30px;border-radius:50%;background:#e2b48e;border:2px solid #ffd23f;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#5a3418">14</span>ลิน</div>
+   <div class="pill" style="margin-left:auto">🪙 48.2K</div><div class="pill">💎 120</div><div class="pill">⚙️</div></div>`;
+  if(!TREE){
+  add(TOP+`<div style="position:absolute;top:56px;left:0;right:0;text-align:center"><div class="pill" style="font-size:13px">🏝️ ทุ่งหญ้าริมหาด · 1-3</div>
+   <div style="width:170px;margin:6px auto 0" class="bar"><i style="width:60%;background:#ffd23f"></i></div><div class="s" style="margin-top:2px;color:#fff;text-shadow:0 1px 2px #000">ปราบ 12 / 20 → 👑 บอสปรากฏ</div></div>
+  <div style="position:absolute;top:56px;right:10px;display:flex;flex-direction:column;gap:5px;align-items:flex-end">
+   <div class="s" style="color:#fff;text-shadow:0 1px 2px #000;font-weight:700">สกิล · ออโต้</div>
+   ${[['⚔️',0],['🛡️',.6],['🦊',.3],['🔥',.85]].map(([e,cd])=>`<div style="width:40px;height:40px;border-radius:50%;background:conic-gradient(rgba(0,0,0,.6) ${cd*360}deg,transparent 0),#2f4a6a;border:2px solid ${cd?'#5a7090':'#ffd23f'};display:flex;align-items:center;justify-content:center;font-size:18px">${e}</div>`).join('')}</div>
+  <div style="position:absolute;top:120px;left:10px;display:flex;flex-direction:column;gap:6px"><div class="pill" style="font-size:11px">📜 ซ่อมท่าเรือ 2/3</div><div class="pill" style="font-size:11px">🦶 เดินเอง · <b style="color:#9dff8a">ออโต้เดิน</b></div></div>
+  <div style="position:absolute;left:12px;bottom:84px;width:130px"><div class="s" style="color:#fff;text-shadow:0 1px 2px #000">❤️ 6,820 / 7,400</div><div class="bar" style="height:7px"><i style="width:92%;background:#5ad06a"></i></div></div>
+  <!-- จอยสติ๊กลอย: เกิดตรงที่แตะ -->
+  <div style="position:absolute;left:198px;top:600px;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12)"></div>
+  <div style="position:absolute;left:228px;top:572px;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.35)"></div>
+  <div style="position:absolute;left:236px;top:588px;font-size:34px">👆</div>
+  <div class="pill" style="position:absolute;left:50%;transform:translateX(-50%);bottom:122px;font-size:11px;background:rgba(14,28,44,.6)">ลากนิ้วที่ไหนก็ได้เพื่อเดิน · ปล่อย = ออโต้</div>`+NAV(''));
+  } else {
+  add(`<div style="position:absolute;inset:0;background:rgba(8,14,24,.55)"></div>`+TOP);
+  const C=[['⚔️ นักดาบ','#e8a040',[['⚔️','ฟันกวาด',3,5,1],['🗡️','คมดาบ',5,5],['💥','จุดตาย',2,5],['🔥','ลูกไฟ',0,3,1],['🌪️','พายุดาบ',0,1,2]]],
+           ['🛡️ ผู้พิทักษ์','#5ab8ff',[['❤️','ทนทาน',4,5],['🛡️','โล่',2,5,1],['💚','ฟื้นตัว',1,5],['🪨','สะท้อน',0,3],['✨','ไม่ยอมล้ม',0,1,2]]],
+           ['🐾 ผู้ฝึกสัตว์','#9dd86a',[['🐾','สายใย',3,5],['🦊','น้องจู่โจม',1,5,1],['🪢','นักจับ',0,5],['🦶','ฝีเท้าไว',0,3],['🐺','ฝูงสัตว์',0,1,2]]]];
+  let h=`<div class="panel" style="top:96px;bottom:64px;border-radius:18px 18px 0 0;padding:10px 8px 0">
+   <div style="display:flex;align-items:center;justify-content:space-between;padding:0 6px 8px"><div style="font-size:17px;font-weight:900">🌳 ต้นไม้ทักษะ</div><div class="pill" style="background:#3a2a5a;border-color:#c07aff">✨ แต้ม 3</div></div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;position:relative">`;
+  C.forEach(([n,col,nodes])=>{h+=`<div style="display:flex;flex-direction:column;align-items:center;gap:0;position:relative">
+    <div style="font-size:12px;font-weight:900;color:${col};margin-bottom:6px">${n}</div>`;
+    nodes.forEach(([ic,name,lv,mx,act],i)=>{const on=lv>0,sel=name==='ฟันกวาด',avail=!on&&(i===0||nodes[i-1][2]>0);
+      if(i)h+=`<div style="width:4px;height:14px;background:${on?col:'#3a4c62'}"></div>`;
+      h+=`<div style="position:relative;width:${act===2?60:52}px;height:${act===2?60:52}px;${act?'border-radius:14px;transform:rotate(45deg)':'border-radius:50%'};background:${on?'#2f4a6a':'#1a2738'};border:3px solid ${sel?'#fff':on?col:avail?'#8ea4bf':'#3a4c62'};display:flex;align-items:center;justify-content:center;${on?`box-shadow:0 0 12px ${col}88`:''}">
+        <span style="font-size:22px;${act?'transform:rotate(-45deg)':''};${on||avail?'':'filter:grayscale(1);opacity:.45'}">${ic}</span></div>
+        <div style="font-size:10px;margin-top:3px;color:${on?'#fff':'#8ea4bf'}">${name} <b style="color:${col}">${lv}/${mx}</b></div>`});
+    h+=`</div>`});
+  h+=`</div><div style="margin:10px 6px 0;padding:10px 12px;border-radius:12px;background:#22364f;border:2px solid #fff;display:flex;gap:10px;align-items:center">
+    <div style="font-size:26px">⚔️</div><div style="flex:1"><div class="t">ฟันกวาด · Lv 3/5 <span class="s">· สกิลออโต้</span></div><div class="s">ฟันศัตรูรอบตัว 260% → <b style="color:#9dff8a">290%</b> · คูลดาวน์ 7 วิ</div></div>
+    <div class="btn" style="margin:0;min-width:64px">✨ 1<div style="font-size:9px">อัป</div></div></div>
+   <div class="s" style="text-align:center;margin-top:6px">◆ = สกิลที่ใช้เองอัตโนมัติ · ● = ค่าพลังติดตัว · ได้แต้มทุกเลเวล + บอส · รีเซ็ต 💎 50</div></div>`;
+  add(h+NAV('ทักษะ'));
+  }
+}
+
 document.title='ready';
 </script></body></html>
