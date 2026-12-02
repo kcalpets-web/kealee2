@@ -4,8 +4,8 @@ import { CROPS, QUESTS } from '../../src/data/farm.js';
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
-ok(s.objs.length === 6 && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 4 · สิ่งกีดขวาง 22');
-const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 4 + 22, 'ไม่มีของซ้อนกัน');
+ok(s.objs.length === 7 && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย รังฟักไข่ แปลง 4 · สิ่งกีดขวาง 22');
+const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 1 + 4 + 22, 'ไม่มีของซ้อนกัน');
 // เคลียร์หญ้า 3
 for (const d of s.debris.filter(d => d.k === 'weed').slice(0, 3)) F.clearDebris(s, d.id);
 ok(F.claimQuest(s), 'เควส 1 เคลียร์หญ้า');
@@ -31,8 +31,8 @@ ok(F.inside(s, 0, -10) && !F.inside(s, 0, -20) && !F.inside(s, 10, 0), 'ช่�
 ok(F.expandAt(s, 1, -1, rnd), 'มีแปลงข้างๆ แล้ว ซื้อมุมได้'); ok(!F.expandAt(s, 0, -1, rnd), 'ซื้อซ้ำไม่ได้');
 ok(F.gateZ(s) === 6, 'ประตูยังอยู่ใต้แปลงกลาง'); F.expandAt(s, 0, 1, rnd); ok(F.gateZ(s) === 18, 'ซื้อแปลงใต้ → ประตูย้ายไปขอบนอก');
 ok(F.expandCost(s).coin > 300, 'แปลงหลังๆ แพงขึ้น');
-const old = { v: 1, size: 16, objs: [{ id: 1, k: 'plot', x: 7, z: 0, r: 0 }, { id: 2, k: 'plot', x: 7, z: 7, r: 0 }], debris: [] }; F.migrate(old);
-ok(old.chunks.length === 5 && old.objs.length === 1, 'เซฟเก่าขนาด 16 → 5 แปลง (ของที่ตกมุมหายไป 1)');
+const old = { v: 1, seq: 9, size: 16, objs: [{ id: 1, k: 'plot', x: 7, z: 0, r: 0 }, { id: 2, k: 'plot', x: 7, z: 7, r: 0 }], debris: [] }; F.migrate(old);
+ok(old.chunks.length === 5 && old.objs.filter(o => o.k === 'plot').length === 1, 'เซฟเก่าขนาด 16 → 5 แปลง (ของที่ตกมุมหายไป 1)');
 ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'หลังขยายไม่ซ้อน');
 ok(s.debris.every(d => F.inside(s, d.x, d.z)), 'สิ่งกีดขวางอยู่ในรั้ว');
 // แบบแปลน

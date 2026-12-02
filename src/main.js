@@ -8,6 +8,9 @@ import { createFarmView } from './farm/view.js';
 import { createAdvView } from './adv/view.js';
 import * as A from './adv/logic.js';
 import { KINGDOMS, AREAS, NODES, BAG_CAP } from './data/adv.js';
+import * as PL from './pets/logic.js';
+import { SPECIES, ELEM, RAR, STARTERS, EGGS, FOODS, TEAM, PET_MAX_LV, petExpNeed, eggName } from './data/pets.js';
+import { PETS } from './art/creatures.js';
 import { model, farmerParts } from './art/models.js';
 
 // รูปทรงที่ไม่มี index อยู่แล้ว → คืนตัวเดิม (กัน warning เต็ม console)
@@ -29,9 +32,10 @@ function miniScene() {
   const g = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.35, .3, 9), new THREE.MeshLambertMaterial({ color: 0x86c85a, flatShading: true })); g.position.y = -.15; sc.add(g);
   const cam = new THREE.PerspectiveCamera(30, 1, .1, 50); let fm = null, spin = .5, drag = null;
   const set = look => { if (fm) sc.remove(fm); fm = model(THREE, farmerParts(look), { shadow: .3 }); fm.rotation.y = spin; sc.add(fm) };
+  const setParts = (parts, sc2 = 1.6) => { if (fm) sc.remove(fm); fm = model(THREE, parts, { shadow: .35 }); fm.scale.setScalar(sc2); fm.rotation.y = spin; sc.add(fm) };
   cv.onpointerdown = e => drag = e.clientX; cv.onpointermove = e => { if (drag != null && fm) { spin += (e.clientX - drag) * .01; drag = e.clientX } }; cv.onpointerup = () => drag = null;
   return {
-    set, resize: (w, h) => { cam.aspect = w / h; cam.setViewOffset(w, h, 0, mode === 'create' ? h * .2 : -h * .02, w, h); cam.updateProjectionMatrix() },
+    set, setParts, resize: (w, h) => { cam.aspect = w / h; cam.setViewOffset(w, h, 0, mode === 'create' || mode === 'starter' ? h * .2 : -h * .02, w, h); cam.updateProjectionMatrix() },
     render: dt => { if (fm) { if (drag == null) spin += dt * .4; fm.rotation.y = spin } cam.position.set(0, 1.5, mode === 'create' ? 5.2 : 6.5); cam.lookAt(0, .5, 0); R.render(sc, cam) },
     cam,
   };
@@ -87,7 +91,7 @@ onSaved(() => { if (!user || !cloudOk) return; clearTimeout(pushT); const wait =
 function reloadGame() { if (!S) return toTitle(); view.sync(); if (S.pos) view.teleport(...S.pos); hud() }
 let draft = null;
 function openCreate(nm = '') {
-  mode = 'create'; show('create'); draft = { name: nm.slice(0, 12), look: { skin: 0, hair: 0, outfit: 0 } }; mini = miniScene(); resize(); drawCreate();
+  $('cTitle').textContent = '🧑‍🌾 สร้างชาวสวน';   mode = 'create'; show('create'); draft = { name: nm.slice(0, 12), look: { skin: 0, hair: 0, outfit: 0 } }; mini = miniScene(); resize(); drawCreate();
 }
 function drawCreate() {
   mini.set(draft.look); const l = draft.look;
@@ -99,7 +103,7 @@ function drawCreate() {
   $('nm').oninput = e => draft.name = e.target.value;
   $('goB').onclick = () => {
     const n = ($('nm').value || '').trim().slice(0, 12); if (!n) { toast('ตั้งชื่อก่อนนะ'); $('nm').focus(); return }
-    S = F.newFarm(n, draft.look); save(S); startGame();
+    S = F.newFarm(n, draft.look); save(S); starterPick();
   };
 }
 $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (!t) return; draft.name = $('nm').value; draft.look[t.dataset.k] = +t.dataset.v; drawCreate() });
@@ -113,6 +117,7 @@ function startGame() {
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
+  PL.ensure(S); if (!S.pets.length) { save(S); return starterPick() } // เซฟเก่าที่ยังไม่มีสัตว์ → เลือกตัวแรก
   view.setActive(true); A.ensure(S); if (A.bagCount(S)) { const got = A.deposit(S); toast('🎒 ของจากการผจญภัยเข้าคลังแล้ว ' + cost(got)); save(S) }
 }
 function onGate() { kingdomPop() }
@@ -158,6 +163,7 @@ function onUse(o) {
     if (F.treeStage(o) < 1) { const l = Math.ceil(F.treeLeft(o)); return toast(`🌱 อีก ${l >= 60 ? Math.ceil(l / 60) + ' นาที' : l + ' วิ'} ถึงจะตัดได้`) }
     view.work(o, BUILD[o.k].chop, () => { const r = F.chop(S, o.id); if (r) { view.pop(o, Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); bagBump(); view.sync(); lvUp(r.up); after() } }); return;
   }
+  if (o.k === 'nest') return nestUse(o);
   if (o.k === 'sellbox') return sellPop();
   if (o.k === 'house') return housePop();
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
@@ -210,12 +216,13 @@ document.addEventListener('click', e => {
   if (t.dataset.a === 'me') housePop();
 });
 // ---------- เมนูล่าง ----------
-const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์', 1], ['build', '🔨', 'สร้าง'], ['bag', '🎒', 'คลัง']];
+const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์'], ['build', '🛒', 'ร้าน'], ['bag', '🎒', 'คลัง']];
 let tab = 'farm', build = false;
 function nav(t) {
   const n = NAV.find(x => x[0] === t); if (n[3]) { toast(t === 'adv' ? '🗺️ ผจญภัยเปิดในขั้นถัดไป' : '🐾 สัตว์เลี้ยงมาในขั้นถัดไป'); return }
   if (t === 'bag') { bagPop(); return }
   if (t === 'adv') { kingdomPop(); return }
+  if (t === 'pets') { petsPop(); return }
   tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join('');
   $('buildBar').classList.toggle('on', build); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
 }
@@ -224,13 +231,26 @@ $('nav').addEventListener('click', e => { const t = e.target.closest('[data-tab]
 // ---------- โหมดสร้าง ----------
 let bcat = 'farm';
 function catalog() {
+  // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
+  view.setBuild(bcat === 'farm' || bcat === 'deco');
+  const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['food', '🍪 อาหาร'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
+  if (bcat === 'egg' || bcat === 'food') {
+    const items = bcat === 'egg' ? Object.entries(EGGS).map(([k, e]) => ({ k, e, ic: SPECIES[e.sp].ic, nm: eggName(k), sub: `${RAR[e.rar].name} · ฟัก ${e.sec / 60} นาที`, have: (S.eggs || {})[k] || 0, col: RAR[e.rar].col }))
+      : Object.entries(FOODS).map(([k, e]) => ({ k, e, ic: e.ic, nm: e.name, sub: `+${e.exp} EXP`, have: (S.food || {})[k] || 0 }));
+    $('buildBar').innerHTML = seg + `<div class="cat">${items.map(({ k, e, ic, nm, sub, have, col }) => { const lock = F.lockOf(S, e), ok = S.inv.coin >= e.coin;
+      return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'} ${lock && lock.bp ? 'bp' : ''}" data-buy="${bcat}:${k}" style="${col ? 'border-color:' + col : ''}"><b>${lock ? (lock.bp ? '📜' : '🔒') : ic}</b><div>${nm}</div><small>${lock ? lockTxt(lock) : sub}</small><small>${lock ? '' : '🪙' + e.coin}${have ? ' · มี ' + have : ''}</small></div>` }).join('')}</div>
+      <div class="s" style="text-align:center;margin-top:4px">${bcat === 'egg' ? 'ซื้อไข่ → แตะ 🪺 รังฟักไข่ในฟาร์มเพื่อฟัก' : 'ซื้ออาหาร → ให้อาหารที่ 🐾 สัตว์'}</div>`;
+    return;
+  }
   const list = Object.entries(BUILD).filter(([, b]) => !b.fixed && b.cat === bcat);
-  $('buildBar').innerHTML = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>
+  $('buildBar').innerHTML = seg + `
    <div class="cat">${list.map(([k, b]) => { const lock = F.lockOf(S, b), ok = F.canPay(S, b.cost); return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'} ${lock && lock.bp ? 'bp' : ''}" data-b="${k}"><b>${lock ? (lock.bp ? '📜' : '🔒') : b.ic}</b><div>${b.name}</div><small>${lock ? lockTxt(lock) : cost(b.cost)}</small><small>${b.w}×${b.d}</small></div>` }).join('')}</div>
    <div class="s" style="text-align:center;margin-top:4px">เลือกของ → แตะพื้นเพื่อวาง · แตะของที่วางแล้วเพื่อย้าย/เก็บ · ลากเพื่อเลื่อนดู</div>`;
 }
 $('buildBar').addEventListener('click', e => {
-  const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); bcat = c.dataset.cat; catalog(); return }
+  const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); bcat = c.dataset.cat; view.setGhost(null); catalog(); return }
+  const by = e.target.closest('[data-buy]'); if (by) { const [cat, k] = by.dataset.buy.split(':'), it = cat === 'egg' ? EGGS[k] : FOODS[k]; const l = F.lockOf(S, it); if (l) return toast(lockMsg(l));
+    if (!(cat === 'egg' ? PL.buyEgg(S, k) : PL.buyFood(S, k))) return toast('🪙 เหรียญไม่พอ'); toast(`🛒 ซื้อ${cat === 'egg' ? eggName(k) : it.name}แล้ว`); after(); catalog(); return }
   const b = e.target.closest('[data-b]'); if (!b) return; const k = b.dataset.b, B = BUILD[k];
   { const l = F.lockOf(S, B); if (l) return toast(lockMsg(l)) } if (!F.canPay(S, B.cost)) return toast('ของไม่พอ: ' + cost(B.cost));
   const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar();
@@ -257,6 +277,56 @@ function onBuildTap(x, z, o) {
     const p = e.target.closest('[data-p]'); if (!p) return; close();
     if (p.dataset.p === 'mv') { view.setGhost({ k: o.k, x: o.x, z: o.z, r: o.r, moving: o }); ghostBar() }
     if (p.dataset.p === 'rm') { if (F.remove(S, o.id)) { view.sync(); after(); catalog(); toast('📦 เก็บคืนแล้ว') } else toast(o.crop ? 'เก็บผักก่อน' : 'เก็บไม่ได้') }
+  });
+}
+
+// ---------- สัตว์เลี้ยง ----------
+const petName = p => SPECIES[p.sp].name;
+// เลือกสัตว์ตัวแรก (หลังสร้างชาวสวน) → ฉากฟักไข่ → เข้าเกม
+function starterPick() {
+  mode = 'starter'; show('create'); $('cOpt').innerHTML = `<div class="sec"><div style="text-align:center;font-weight:900;font-size:17px;margin:6px 0">🥚 เลือกไข่ใบแรกของคุณ</div>
+    <div class="r" style="justify-content:center;gap:10px">${STARTERS.map(sp => `<div class="o egg" data-st="${sp}"><b style="font-size:38px;display:block">🥚</b>${SPECIES[sp].ic} ${SPECIES[sp].name}<small style="display:block;font-weight:400">ธาตุ${ELEM[SPECIES[sp].el]}</small></div>`).join('')}</div>
+    <div class="s" style="text-align:center;margin-top:10px">แตะไข่เพื่อดูตัวในไข่ · ไข่ธาตุอื่นซื้อได้ที่ 🛒 ร้าน เมื่อผ่านด่าน</div><div class="btn big off" id="stGo" style="margin-top:12px">เลือกไข่ก่อน</div></div>`;
+  $('cTitle').textContent = '🥚 สัตว์ตัวแรก';   if (view) view.setActive(false); if (!mini) mini = miniScene(); resize(); let pick = null; mini.setParts(PETS[STARTERS[0]][2]());
+  $('cOpt').onclick = e => {
+    const t = e.target.closest('[data-st]'); if (t) { pick = +t.dataset.st; $('cOpt').querySelectorAll('.egg').forEach(x => x.classList.toggle('on', x === t)); mini.setParts(PETS[pick][2]()); $('stGo').className = 'btn big'; $('stGo').textContent = `ฟัก ${SPECIES[pick].name}!`; return }
+    if (e.target.closest('#stGo') && pick != null) { $('cOpt').onclick = null; const p = PL.starter(S, pick); save(S); hatchShow(p, startGame) }
+  };
+}
+// ฉากฟักไข่: ไข่สั่น → แตก → สัตว์หมุนโชว์
+function hatchShow(p, then) {
+  const prev = mode; mode = 'hatch'; show(''); if (view) view.setActive(false); mini = miniScene(); mini.setParts(PETS[p.sp][2](), .001); resize();
+  const el = $('hatch'); el.innerHTML = `<div class="hegg">🥚</div><div class="htxt"></div>`; el.classList.add('on');
+  setTimeout(() => { el.querySelector('.hegg').classList.add('pop'); mini.setParts(PETS[p.sp][2](), 1.6) }, 1600);
+  setTimeout(() => { el.querySelector('.htxt').innerHTML = `<div style="font-size:26px;font-weight:900">ได้ ${petName(p)}!</div><div style="margin:4px 0 12px"><span style="color:${RAR[p.rar].col};font-weight:900">${RAR[p.rar].name}</span> · ธาตุ${ELEM[SPECIES[p.sp].el]}</div><div class="btn big" id="hOk" style="width:220px;margin:0 auto">เยี่ยม!</div>`;
+    $('hOk').onclick = () => { el.classList.remove('on'); el.innerHTML = ''; mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null; if (then) then(); else { mode = prev; show('game'); view.setActive(true); view.sync(); resize() } } }, 2100);
+}
+function nestUse(o) {
+  if (o.egg) { const l = Math.ceil(PL.hatchLeft(o)); if (l > 0) return toast(`🥚 ${eggName(o.egg)} อีก ${l >= 60 ? Math.ceil(l / 60) + ' นาที' : l + ' วิ'}`);
+    const p = PL.hatch(S, o.id); view.sync(); after(); return hatchShow(p) }
+  const have = Object.entries(S.eggs || {}).filter(([, n]) => n > 0);
+  pop(`<h2>🪺 รังฟักไข่</h2>${have.length ? `<div class="list">${have.map(([k, n]) => { const e = EGGS[k]; return `<div class="row" data-egg="${k}"><span class="ic">🥚</span><div style="flex:1"><b>${eggName(k)} ×${n}</b><div class="s"><span style="color:${RAR[e.rar].col}">${RAR[e.rar].name}</span> · ฟัก ${e.sec / 60} นาที</div></div><div class="btn">ฟัก</div></div>` }).join('')}</div>`
+    : '<div class="s" style="text-align:center;margin:12px 0">ยังไม่มีไข่ · ซื้อได้ที่ 🛒 ร้าน → 🥚 ไข่</div>'}<div class="btn big off" data-x style="margin-top:10px">ปิด</div>`, e => {
+    const r = e.target.closest('[data-egg]'); if (!r) return; if (PL.incubate(S, o.id, r.dataset.egg)) { close(); view.sync(); after(); toast('🥚 เริ่มฟักไข่แล้ว') } });
+}
+function petsPop() {
+  PL.ensure(S); const list = S.pets.slice().sort((a, b) => (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || b.lv - a.lv);
+  pop(`<h2>🐾 สัตว์เลี้ยง <span class="s">ทีม ${S.team.length}/${TEAM}</span></h2>${list.length ? `<div class="list">${list.map(p => { const on = S.team.includes(p.id), max = p.lv >= PET_MAX_LV;
+    return `<div class="row" style="${on ? 'border-color:#7ad04a' : ''}"><span class="ic">${SPECIES[p.sp].ic}</span><div style="flex:1;min-width:0"><b>${petName(p)} · Lv ${p.lv}</b> <small style="color:${RAR[p.rar].col};font-weight:900">${RAR[p.rar].name}</small>
+      <div class="s">ธาตุ${ELEM[SPECIES[p.sp].el]}${max ? ' · เลเวลสูงสุด' : ''}</div><div class="bar" style="width:100%;margin-top:3px"><i style="width:${max ? 100 : p.exp / petExpNeed(p.lv) * 100}%"></i></div></div>
+      <div style="display:flex;flex-direction:column;gap:4px"><div class="btn ${on ? '' : 'blue'}" data-tm="${p.id}" style="padding:4px 8px;font-size:12px">${on ? '✓ ทีม' : '＋ ทีม'}</div><div class="btn ${max ? 'off' : ''}" data-fd="${p.id}" style="padding:4px 8px;font-size:12px">🍪 ป้อน</div></div></div>` }).join('')}</div>`
+    : '<div class="s" style="text-align:center;margin:12px 0">ยังไม่มีสัตว์</div>'}
+    <div class="s" style="text-align:center;margin-top:8px">ทีม 3 ตัวออกผจญภัยด้วยกัน · ซื้ออาหาร/ไข่ที่ 🛒 ร้าน</div><div class="btn big off" data-x style="margin-top:10px">ปิด</div>`, e => {
+    const tm = e.target.closest('[data-tm]'); if (tm) { const id = +tm.dataset.tm, on = S.team.includes(id); if (!PL.setTeam(S, id, !on)) toast(on ? 'ทีมต้องมีอย่างน้อย 1 ตัว' : `ทีมเต็มแล้ว (${TEAM} ตัว)`); after(); view.sync(); return petsPop() }
+    const fd = e.target.closest('[data-fd]'); if (fd) feedPop(+fd.dataset.fd);
+  });
+}
+function feedPop(id) {
+  const p = S.pets.find(q => q.id === id), have = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0);
+  pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2>${have.length ? `<div class="list">${have.map(([k, f]) => `<div class="row" data-food="${k}"><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${S.food[k]}</b><div class="s">+${f.exp} EXP</div></div><div class="btn">ป้อน</div></div>`).join('')}</div>`
+    : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหาร · ซื้อได้ที่ 🛒 ร้าน → 🍪 อาหาร</div>'}<div class="btn big off" data-back style="margin-top:10px">กลับ</div>`, e => {
+    if (e.target.closest('[data-back]')) return petsPop();
+    const r = e.target.closest('[data-food]'); if (!r) return; const res = PL.feed(S, id, r.dataset.food); if (!res) return; after(); if (res.up) toast(`⭐ ${petName(p)} Lv ${res.lv}!`); feedPop(id);
   });
 }
 

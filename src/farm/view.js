@@ -1,7 +1,9 @@
 // KEALEE FARM · ฉากฟาร์ม 3D: พื้น · รั้ว · ของ · ชาวสวน · กล้อง · ลากนิ้วเดิน · แตะของ · โหมดสร้าง
 import * as THREE from '../../lib/three.module.min.js';
-import { make, model, farmerParts, WOODTREE_PARTS, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY } from '../art/models.js';
+import { make, model, farmerParts, eggParts, WOODTREE_PARTS, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY } from '../art/models.js';
 import { BUILD, DEBRIS } from '../data/farm.js';
+import { EGGS, SPECIES } from '../data/pets.js';
+import { PETS } from '../art/creatures.js';
 import * as F from './logic.js';
 
 const SPEED = 3.2, R = .22, SZ = .8; // ความเร็ว (ช่อง/วิ) · รัศมีชน · ขนาดตัวละคร (เล็กลง 20%)
@@ -75,6 +77,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (o.deb) return make(THREE, 'deb_' + o.k, DEBRIS_PARTS[o.k], { shadow: .32 });
     if (BUILD[o.k].grow) { const st = treeKey(o, now); return make(THREE, 'wt' + st, WOODTREE_PARTS[st], { shadow: st ? .35 : 0 }) }
     const g = make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: o.k === 'plot' || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
+    if (o.k === 'nest' && o.egg) { const rd = Date.now() - o.at >= EGGS[o.egg].sec * 1000, el = SPECIES[EGGS[o.egg].sp].el; const e = make(THREE, 'egg_' + el + rd, () => eggParts(el, rd), { shadow: 0 }); e.position.y = .14; g.add(e) }
     if (o.k === 'plot' && o.crop) { const [c, st] = cropKey(o, now).split(':'); const m = make(THREE, 'crop_' + c + st, () => st === '0' ? CROP_PARTS.sprout() : st === '1' ? CROP_PARTS.grow(c) : CROP_PARTS[c](), { shadow: 0 }); g.add(m) }
     return g;
   }
@@ -82,14 +85,32 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const s = S(), now = Date.now(); if (JSON.stringify(s.chunks) !== builtSize) buildWorld();
     const live = new Set();
     for (const o of [...s.objs, ...s.debris]) {
-      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (o.k === 'plot' ? cropKey(o, now) : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : '');
+      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (o.k === 'plot' ? cropKey(o, now) : o.k === 'nest' ? 'n' + (o.egg || '') + (o.egg && now - o.at >= EGGS[o.egg].sec * 1000 ? 'r' : '') : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : '');
       let n = nodes.get(o.id); if (n && n.key === key) continue;
       if (n) objs.remove(n.g); const g = nodeFor(o, now), [cx, cz] = center(o); g.position.set(cx, 0, cz); g.rotation.y = -(o.r || 0) * Math.PI / 2;
       objs.add(g); nodes.set(o.id, { g, key, o });
     }
     for (const [id, n] of nodes) if (!live.has(id)) { objs.remove(n.g); nodes.delete(id) }
     const fk = JSON.stringify(s.look);
+    syncPets();
     if (fk !== farmerKey) { if (farmer) scene.remove(farmer); farmer = model(THREE, farmerParts(s.look), { shadow: .28 }); farmer.scale.setScalar(SZ); scene.add(farmer); farmerKey = fk }
+  }
+
+  // ---------- สัตว์เลี้ยงเดินเล่นในฟาร์ม (สูงสุด 8 ตัว · ทีมก่อน) ----------
+  let petKey = '', petObjs = [];
+  function syncPets() {
+    const s = S(), list = (s.pets || []).slice().sort((a, b) => (s.team.includes(b.id) ? 1 : 0) - (s.team.includes(a.id) ? 1 : 0)).slice(0, 8), k = list.map(p => p.id + p.sp).join();
+    if (k === petKey) return; petKey = k; petObjs.forEach(p => scene.remove(p.o)); petObjs = [];
+    list.forEach((p, i) => { const o = make(THREE, 'pet' + p.sp, PETS[p.sp][2], { shadow: .24 }); o.scale.setScalar(SZ); const a = i * 1.3; const ps = new THREE.Vector2(pos.x + Math.cos(a) * 1.5, pos.y + Math.sin(a) * 1.5); o.position.set(ps.x, 0, ps.y); scene.add(o); petObjs.push({ o, p: ps, tgt: null, wait: Math.random() * 2, i }) });
+  }
+  function updPets(dt, T) {
+    for (const q of petObjs) {
+      if (q.wait > 0) { q.wait -= dt; q.o.position.y = 0; continue }
+      if (!q.tgt) { const near = Math.hypot(q.p.x - pos.x, q.p.y - pos.y) > 5, bx = near ? pos.x : q.p.x, bz = near ? pos.y : q.p.y, x = Math.floor(bx + (Math.random() - .5) * 5), z = Math.floor(bz + (Math.random() - .5) * 5); if (F.walkable(S(), x, z)) q.tgt = [x + .5, z + .5]; else q.wait = .4; continue }
+      const dx = q.tgt[0] - q.p.x, dz = q.tgt[1] - q.p.y, L = Math.hypot(dx, dz), st = dt * 1.6;
+      if (L <= st) { q.p.set(...q.tgt); q.tgt = null; q.wait = 1.5 + Math.random() * 3 } else { q.p.x += dx / L * st; q.p.y += dz / L * st; q.o.rotation.y = Math.atan2(dx, dz); q.o.position.y = Math.abs(Math.sin(T * 10 + q.i)) * .05 }
+      q.o.position.x = q.p.x; q.o.position.z = q.p.y;
+    }
   }
 
   // ---------- จอ ↔ พื้น ----------
@@ -171,9 +192,9 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const badges = new Map();
   function updBadges(now) {
     const s = S(), want = new Set();
-    for (const o of s.objs) if ((o.k === 'plot' && o.crop && F.stage(o, now) >= 1) || (BUILD[o.k].grow && F.treeStage(o, now) >= 1)) {
+    for (const o of s.objs) if ((o.k === 'plot' && o.crop && F.stage(o, now) >= 1) || (BUILD[o.k].grow && F.treeStage(o, now) >= 1) || (o.k === 'nest' && o.egg && now - o.at >= EGGS[o.egg].sec * 1000)) {
       want.add(o.id); let b = badges.get(o.id); if (!b) { b = document.createElement('div'); b.className = 'badge'; overlay.appendChild(b); badges.set(o.id, b) }
-      const [cx, cz] = center(o), [x, y, vis] = toScreen(cx, o.k === 'plot' ? .9 : 1.9, cz); b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.display = vis && !buildOn && !expandOn ? '' : 'none'; b.textContent = o.k === 'plot' ? '✨' : '🪓';
+      const [cx, cz] = center(o), [x, y, vis] = toScreen(cx, o.k === 'plot' ? .9 : 1.9, cz); b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.display = vis && !buildOn && !expandOn ? '' : 'none'; b.textContent = o.k === 'plot' ? '✨' : o.k === 'nest' ? '🐣' : '🪓';
     }
     for (const [id, b] of badges) if (!want.has(id)) { b.remove(); badges.delete(id) }
   }
@@ -262,6 +283,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (!buildOn && !free && !expandOn) camT.lerp(new THREE.Vector3(pos.x, 0, pos.y), Math.min(1, dt * 5));
     const mul = expandOn ? 4.4 : zoom * bz, off = new THREE.Vector3(0, 15.5, 12).multiplyScalar(mul * (cam.aspect < .7 ? 1.08 : 1)); cam.position.copy(camT).add(off); cam.lookAt(camT.x, 0, camT.z - .3);
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; f.m.scale.setScalar(1 + f.t * 4); f.m.material.opacity = 1 - f.t / .4; if (f.t > .4) { scene.remove(f.m); fx.splice(i, 1) } }
+    updPets(dt, T);
     if ((cropT -= dt) <= 0) { cropT = .5; sync() }
     placeTools();
     if ((badgeT -= dt) <= 0 || moving) { badgeT = .1; updBadges(now) }

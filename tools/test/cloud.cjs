@@ -30,7 +30,7 @@ const errs = []; const ok = (c, m) => { console.log(c ? '✓' : '❌', m); if (!
   await p.goto(url); await p.waitForTimeout(1200); await shot('1-login');
   ok(await p.$('[data-l="google"]') && await p.$('[data-l="guest"]'), 'หน้าแรกมีปุ่ม Google + Guest');
   // เล่น Guest ก่อน มีเซฟ Guest
-  await p.click('[data-l="guest"]'); await p.fill('#nm', 'เกสต์'); await p.click('#goB'); await p.waitForTimeout(800);
+  await p.click('[data-l="guest"]'); await p.fill('#nm', 'เกสต์'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600);
   await ev(() => { __kf.S.inv.coin = 777; __kf.save() });
   await ev(() => document.querySelector('[data-a="set"]').click()); await p.waitForTimeout(200); await ev(() => document.querySelector('[data-s="acc"]').click()); await p.waitForTimeout(500);
   // เข้าสู่ระบบ Google ครั้งแรก: ไม่มีคลาวด์ ไม่มีเซฟบัญชี → ย้ายเซฟ Guest เข้าบัญชี

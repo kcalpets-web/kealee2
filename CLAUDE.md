@@ -25,6 +25,8 @@ src/data/adv.js       อาณาจักร · พื้นที่ · จ�
 src/adv/logic.js      ตรรกะผจญภัย (ไม่มีภาพ): สร้างแผนที่จาก seed · เก็บของ · เกิดใหม่ · กระเป๋า · หาทาง
 src/adv/view.js       ฉาก 3D ผจญภัย · มอนสเตอร์/สัตว์ป่าเดินเล่น
 src/art/creatures.js  สัตว์แฟนตาซี 6 ตัว (PETS) + มอนสเตอร์ (MOBS)
+src/data/pets.js      สายพันธุ์ · ธาตุ · ระดับ · ไข่ (ระดับตายตัว) · อาหาร · ทีม
+src/pets/logic.js     ตรรกะสัตว์ (ไม่มีภาพ): ตัวแรก · ซื้อไข่/อาหาร · ฟัก · ทีม · ป้อนอาหาร
 src/art/kit.js        ชุดรูปทรง + ชิ้นส่วนสำเร็จรูป + model() รวมเป็นก้อนเดียว
 src/art/models.js     โมเดลทุกชิ้นในเกม (ชาวสวน บ้าน ผัก ...) + แคช
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
@@ -41,7 +43,7 @@ tools/art/            ห้องทำภาพตัวอย่าง (old/ 
 
 ## ทดสอบก่อน commit
 ```bash
-node tools/test/farm.mjs && node tools/test/adv.mjs
+node tools/test/farm.mjs && node tools/test/adv.mjs && node tools/test/pets.mjs
 NODE_PATH=$(npm root -g) node tools/test/adv.cjs /tmp/kfa     # ผจญภัยในเบราว์เซอร์
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์

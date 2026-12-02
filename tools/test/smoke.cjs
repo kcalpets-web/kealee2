@@ -14,7 +14,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const ev = (f, a) => p.evaluate(f, a);
   await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await shot('1-title');
   await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.click('[data-k="outfit"][data-v="1"]'); await p.fill('#nm', 'ลิน'); await p.waitForTimeout(300); await shot('2-create');
-  await p.click('#goB'); await p.waitForTimeout(1500); await shot('3-farm');
+  await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600); await shot('3-farm');
   // แตะหญ้ารกที่ใกล้สุด → เดินไปเคลียร์
   const clearNear = async k => ev(k => { const S = __kf.S, [px, pz] = __kf.view.farmerPos(), F = __kf.logic, from = [Math.floor(px), Math.floor(pz)];
     const ok = d => { const [x, y] = __kf.view.toScreen(d.x + .5, .1, d.z + .5); return x > 25 && x < 365 && y > 170 && y < 740 }; // ต้องอยู่ในจอ ไม่ใต้ปุ่ม HUD

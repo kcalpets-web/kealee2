@@ -8,7 +8,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && !/GL Driver/.test(m.text()) && errs.push('console: ' + m.text()));
   const shot = n => p.screenshot({ path: `${OUT}/${n}.png` }).then(() => console.log('📸', n)), ev = (f, a) => p.evaluate(f, a);
   const tap = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.up() };
-  await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(900); await p.click('[data-l="guest"]'); await p.fill('#nm', 'นักสำรวจ'); await p.click('#goB'); await p.waitForTimeout(900);
+  await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(900); await p.click('[data-l="guest"]'); await p.fill('#nm', 'นักสำรวจ'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600);
   await p.click('[data-tab="adv"]'); await p.waitForTimeout(400); await shot('1-kingdom');
   await p.click('[data-area="k1a2"]'); await p.waitForTimeout(300); if (await ev(() => __kf.adv && __kf.adv.area)) errs.push('เข้าพื้นที่ที่ล็อกได้');
   await p.click('[data-area="k1a1"]'); await p.waitForTimeout(1500); await shot('2-area');

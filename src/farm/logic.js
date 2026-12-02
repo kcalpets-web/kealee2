@@ -32,7 +32,7 @@ export function newFarm(name, look, rnd = Math.random) {
     inv: { coin: 60, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
     objs: [], debris: [],
   };
-  add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
+  add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0); add(s, 'nest', 1, -2, 0); // รังฟักไข่ให้ฟรี 1 รัง
   for (const [x, z] of [[-3, 0], [-2, 0], [-3, 1], [-2, 1]]) add(s, 'plot', x, z, 0);
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
@@ -156,10 +156,15 @@ export function expandAt(s, cx, cz, rnd = Math.random) {
 }
 // เซฟเก่า (ขยายแบบ 12 → 16 → 20) → แปลงเป็นระบบแปลง: ให้แปลง 4 ทิศที่ครอบพื้นที่เดิม
 export function migrate(s) {
-  if (s && !s.rg) s.rg = Date.now();
-  if (!s || s.chunks) return s;
-  s.chunks = [[0, 0]]; if ((s.size || 12) > 12) s.chunks.push([0, -1], [1, 0], [0, 1], [-1, 0]);
-  delete s.size; s.debris = s.debris.filter(d => inside(s, d.x, d.z)); s.objs = s.objs.filter(o => foot(o).every(([x, z]) => inside(s, x, z)));
+  if (!s) return s;
+  if (!s.rg) s.rg = Date.now();
+  if (!s.chunks) {
+    s.chunks = [[0, 0]]; if ((s.size || 12) > 12) s.chunks.push([0, -1], [1, 0], [0, 1], [-1, 0]);
+    delete s.size; s.debris = s.debris.filter(d => inside(s, d.x, d.z)); s.objs = s.objs.filter(o => foot(o).every(([x, z]) => inside(s, x, z)));
+  }
+  if (!s.objs.some(o => o.k === 'nest')) { // เซฟเก่า: ให้รังฟักไข่ 1 รังในช่องว่างใกล้บ้าน
+    for (const [x, z] of [[1, -2], [2, -2], [1, -1], [3, -2], [-1, -2], [2, -1], [0, 2], [1, 3]]) if (canPlace(s, 'nest', x, z, 0)) { s.seq = s.seq || 0; add(s, 'nest', x, z, 0); break }
+  }
   return s;
 }
 
