@@ -13,7 +13,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const tap = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.up() };
   const ev = f => p.evaluate(f);
   await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await shot('1-title');
-  await p.click('#startB'); await p.waitForTimeout(400); await p.click('[data-k="outfit"][data-v="1"]'); await p.fill('#nm', 'ลิน'); await p.waitForTimeout(300); await shot('2-create');
+  await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.click('[data-k="outfit"][data-v="1"]'); await p.fill('#nm', 'ลิน'); await p.waitForTimeout(300); await shot('2-create');
   await p.click('#goB'); await p.waitForTimeout(1500); await shot('3-farm');
   // แตะหญ้ารกที่ใกล้สุด → เดินไปเคลียร์
   const clearNear = async k => ev(k => { const S = __kf.S, [px, pz] = __kf.view.farmerPos(); const d = S.debris.filter(d => !k || d.k === k).sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0]; if (!d) return null; const [x, y] = __kf.view.toScreen(d.x + .5, .1, d.z + .5); return [x, y, d.id] }, k);
@@ -62,7 +62,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const p0 = await ev(() => __kf.view.farmerPos()); await p.mouse.move(195, 500); await p.mouse.down(); await p.mouse.move(195, 560, { steps: 5 }); await p.waitForTimeout(700); await p.mouse.up();
   const p1 = await ev(() => __kf.view.farmerPos()); console.log('เดิน:', p0.map(v => v.toFixed(1)), '→', p1.map(v => v.toFixed(1))); if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < .5) errs.push('ลากเดินไม่ได้');
   // เซฟ → โหลด
-  await ev(() => __kf.save()); await p.reload(); await p.waitForTimeout(800); await p.click('#startB'); await p.waitForTimeout(1200);
+  await ev(() => __kf.save()); await p.reload(); await p.waitForTimeout(800); await p.click('[data-l="guest"]'); await p.waitForTimeout(1200);
   const ld = await ev(() => ({ name: __kf.S.name, objs: __kf.S.objs.length })); console.log('โหลด:', JSON.stringify(ld)); if (ld.name !== 'ลิน') errs.push('โหลดเซฟไม่ได้');
   // ขยายฟาร์ม
   await ev(() => { Object.assign(__kf.S.inv, { coin: 9999, wood: 999, stone: 999 }) }); await p.click('[data-a="me"]'); await p.waitForTimeout(300); await shot('10-house');

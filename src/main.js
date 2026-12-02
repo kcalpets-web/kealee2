@@ -2,7 +2,8 @@
 import * as THREE from '../lib/three.module.min.js';
 import { VER, CROPS, BUILD, DEBRIS, ITEMS, LOOK, BLUEPRINTS, xpNeed, fmt } from './data/farm.js';
 import * as F from './farm/logic.js';
-import { load, save, wipe } from './core/save.js';
+import { load, save, put, wipe, setWho, getWho, onSaved, parse } from './core/save.js';
+import * as Cloud from './core/cloud.js';
 import { createFarmView } from './farm/view.js';
 import { model, farmerParts } from './art/models.js';
 
@@ -12,7 +13,7 @@ const $ = id => document.getElementById(id), app = $('app'), cv = $('c'), ov = $
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cost = c => Object.entries(c || {}).map(([k, v]) => `${ITEMS[k].ic}${v}`).join(' ');
-let S = load(), mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
+let S = load(), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
 function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); view && view.resize(w, h); mini && mini.resize(w, h) }
@@ -35,14 +36,55 @@ function miniScene() {
 
 // ---------- หน้าจอ ----------
 function show(id) { for (const x of ['title', 'create', 'game']) $(x).classList.toggle('on', x === id) }
+// ---------- หน้าเริ่ม = หน้าเข้าสู่ระบบ ----------
+// Google: เซฟขึ้นคลาวด์ เล่นได้ทุกเครื่อง · Guest: เซฟอยู่บนเครื่องนี้เท่านั้น
+let fbReady = false, logStat = '';
 function toTitle() {
-  mode = 'title'; show('title'); mini = miniScene(); mini.set(S ? S.look : { skin: 0, hair: 0, outfit: 0 }); resize();
-  $('verT').textContent = 'v' + VER; $('startB').textContent = S ? 'เล่นต่อ' : 'เริ่มเกม';
-  $('startB').onclick = () => S ? startGame() : openCreate();
+  if (view) { view.clearOverlay(); view.hideTools(); view.setBuild(false) } mode = 'title'; show('title'); if (!mini) mini = miniScene(); mini.set(S ? S.look : { skin: 0, hair: 0, outfit: 0 }); resize(); $('verT').textContent = 'v' + VER; drawTitle();
 }
+function drawTitle() {
+  if (mode !== 'title') return; mini && mini.set(S ? S.look : { skin: 0, hair: 0, outfit: 0 });
+  const g = user ? `<div class="pill" style="margin-bottom:10px">${user.photo ? `<img src="${esc(user.photo)}" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%">` : '👤'} ${esc(user.name || 'บัญชี Google')}</div>
+      <div class="btn big tap" data-l="play" style="width:250px;margin:0 auto">${!cloudOk ? 'กำลังโหลดเซฟ…' : S ? 'เล่นต่อ' : 'เริ่มเกม'}</div>
+      <div class="s tap" data-l="out" style="margin-top:12px;color:#fff;text-decoration:underline">ออกจากระบบ</div>`
+    : `${fbReady ? `<div class="btn big tap gbtn" data-l="google" style="width:250px;margin:0 auto 10px">เข้าสู่ระบบด้วย Google</div>` : ''}
+      <div class="btn big tap ${fbReady ? 'blue' : ''}" data-l="guest" style="width:250px;margin:0 auto">${S ? 'เล่นต่อ (Guest)' : 'เล่นแบบ Guest'}</div>
+      <div class="s" style="margin-top:10px;color:#fff">${fbReady ? 'Google: เซฟบนคลาวด์ เล่นได้ทุกเครื่อง · Guest: เซฟอยู่บนเครื่องนี้' : ''}</div>`;
+  $('logBox').innerHTML = g + (logStat ? `<div class="s" style="margin-top:8px;color:#fff">${esc(logStat)}</div>` : '');
+}
+$('logBox').addEventListener('click', async e => {
+  const t = e.target.closest('[data-l]'); if (!t) return; const a = t.dataset.l;
+  if (a === 'guest') { S ? startGame() : openCreate() }
+  if (a === 'play') { if (!cloudOk) return; S ? startGame() : openCreate(user.name.split(' ')[0]) }
+  if (a === 'out') { await Cloud.signOut() }
+  if (a === 'google') { logStat = 'กำลังเปิดหน้าต่าง Google…'; drawTitle(); try { await Cloud.signIn(); logStat = '' } catch (er) { logStat = er.code === 'auth/popup-closed-by-user' || er.code === 'auth/cancelled-popup-request' ? 'ยกเลิกการเข้าสู่ระบบ' : 'เข้าสู่ระบบไม่สำเร็จ ' + (er.code || ''); } drawTitle() }
+});
+// ผู้เล่นเปลี่ยน (เข้า/ออกระบบ) → สลับเซฟ แล้วเทียบกับคลาวด์ (อันใหม่กว่าชนะ)
+function onUser(u) {
+  if (u && user && u.uid === user.uid) return;
+  if (S && mode === 'game') save(S);
+  user = u; cloudOk = !u; setWho(u ? 'g_' + u.uid : ''); S = load();
+  if (mode !== 'title' && mode !== 'create') { toTitle() } else drawTitle();
+  if (u) cloudSync();
+}
+let syncTry = 0;
+async function cloudSync() {
+  clearTimeout(syncTry); const me = user; if (!me) return;
+  try {
+    const c = parse(await Cloud.pull(me.uid)); if (user !== me) return;
+    if (c && (!S || (c.t || 0) > (S.t || 0))) { S = c; put(S); toast('☁️ โหลดเซฟจากคลาวด์แล้ว') }
+    else if (!c && !S) { const gst = (setWho(''), load()); setWho('g_' + me.uid); if (gst) { S = gst; put(S); toast('📦 ย้ายเซฟ Guest เข้าบัญชีนี้แล้ว') } }
+    cloudOk = true; if (S && (!c || (S.t || 0) > (c.t || 0))) pushNow();
+    if (mode === 'game') reloadGame(); drawTitle();
+  } catch (er) { console.log('cloud read failed', er); cloudOk = true; logStat = 'โหลดคลาวด์ไม่ได้ · เล่นเซฟในเครื่องไปก่อน'; drawTitle(); syncTry = setTimeout(cloudSync, 15000) }
+}
+let pushT = 0, pushAt = 0;
+function pushNow() { if (!user || !cloudOk || !S) return; pushAt = Date.now(); Cloud.push(user.uid, S).catch(er => console.log('cloud write failed', er)) }
+onSaved(() => { if (!user || !cloudOk) return; clearTimeout(pushT); const wait = Math.max(0, 60000 - (Date.now() - pushAt)); pushT = setTimeout(pushNow, wait) }); // ขึ้นคลาวด์อย่างมากนาทีละครั้ง
+function reloadGame() { if (!S) return toTitle(); view.sync(); if (S.pos) view.teleport(...S.pos); hud() }
 let draft = null;
-function openCreate() {
-  mode = 'create'; show('create'); draft = { name: '', look: { skin: 0, hair: 0, outfit: 0 } }; mini = miniScene(); resize(); drawCreate();
+function openCreate(nm = '') {
+  mode = 'create'; show('create'); draft = { name: nm.slice(0, 12), look: { skin: 0, hair: 0, outfit: 0 } }; mini = miniScene(); resize(); drawCreate();
 }
 function drawCreate() {
   mini.set(draft.look); const l = draft.look;
@@ -204,11 +246,13 @@ function bagPop() {
 function settingsPop() {
   pop(`<h2>⚙️ ตั้งค่า</h2>
     <div class="row tap" data-s="low"><span class="ic">🔋</span><div style="flex:1"><b>โหมดประหยัด</b><div class="s">ลดความละเอียดภาพ</div></div><b>${low ? 'เปิด' : 'ปิด'}</b></div>
+    <div class="row tap" data-s="acc"><span class="ic">${user ? '☁️' : '👤'}</span><div style="flex:1"><b>${user ? esc(user.name || 'บัญชี Google') : 'Guest'}</b><div class="s">${user ? 'เซฟบนคลาวด์ · แตะเพื่อออกจากระบบ' : 'เซฟอยู่บนเครื่องนี้ · แตะเพื่อไปหน้าเข้าสู่ระบบ'}</div></div><b>›</b></div>
     <div class="row tap" data-s="reset"><span class="ic">🗑️</span><div style="flex:1"><b style="color:#b0442e">ลบเซฟแล้วเริ่มใหม่</b></div><b>›</b></div>
     <div class="s" style="text-align:center;margin-top:10px">KEALEE FARM v${VER} · เซฟอยู่บนเครื่องนี้เท่านั้น</div><div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => {
     const r = e.target.closest('[data-s]'); if (!r) return;
     if (r.dataset.s === 'low') { low = !low; localStorage.setItem('kealeefarm_low', low ? '1' : '0'); location.reload() }
-    if (r.dataset.s === 'reset' && confirm('ลบเซฟทั้งหมด? ย้อนกลับไม่ได้')) { wipe(); S = null; location.reload() }
+    if (r.dataset.s === 'reset' && confirm('ลบเซฟทั้งหมด? ย้อนกลับไม่ได้')) { wipe(); if (user) Cloud.wipe(user.uid).finally(() => location.reload()); else location.reload() }
+    if (r.dataset.s === 'acc') { close(); if (user) Cloud.signOut(); else { save(S); toTitle() } }
   });
 }
 
@@ -220,8 +264,9 @@ function loop(now) {
   else if (mini) mini.render(dt);
 }
 addEventListener('resize', resize);
-document.addEventListener('visibilitychange', () => { if (document.hidden && S && mode === 'game') save(S) });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && mode === 'game') { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { grant: id => { const r = F.grantBlueprint(S, id); after(); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { get user() { return user }, who: getWho, grant: id => { const r = F.grantBlueprint(S, id); after(); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 toTitle(); requestAnimationFrame(loop);
+Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
