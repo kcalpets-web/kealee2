@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.5.1';
+export const VER = '0.5.2';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -8,14 +8,17 @@ export const EXPAND_COST = [{ coin: 300, wood: 20 }, { coin: 500, wood: 40, ston
   { coin: 1800, wood: 120, stone: 90 }, { coin: 2600, wood: 160, stone: 120 }, { coin: 3600, wood: 220, stone: 160 }, { coin: 5000, wood: 300, stone: 220 }];
 export const DEBRIS_PER_CHUNK = 34; // สิ่งกีดขวางในแปลงใหม่ (ต้นเกมมี 22)
 
-// ผัก: sec = เวลาโต (วินาที) · seed = ค่าเมล็ด · sell = ราคาขาย (แพงกว่าเมล็ด ~15–20% · ผู้ออกแบบ 4 ธ.ค.) · lv = เลเวลชาวสวนที่ปลดล็อก
+// ผัก: sec = เวลาโต (วินาที) · seed = ค่าเมล็ด · sell = ราคาขาย (คำนวณจาก SELL_MARGIN ด้านล่าง) · lv = เลเวลชาวสวนที่ปลดล็อก
 // ผักโตนานให้กำไรต่อครั้งมาก (เหมาะปลูกทิ้งไว้ตอนปิดเกม) · กำไรต่อนาทีใกล้เคียงกันทุกชนิด · ดูผลด้วย node tools/econ.mjs
 export const CROPS = {
-  carrot: { name: 'แครอท', ic: '🥕', sec: 60, seed: 10, sell: 12, xp: 2, lv: 1 },
-  wheat: { name: 'ข้าวสาลี', ic: '🌾', sec: 180, seed: 30, sell: 36, xp: 4, lv: 2 },
-  cabbage: { name: 'กะหล่ำ', ic: '🥬', sec: 600, seed: 80, sell: 95, xp: 8, lv: 3, bp: 'k1a3' },
-  pumpkin: { name: 'ฟักทอง', ic: '🎃', sec: 1800, seed: 300, sell: 355, xp: 16, lv: 5, bp: 'k1boss' },
+  carrot: { name: 'แครอท', ic: '🥕', sec: 60, seed: 10, xp: 2, lv: 1 },
+  wheat: { name: 'ข้าวสาลี', ic: '🌾', sec: 180, seed: 30, xp: 4, lv: 2 },
+  cabbage: { name: 'กะหล่ำ', ic: '🥬', sec: 600, seed: 80, xp: 8, lv: 3, bp: 'k1a3' },
+  pumpkin: { name: 'ฟักทอง', ic: '🎃', sec: 1800, seed: 300, xp: 16, lv: 5, bp: 'k1boss' },
 };
+// ราคาขาย = ราคาเมล็ด +20% เป็นมาตรฐาน (ผู้ออกแบบ 4 ธ.ค.) · ผักใหม่ใส่แค่ seed ก็พอ
+export const SELL_MARGIN = 1.2;
+for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * SELL_MARGIN);
 export const ITEMS = {
   coin: { name: 'เหรียญ', ic: '🪙' }, wood: { name: 'ไม้', ic: '🪵' }, stone: { name: 'หิน', ic: '🪨' }, fiber: { name: 'หญ้าแห้ง', ic: '🌿' }, berry: { name: 'เบอร์รี่', ic: '🫐' },
   ...Object.fromEntries(Object.entries(CROPS).map(([k, c]) => [k, { name: c.name, ic: c.ic, crop: 1 }])),
