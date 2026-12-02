@@ -27,4 +27,9 @@ const p = F.pathTo(s, [0, 1], F.around(s, house)); ok(p && p.length > 1, 'หา
 s.inv.coin = 9999; s.inv.wood = 99; s.inv.stone = 99; const n0 = s.debris.length; ok(F.expand(s, rnd) && s.size === 16 && s.debris.length > n0, 'ขยายเป็น 16 + สิ่งกีดขวางใหม่');
 ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'หลังขยายไม่ซ้อน');
 ok(s.debris.every(d => Math.max(Math.abs(d.x + .5), Math.abs(d.z + .5)) < 8), 'สิ่งกีดขวางอยู่ในรั้ว');
+// แบบแปลน
+s.lv = 9; ok(!F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'Lv ถึงแต่ไม่มีแบบแปลน → ปลูกฟักทองไม่ได้');
+ok(F.lockOf(s, { bp: 'k1boss', lv: 1 }).bp === 'k1boss', 'บอกเหตุผลล็อก = แบบแปลน');
+const got = F.grantBlueprint(s, 'k1boss'); ok(got.includes('pumpkin') && got.includes('statue'), 'ชนะบอส → ได้ฟักทอง + รูปปั้น');
+ok(F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'มีแบบแปลนแล้ว ปลูกได้'); ok(F.grantBlueprint(s, 'k1boss') === null, 'ได้ซ้ำไม่นับ');
 console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

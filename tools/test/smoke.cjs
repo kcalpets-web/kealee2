@@ -41,7 +41,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const free = await ev(() => { const F = __kf.logic, S = __kf.S; for (let x = -3; x < 4; x++) for (let z = 1; z < 5; z++) if (F.canPlace(S, 'plot', x, z, 0)) { const [a, b] = __kf.view.toScreen(x + .5, 0, z + .5); return [a, b] } });
   await tap(...free); await p.waitForTimeout(300); const n0 = await ev(() => __kf.S.objs.length); await p.click('[data-g="ok"]'); await p.waitForTimeout(300);
   if (await ev(() => __kf.S.objs.length) !== n0 + 1) errs.push('วางของไม่ได้');
-  await p.click('[data-g="x"]'); await p.waitForTimeout(200); await p.click('[data-cat="deco"]'); await p.waitForTimeout(200); await p.click('[data-b="path"]'); await p.waitForTimeout(300); await shot('9-build-deco');
+  await p.click('[data-g="x"]'); await p.waitForTimeout(200); await p.click('[data-cat="deco"]'); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector('.cat').scrollLeft = 200); await shot('9a-deco-locked');
+  const got = await ev(() => { __kf.S.lv = 4; return __kf.grant('k1boss') }); if (!got || !got.includes('statue')) errs.push('แบบแปลนไม่ทำงาน'); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector('.cat').scrollLeft = 400); await shot('9b-deco-unlocked');
+  await p.click('[data-b="statue"]'); await p.waitForTimeout(300); await shot('9c-statue'); await p.click('[data-g="x"]'); await p.waitForTimeout(200);
+  await p.click('[data-b="path"]'); await p.waitForTimeout(300); await shot('9-build-deco');
   await p.click('[data-g="x"]'); await p.click('[data-tab="build"]'); await ev(() => __kf.view.teleport(.5, 1.5)); await p.waitForTimeout(1000); await p.waitForTimeout(300);
   // ลากนิ้วเดิน
   const p0 = await ev(() => __kf.view.farmerPos()); await p.mouse.move(195, 500); await p.mouse.down(); await p.mouse.move(195, 560, { steps: 5 }); await p.waitForTimeout(700); await p.mouse.up();

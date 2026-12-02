@@ -8,8 +8,8 @@ export const EXPAND_COST = [null, { coin: 500, wood: 40, stone: 30 }, { coin: 20
 export const CROPS = {
   carrot: { name: 'แครอท', ic: '🥕', sec: 60, seed: 5, sell: 12, xp: 2, lv: 1 },
   wheat: { name: 'ข้าวสาลี', ic: '🌾', sec: 180, seed: 10, sell: 30, xp: 4, lv: 2 },
-  cabbage: { name: 'กะหล่ำ', ic: '🥬', sec: 600, seed: 20, sell: 75, xp: 8, lv: 3 },
-  pumpkin: { name: 'ฟักทอง', ic: '🎃', sec: 1800, seed: 40, sell: 200, xp: 16, lv: 5 },
+  cabbage: { name: 'กะหล่ำ', ic: '🥬', sec: 600, seed: 20, sell: 75, xp: 8, lv: 3, bp: 'k1a3' },
+  pumpkin: { name: 'ฟักทอง', ic: '🎃', sec: 1800, seed: 40, sell: 200, xp: 16, lv: 5, bp: 'k1boss' },
 };
 export const ITEMS = {
   coin: { name: 'เหรียญ', ic: '🪙' }, wood: { name: 'ไม้', ic: '🪵' }, stone: { name: 'หิน', ic: '🪨' }, fiber: { name: 'หญ้าแห้ง', ic: '🌿' },
@@ -22,14 +22,23 @@ export const BUILD = {
   path: { name: 'ทางเดินหิน', ic: '🪨', w: 1, d: 1, walk: 1, cost: { stone: 1 }, lv: 1, cat: 'deco' },
   flowers: { name: 'แปลงดอกไม้', ic: '🌸', w: 1, d: 1, cost: { coin: 15, fiber: 2 }, lv: 1, cat: 'deco' },
   fence: { name: 'รั้วไม้', ic: '🪵', w: 1, d: 1, cost: { wood: 2 }, lv: 1, cat: 'deco' },
-  sapling: { name: 'ต้นไม้', ic: '🌳', w: 1, d: 1, cost: { wood: 3, fiber: 1 }, lv: 2, cat: 'deco' },
-  lamp: { name: 'โคมไฟ', ic: '🏮', w: 1, d: 1, cost: { wood: 2, stone: 2 }, lv: 2, cat: 'deco' },
-  bench: { name: 'ม้านั่ง', ic: '🪑', w: 2, d: 1, cost: { wood: 6 }, lv: 3, cat: 'deco' },
-  pond: { name: 'บ่อน้ำ', ic: '💧', w: 2, d: 2, cost: { stone: 10, coin: 50 }, lv: 3, cat: 'deco' },
+  sapling: { name: 'ต้นไม้', ic: '🌳', w: 1, d: 1, cost: { wood: 3, fiber: 1 }, lv: 2, cat: 'deco', bp: 'k1a1' },
+  lamp: { name: 'โคมไฟ', ic: '🏮', w: 1, d: 1, cost: { wood: 2, stone: 2 }, lv: 2, cat: 'deco', bp: 'k1a2' },
+  bench: { name: 'ม้านั่ง', ic: '🪑', w: 2, d: 1, cost: { wood: 6 }, lv: 3, cat: 'deco', bp: 'k1a3' },
+  pond: { name: 'บ่อน้ำ', ic: '💧', w: 2, d: 2, cost: { stone: 10, coin: 50 }, lv: 3, cat: 'deco', bp: 'k1a4' },
+  arch: { name: 'ซุ้มดอกไม้', ic: '🌺', w: 2, d: 1, cost: { wood: 10, fiber: 6, coin: 80 }, lv: 4, cat: 'deco', bp: 'k1boss' },
+  statue: { name: 'รูปปั้นบอส', ic: '🗿', w: 1, d: 1, cost: { stone: 15 }, lv: 4, cat: 'deco', bp: 'k1boss' },
   workbench: { name: 'โต๊ะช่าง', ic: '🔨', w: 2, d: 1, cost: { wood: 12, stone: 6 }, lv: 4, cat: 'farm', soon: 'ทำบ่วง/ยา (ขั้นถัดไป)' },
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 4, cat: 'farm', soon: 'สัตว์มาอยู่ (ขั้นถัดไป)' },
   house: { name: 'บ้าน', ic: '🏡', w: 3, d: 3, fixed: 1, cat: 'farm' },
   sellbox: { name: 'กล่องขายของ', ic: '📦', w: 1, d: 1, fixed: 1, cat: 'farm' },
+};
+// 📜 แบบแปลน: ได้จากผ่านพื้นที่/ชนะบอสในผจญภัย · ของที่มี bp ต้องมีทั้งเลเวลถึง + แบบแปลน
+// อาณาจักรใหม่ = เพิ่มแบบแปลนชุดใหม่ (พืช สิ่งก่อสร้าง ของตกแต่ง)
+export const BLUEPRINTS = {
+  k1a1: { from: 'ผ่านพื้นที่ 1 · อาณาจักรแรก' }, k1a2: { from: 'ผ่านพื้นที่ 2 · อาณาจักรแรก' },
+  k1a3: { from: 'ผ่านพื้นที่ 3 · อาณาจักรแรก' }, k1a4: { from: 'ผ่านพื้นที่ 4 · อาณาจักรแรก' },
+  k1boss: { from: 'ชนะบอส อาณาจักรแรก' },
 };
 // สิ่งกีดขวางในพื้นที่ใหม่ · แตะเพื่อเคลียร์
 export const DEBRIS = {

@@ -1,6 +1,6 @@
 // KEALEE FARM · ตรรกะฟาร์ม (ไม่มีภาพ · ทดสอบใน node ได้)
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
-import { SIZES, EXPAND_COST, CROPS, BUILD, DEBRIS, QUESTS, xpNeed } from '../data/farm.js';
+import { SIZES, EXPAND_COST, CROPS, BUILD, DEBRIS, QUESTS, BLUEPRINTS, xpNeed } from '../data/farm.js';
 
 export const half = s => s.size / 2;
 export const inside = (s, x, z) => x >= -half(s) && z >= -half(s) && x < half(s) && z < half(s);
@@ -20,7 +20,7 @@ export function walkable(s, x, z, occ = occupancy(s)) { if (!inside(s, x, z)) re
 // ---------- เริ่มฟาร์มใหม่ ----------
 export function newFarm(name, look, rnd = Math.random) {
   const s = {
-    v: 1, name, look, lv: 1, xp: 0, size: SIZES[0], seq: 0, q: 0, stat: {}, t: Date.now(), pos: [0.5, 1.5],
+    v: 1, name, look, lv: 1, xp: 0, size: SIZES[0], seq: 0, q: 0, stat: {}, bp: [], t: Date.now(), pos: [0.5, 1.5],
     inv: { coin: 60, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
     objs: [], debris: [],
   };
@@ -51,6 +51,11 @@ export function give(s, items = {}) { for (const [k, v] of Object.entries(items)
 export function gainXp(s, n) { s.xp += n; let up = 0; while (s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; up++ } return up }
 const stat = (s, k, n = 1) => s.stat[k] = (s.stat[k] || 0) + n;
 
+// ---------- ปลดล็อก: เลเวล + แบบแปลน ----------
+// คืน null = ใช้ได้ · หรือ {lv} / {bp} = ยังล็อก (บอกเหตุผล)
+export function lockOf(s, item) { if (item.bp && !(s.bp || []).includes(item.bp)) return { bp: item.bp, from: BLUEPRINTS[item.bp].from }; if (s.lv < (item.lv || 1)) return { lv: item.lv }; return null }
+export function grantBlueprint(s, id) { s.bp = s.bp || []; if (s.bp.includes(id) || !BLUEPRINTS[id]) return null; s.bp.push(id); return [...Object.entries(CROPS), ...Object.entries(BUILD)].filter(([, v]) => v.bp === id).map(([k]) => k) }
+
 // ---------- สร้าง / ย้าย / เก็บ ----------
 export function canPlace(s, k, x, z, r, ignore) {
   const occ = occupancy(s), [w, d] = dims(k, r);
@@ -61,7 +66,7 @@ export function canPlace(s, k, x, z, r, ignore) {
   return true;
 }
 export function place(s, k, x, z, r = 0) {
-  const b = BUILD[k]; if (!b || b.fixed || s.lv < b.lv || !canPlace(s, k, x, z, r) || !pay(s, b.cost)) return null;
+  const b = BUILD[k]; if (!b || b.fixed || lockOf(s, b) || !canPlace(s, k, x, z, r) || !pay(s, b.cost)) return null;
   stat(s, 'built_' + k); const up = gainXp(s, 1); return { o: add(s, k, x, z, r), up };
 }
 export function move(s, id, x, z, r) {
@@ -84,7 +89,7 @@ export const stage = (o, now = Date.now()) => o.crop ? Math.min(1, (now - o.at) 
 export const left = (o, now = Date.now()) => Math.max(0, CROPS[o.crop].sec - (now - o.at) / 1000);
 export function plant(s, id, crop, now = Date.now()) {
   const o = s.objs.find(q => q.id === id), c = CROPS[crop];
-  if (!o || o.k !== 'plot' || o.crop || !c || s.lv < c.lv || !pay(s, { coin: c.seed })) return false;
+  if (!o || o.k !== 'plot' || o.crop || !c || lockOf(s, c) || !pay(s, { coin: c.seed })) return false;
   o.crop = crop; o.at = now; stat(s, 'plant'); return true;
 }
 export function harvest(s, id, now = Date.now()) {

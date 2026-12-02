@@ -1,6 +1,6 @@
 // KEALEE FARM · บูต + หน้าจอ + HUD + ป๊อปอัป
 import * as THREE from '../lib/three.module.min.js';
-import { VER, CROPS, BUILD, DEBRIS, ITEMS, LOOK, xpNeed, fmt } from './data/farm.js';
+import { VER, CROPS, BUILD, DEBRIS, ITEMS, LOOK, BLUEPRINTS, xpNeed, fmt } from './data/farm.js';
 import * as F from './farm/logic.js';
 import { load, save, wipe } from './core/save.js';
 import { createFarmView } from './farm/view.js';
@@ -80,6 +80,8 @@ function onUse(o) {
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
 function after() { save(S); hud() }
+const lockTxt = l => l.bp ? '📜 แบบแปลน' : 'Lv ' + l.lv; // ข้อความบนปุ่ม/การ์ด
+const lockMsg = l => l.bp ? `📜 ต้องมีแบบแปลน: ${l.from}` : `ปลดล็อกที่ชาวสวน Lv ${l.lv}`;
 function bagBump() { const b = document.querySelector('#nav [data-tab="bag"]'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump') } }
 
 // ---------- HUD ----------
@@ -118,13 +120,13 @@ let bcat = 'farm';
 function catalog() {
   const list = Object.entries(BUILD).filter(([, b]) => !b.fixed && b.cat === bcat);
   $('buildBar').innerHTML = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>
-   <div class="cat">${list.map(([k, b]) => { const lock = S.lv < b.lv, ok = F.canPay(S, b.cost); return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'}" data-b="${k}"><b>${lock ? '🔒' : b.ic}</b><div>${b.name}</div><small>${lock ? 'Lv ' + b.lv : cost(b.cost)}</small><small>${b.w}×${b.d}</small></div>` }).join('')}</div>
+   <div class="cat">${list.map(([k, b]) => { const lock = F.lockOf(S, b), ok = F.canPay(S, b.cost); return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'} ${lock && lock.bp ? 'bp' : ''}" data-b="${k}"><b>${lock ? (lock.bp ? '📜' : '🔒') : b.ic}</b><div>${b.name}</div><small>${lock ? lockTxt(lock) : cost(b.cost)}</small><small>${b.w}×${b.d}</small></div>` }).join('')}</div>
    <div class="s" style="text-align:center;margin-top:4px">เลือกของ → แตะพื้นเพื่อวาง · แตะของที่วางแล้วเพื่อย้าย/เก็บ · ลากเพื่อเลื่อนดู</div>`;
 }
 $('buildBar').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return expandPop(); bcat = c.dataset.cat; catalog(); return }
   const b = e.target.closest('[data-b]'); if (!b) return; const k = b.dataset.b, B = BUILD[k];
-  if (S.lv < B.lv) return toast(`ปลดล็อกที่ชาวสวน Lv ${B.lv}`); if (!F.canPay(S, B.cost)) return toast('ของไม่พอ: ' + cost(B.cost));
+  { const l = F.lockOf(S, B); if (l) return toast(lockMsg(l)) } if (!F.canPay(S, B.cost)) return toast('ของไม่พอ: ' + cost(B.cost));
   const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar();
 });
 function ghostBar() {
@@ -158,10 +160,10 @@ function pop(html, onClick) { modal.innerHTML = `<div class="card">${html}</div>
 function close() { modal.classList.remove('on'); modal.innerHTML = '' }
 function toast(t) { const d = document.createElement('div'); d.textContent = t; $('toast').appendChild(d); setTimeout(() => d.remove(), 2200); while ($('toast').children.length > 3) $('toast').firstChild.remove() }
 function plantPop(o) {
-  pop(`<h2>🌱 ปลูกอะไรดี?</h2><div class="list">${Object.entries(CROPS).map(([k, c]) => { const lock = S.lv < c.lv, ok = S.inv.coin >= c.seed;
-    return `<div class="row ${lock || !ok ? 'dim' : ''}" data-c="${k}"><span class="ic">${lock ? '🔒' : c.ic}</span><div style="flex:1"><b>${c.name}</b><div class="s">โต ${c.sec >= 60 ? c.sec / 60 + ' นาที' : c.sec + ' วิ'} · ขาย 🪙${c.sell}</div></div><div class="btn">${lock ? 'Lv ' + c.lv : '🪙 ' + c.seed}</div></div>` }).join('')}</div>`, e => {
+  pop(`<h2>🌱 ปลูกอะไรดี?</h2><div class="list">${Object.entries(CROPS).map(([k, c]) => { const lock = F.lockOf(S, c), ok = S.inv.coin >= c.seed;
+    return `<div class="row ${lock || !ok ? 'dim' : ''}" data-c="${k}"><span class="ic">${lock ? (lock.bp ? '📜' : '🔒') : c.ic}</span><div style="flex:1"><b>${c.name}</b><div class="s">โต ${c.sec >= 60 ? c.sec / 60 + ' นาที' : c.sec + ' วิ'} · ขาย 🪙${c.sell}</div></div><div class="btn ${lock ? 'off' : ''}">${lock ? lockTxt(lock) : '🪙 ' + c.seed}</div></div>` }).join('')}</div>`, e => {
     const r = e.target.closest('[data-c]'); if (!r) return; const k = r.dataset.c, c = CROPS[k];
-    if (S.lv < c.lv) return toast(`ปลดล็อกที่ Lv ${c.lv}`); if (!F.plant(S, o.id, k)) return toast('เหรียญไม่พอ');
+    { const l = F.lockOf(S, c); if (l) return toast(lockMsg(l)) } if (!F.plant(S, o.id, k)) return toast('เหรียญไม่พอ');
     close(); view.sync(); view.pop(o, `${c.ic} ปลูกแล้ว`); after();
   });
 }
@@ -206,6 +208,6 @@ function loop(now) {
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && mode === 'game') save(S) });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { grant: id => { const r = F.grantBlueprint(S, id); after(); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 toTitle(); requestAnimationFrame(loop);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
