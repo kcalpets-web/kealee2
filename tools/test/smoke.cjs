@@ -72,6 +72,18 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { const F = __kf.logic, S = __kf.S; S.inv.stone += 5; for (let x = 2; x < 5; x++) for (let z = 2; z < 5; z++) if (F.canPlace(S, 'path', x, z, 0)) { F.place(S, 'path', x, z, 0); __kf.sync(); window.__pt = [x, z]; return } });
   const pt = await ev(() => { const [x, z] = window.__pt; return __kf.view.toScreen(x + .5, 0, z + .5) }); await tap(pt[0], pt[1]); await p.waitForTimeout(2500);
   const onPath = await ev(() => { const [x, z] = window.__pt, [a, b] = __kf.view.farmerPos(); return Math.floor(a) === x && Math.floor(b) === z }); console.log('เดินบนทางหิน:', onPath); if (!onPath) errs.push('แตะทางหินแล้วไม่เดิน');
+  // ✏️ จัดฟาร์ม: หยิบแปลงว่าง → ย้าย · เก็บเข้าคลัง → วางกลับ
+  await ev(() => __kf.view.teleport(-1.5, 1.5)); await p.waitForTimeout(900); await p.click('[data-a="lay"]'); await p.waitForTimeout(500);
+  const lp = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'plot' && !o.crop); window.__lp = o; return __kf.view.toScreen(o.x + .5, 0, o.z + .5) });
+  await tap(lp[0], lp[1]); await p.waitForTimeout(300); await shot('9h-layout-pick');
+  const dst = await ev(() => { const F = __kf.logic, S = __kf.S, o = window.__lp; for (const [dx, dz] of [[0, 2], [2, 0], [0, 3], [-2, 0], [3, 0]]) if (F.canPlace(S, 'plot', o.x + dx, o.z + dz, 0, o)) { window.__dst = [o.x + dx, o.z + dz]; return __kf.view.toScreen(o.x + dx + .5, 0, o.z + dz + .5) } });
+  await tap(dst[0], dst[1]); await p.waitForTimeout(200); await p.click('[data-ly="ok"]'); await p.waitForTimeout(300);
+  if (!(await ev(() => window.__lp.x === window.__dst[0] && window.__lp.z === window.__dst[1]))) errs.push('จัดฟาร์ม: ย้ายไม่ได้');
+  const lp2 = await ev(() => __kf.view.toScreen(window.__lp.x + .5, 0, window.__lp.z + .5)); await tap(lp2[0], lp2[1]); await p.waitForTimeout(200); await p.click('[data-ly="st"]'); await p.waitForTimeout(300); await shot('9i-layout-stored');
+  if (!(await ev(() => (__kf.S.store || {}).plot === 1))) errs.push('จัดฟาร์ม: เก็บเข้าคลังไม่ได้');
+  await p.click('[data-un="plot"]'); await p.waitForTimeout(200); const free2 = await ev(() => { const F = __kf.logic, S = __kf.S; for (let x = -4; x < 4; x++) for (let z = 2; z < 5; z++) if (F.canPlace(S, 'plot', x, z, 0)) return __kf.view.toScreen(x + .5, 0, z + .5) });
+  await tap(free2[0], free2[1]); await p.waitForTimeout(200); await p.click('[data-ly="ok"]'); await p.waitForTimeout(300);
+  if (await ev(() => (__kf.S.store || {}).plot)) errs.push('จัดฟาร์ม: วางกลับจากคลังไม่ได้'); await p.click('[data-ly="done"]'); await p.waitForTimeout(300);
   // ต้นไม้ตัดได้: ปลูก → โต → แตะตัด
   await ev(() => { const F = __kf.logic, S = __kf.S; S.inv.fiber += 2; S.inv.coin += 50; const [fx, fz] = __kf.view.farmerPos().map(Math.floor); for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [2, 0], [0, 2]]) if (F.canPlace(S, 'woodtree', fx + dx, fz + dz, 0)) { const r = F.place(S, 'woodtree', fx + dx, fz + dz, 0); r.o.at -= 3600e3; window.__wt = r.o; break } __kf.sync() });
   await p.waitForTimeout(800); await shot('9g-woodtree'); const wt = await ev(() => __kf.view.toScreen(__kf.view.nodePos(window.__wt)[0], .3, __kf.view.nodePos(window.__wt)[1]));

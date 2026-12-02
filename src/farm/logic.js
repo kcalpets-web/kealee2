@@ -87,6 +87,18 @@ export function remove(s, id) {
   if (o.crop) return false; // ต้องเก็บผักก่อน
   s.objs.splice(i, 1); give(s, BUILD[o.k].cost); return true;
 }
+// ---------- จัดฟาร์ม: เก็บเข้าคลังของตกแต่ง (ไม่คืนเงิน) แล้ววางกลับได้ฟรี ----------
+// s.store = { kind: จำนวน } · แปลงที่มีผัก/รังที่มีไข่ เก็บไม่ได้ · ของ fixed (บ้าน กล่องขาย) ย้ายได้แต่เก็บไม่ได้
+export function canStore(o) { return o && !o.deb && !BUILD[o.k].fixed && !o.crop && !o.egg }
+export function store(s, id) {
+  const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!canStore(o)) return false;
+  s.objs.splice(i, 1); s.store = s.store || {}; s.store[o.k] = (s.store[o.k] || 0) + 1; return true;
+}
+export function unstore(s, k, x, z, r = 0) {
+  if (!((s.store || {})[k] > 0) || !canPlace(s, k, x, z, r)) return null;
+  s.store[k]--; if (!s.store[k]) delete s.store[k]; const o = add(s, k, x, z, r); if (BUILD[k].grow) o.at = Date.now(); return o;
+}
+
 export function clearDebris(s, id) {
   const i = s.debris.findIndex(q => q.id === id), d = s.debris[i]; if (!d) return null;
   s.debris.splice(i, 1); const D = DEBRIS[d.k]; give(s, D.give); stat(s, 'clear'); if (d.k !== 'weed') stat(s, 'clearHard');

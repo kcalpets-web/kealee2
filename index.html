@@ -51,6 +51,8 @@ input{font:inherit;width:100%;background:#fff;border:2px solid #e0d6c0;border-ra
 .tl{width:50px;height:50px;border-radius:14px;background:#fff;border:2px solid #efe4cc;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:grab;touch-action:none}
 .tl b{font-size:24px;line-height:1}.tl small{font-size:10px;font-weight:700;color:#7a6e58}
 .tl.drag{position:absolute;transform:translate(-50%,-120%);pointer-events:none;box-shadow:0 6px 10px rgba(0,0,0,.25);border-color:#ffd24a;z-index:5}
+#layUi{position:absolute;inset:0;display:none;pointer-events:none}#layUi.on{display:block}#layUi>*{pointer-events:auto}
+.layb{position:absolute;top:calc(48px + env(safe-area-inset-top));right:8px;font-size:12px}
 #advHud{position:absolute;inset:0;display:none;pointer-events:none}#advHud.on{display:block}#advHud>*{pointer-events:auto}
 .atop{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between}.atop .full{background:#ffb0a0}
 .abot{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}
@@ -101,6 +103,7 @@ input{font:inherit;width:100%;background:#fff;border:2px solid #e0d6c0;border-ra
     <div id="nav"></div>
     <div id="expUi"></div>
     <div id="advHud"></div>
+    <div id="layUi"></div>
   </div>
   <div id="hatch"></div>
   <div id="toast"></div>

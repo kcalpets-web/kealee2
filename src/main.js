@@ -200,7 +200,7 @@ function hudInit() {
   $('hud').innerHTML = `<div class="top"><div class="pill tap" data-a="me"><span id="hLv" class="lv"></span><div><div id="hNm" class="nm"></div><div class="bar"><i id="hXp"></i></div></div></div>
     <div class="res"><span class="pill">🪙 <b id="r_coin"></b></span><span class="mat" id="mats"><span class="pill">🪵 <b id="r_wood"></b></span><span class="pill">🪨 <b id="r_stone"></b></span><span class="pill">🌿 <b id="r_fiber"></b></span></span></div></div>
     <div id="qCard" class="pill tap quest" data-a="quest"></div>
-    <div class="pill tap set" data-a="set">⚙️</div>`;
+    <div class="pill tap set" data-a="set">⚙️</div><div class="pill tap layb" data-a="lay">✏️ จัดฟาร์ม</div>`;
 }
 function hud() {
   if (!S) return; $('hLv').textContent = S.lv; $('hNm').textContent = S.name; $('hXp').style.width = S.xp / xpNeed(S.lv) * 100 + '%';
@@ -213,6 +213,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('#hud [data-a]'); if (!t || mode !== 'game') return;
   if (t.dataset.a === 'quest') { const q = F.claimQuest(S); if (q) { toast(`🎁 เควสสำเร็จ! ${cost(q.give)}`); after() } else toast('📜 ' + F.quest(S).t) }
   if (t.dataset.a === 'set') settingsPop();
+  if (t.dataset.a === 'lay') openLayout();
   if (t.dataset.a === 'me') housePop();
 });
 // ---------- เมนูล่าง ----------
@@ -295,7 +296,41 @@ $('ghostBar').addEventListener('click', e => {
   view.sync(); lvUp(r.up); after(); catalog(); toast(`${BUILD[g.k].ic} สร้าง${BUILD[g.k].name}แล้ว`);
   if (!F.canPay(S, BUILD[g.k].cost)) { view.setGhost(null); ghostBar() } else view.ghostTo(g.x + F.dims(g.k, g.r)[0], g.z);
 });
+// ---------- ✏️ จัดฟาร์ม (ผู้ออกแบบ 4 ธ.ค.): แตะของ = หยิบ · แตะพื้น = ย้าย · หมุน · 📦 เก็บเข้าคลัง (ไม่คืนเงิน) แล้ววางกลับฟรี ----------
+let lay = false;
+function openLayout() {
+  if (build) nav('farm'); lay = true; view.hideTools(); view.setBuild(true); $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('layUi').classList.add('on'); drawLay();
+}
+function closeLayout() { if (view.ghost) { view.setGhost(null); view.sync() } lay = false; view.setBuild(false); $('layUi').classList.remove('on'); $('hud').style.display = ''; $('nav').style.display = ''; hud() }
+function layTap(x, z, o) {
+  if (view.ghost) { view.ghostTo(x, z); return }
+  if (!o) return; if (o.deb) return toast('สิ่งกีดขวางย้ายไม่ได้ · แตะในโหมดปกติเพื่อเคลียร์');
+  view.setGhost({ k: o.k, x: o.x, z: o.z, r: o.r || 0, moving: o }); drawLay();
+}
+function drawLay() {
+  const g = view.ghost, st = Object.entries(S.store || {}).filter(([, n]) => n > 0);
+  $('layUi').innerHTML = `<div class="etop"><span class="pill">✏️ จัดฟาร์ม</span><span class="btn" data-ly="done" style="padding:6px 14px">✔ เสร็จ</span></div>
+    <div class="ecard">${g ? `<div style="text-align:center;font-weight:900;margin-bottom:8px">${BUILD[g.k].ic} ${BUILD[g.k].name}<span class="s"> · แตะพื้นเพื่อย้าย</span></div>
+      <div style="display:flex;gap:6px"><div class="btn off" data-ly="x" style="flex:1">✕</div><div class="btn blue" data-ly="r" style="flex:1">⟳ หมุน</div>${g.moving && F.canStore(g.moving) ? '<div class="btn blue" data-ly="st" style="flex:1.4">📦 เก็บ</div>' : ''}<div class="btn" data-ly="ok" style="flex:1.4">✔ วาง</div></div>`
+      : `<div style="text-align:center"><b>แตะของในฟาร์มเพื่อหยิบขึ้นมา</b><div class="s">ลากนิ้วเลื่อนดู · ของที่เก็บไว้วางกลับได้ฟรี</div></div>
+      ${st.length ? `<div class="cat" style="margin-top:8px">${st.map(([k, n]) => `<div class="it" data-un="${k}"><b>${BUILD[k].ic}</b><div>${BUILD[k].name}</div><small>×${n}</small></div>`).join('')}</div>` : '<div class="s" style="text-align:center;margin-top:6px">📦 คลังของตกแต่ง: ว่าง</div>'}`}</div>`;
+}
+$('layUi').addEventListener('click', e => {
+  const t = e.target.closest('[data-ly],[data-un]'); if (!t) return; const g = view.ghost;
+  if (t.dataset.un) { const [x, z] = view.screenCenterTile(); view.setGhost({ k: t.dataset.un, x, z, r: 0, fromStore: true }); view.ghostTo(x, z); return drawLay() }
+  const a = t.dataset.ly;
+  if (a === 'done') return closeLayout();
+  if (a === 'x') { view.setGhost(null); view.sync(); return drawLay() }
+  if (a === 'r') return view.ghostRotate();
+  if (a === 'st' && g && g.moving) { if (!F.store(S, g.moving.id)) return toast(g.moving.crop ? 'เก็บผักก่อน' : g.moving.egg ? 'ฟักไข่ก่อน' : 'เก็บไม่ได้'); view.setGhost(null); view.sync(); after(); toast(`📦 เก็บ${BUILD[g.k].name}เข้าคลังแล้ว`); return drawLay() }
+  if (a === 'ok' && g) {
+    if (!g.ok) return toast('วางตรงนี้ไม่ได้ 🚫');
+    if (g.moving) F.move(S, g.moving.id, g.x, g.z, g.r); else if (g.fromStore) F.unstore(S, g.k, g.x, g.z, g.r);
+    view.setGhost(null); view.sync(); after(); drawLay();
+  }
+});
 function onBuildTap(x, z, o) {
+  if (lay) return layTap(x, z, o);
   if (view.ghost) { view.ghostTo(x, z); return }
   if (!o || o.deb) return;
   const B = BUILD[o.k]; pop(`<h2>${B.ic} ${B.name}</h2><div style="display:flex;gap:8px;margin-top:12px"><div class="btn blue big" data-p="mv" style="flex:1">↔️ ย้าย</div>${B.fixed ? '' : `<div class="btn big" data-p="rm" style="flex:1">📦 เก็บคืน</div>`}</div>
@@ -430,7 +465,7 @@ function loop(now) {
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && mode === 'game') { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { enterArea, leaveArea, get adv() { return adv }, advLogic: A, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { openLayout, enterArea, leaveArea, get adv() { return adv }, advLogic: A, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 toTitle(); requestAnimationFrame(loop);
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});

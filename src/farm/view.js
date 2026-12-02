@@ -223,7 +223,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const footMat = new THREE.MeshBasicMaterial({ color: 0x5ad06a, transparent: true, opacity: .45, depthWrite: false });
   function setBuild(on) { buildOn = on; if (gridLines) gridLines.visible = on; if (!on) setGhost(null); bz = on ? 1.35 : 1; free = false; if (on) { camT.set(pos.x, 0, pos.y) } }
   function setGhost(g) { // g = {k, x, z, r, moving}
-    if (ghost) { scene.remove(ghost.m); scene.remove(ghost.f) } ghost = null; if (!g) return;
+    if (ghost) { scene.remove(ghost.m); scene.remove(ghost.f); if (ghost.moving) { const n = nodes.get(ghost.moving.id); if (n) n.g.visible = true } } ghost = null; if (!g) return; // ยกเลิกย้าย → ของเดิมกลับมาแสดง
     const m = model(THREE, BUILD_PARTS[g.k]()), [w, d] = F.dims(g.k, g.r);
     m.traverse(q => { if (q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .75 } });
     const f = new THREE.Mesh(new THREE.PlaneGeometry(w - .06, d - .06), footMat.clone()); f.rotation.x = -Math.PI / 2;

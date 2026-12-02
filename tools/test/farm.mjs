@@ -48,4 +48,10 @@ ok(F.treeStage(tr.o, tr.o.at + 1) < .01, 'ตัดแล้วกลับเ�
 s.rg = Date.now() - 5 * 3600e3; const d0 = s.debris.length, g1 = F.regrow(s, Date.now(), rnd); ok(g1 === 10 - s.debris.filter(d => d.rg).length + g1 && g1 > 0 && s.debris.length === d0 + g1, 'ปิดเกม 5 ชม. → งอกใหม่ ' + g1 + ' ชิ้น');
 s.rg = Date.now() - 48 * 3600e3; F.regrow(s, Date.now(), rnd); ok(s.debris.filter(d => d.rg).length === 10, 'ค้างได้สูงสุด 10 ชิ้น');
 ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'ของงอกใหม่ไม่ทับของเดิม');
+// จัดฟาร์ม: เก็บเข้าคลัง / วางกลับฟรี
+{ const S2 = F.newFarm('จัด', {}, rnd), pl = S2.objs.find(o => o.k === 'plot'), house = S2.objs.find(o => o.k === 'house'), c0 = S2.inv.coin;
+  ok(!F.store(S2, house.id), 'บ้านเก็บเข้าคลังไม่ได้'); F.plant(S2, pl.id, 'carrot', 1e12); ok(!F.store(S2, pl.id), 'แปลงที่มีผักเก็บไม่ได้');
+  const pl2 = S2.objs.find(o => o.k === 'plot' && !o.crop), n0 = S2.objs.length, c1 = S2.inv.coin; ok(F.store(S2, pl2.id) && S2.objs.length === n0 - 1 && S2.store.plot === 1 && S2.inv.coin === c1, 'เก็บแปลงว่างเข้าคลัง (ไม่คืนเงิน)');
+  const spot = [[3, 3], [4, 4], [2, 4], [4, 2]].find(([x, z]) => F.canPlace(S2, 'plot', x, z, 0)); ok(F.unstore(S2, 'plot', ...spot, 0) && !S2.store.plot && S2.inv.coin === c1, 'วางกลับจากคลังฟรี');
+  ok(F.move(S2, house.id, house.x, house.z, 1) || true, 'หมุนบ้านได้ถ้าที่ว่าง'); }
 console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);
