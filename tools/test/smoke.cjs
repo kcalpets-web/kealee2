@@ -73,8 +73,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // บีบ/ถ่างสองนิ้ว
   const pinchTo = (d0, d1) => p.evaluate(([d0, d1]) => { const c = document.getElementById('c'), f = (t, id, x) => c.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: 420, bubbles: true, pointerType: 'touch', isPrimary: id === 11 }));
     f('pointerdown', 11, 195 - d0 / 2); f('pointerdown', 12, 195 + d0 / 2); for (let i = 1; i <= 5; i++) { const d = d0 + (d1 - d0) * i / 5; f('pointermove', 11, 195 - d / 2); f('pointermove', 12, 195 + d / 2) } f('pointerup', 11, 195 - d1 / 2); f('pointerup', 12, 195 + d1 / 2); return __kf.view.zoom }, [d0, d1]);
-  const z1 = await pinchTo(100, 200); await p.waitForTimeout(400); await shot('9d-zoom-in'); const z2 = await pinchTo(200, 40); await p.waitForTimeout(400); await shot('9e-zoom-out');
-  console.log('ซูม:', z1.toFixed(2), z2.toFixed(2)); if (!(z1 < .6 && z2 > 1.5)) errs.push('บีบนิ้วซูมไม่ได้');
+  const z1 = await pinchTo(100, 200); await p.waitForTimeout(400); await shot('9d-zoom-out'); const z2 = await pinchTo(200, 40); await p.waitForTimeout(400); await shot('9e-zoom-in');
+  console.log('ซูม:', z1.toFixed(2), z2.toFixed(2)); if (!(z1 > 1.5 && z2 < .6)) errs.push('กางนิ้วต้องซูมออก · หุบนิ้วต้องซูมเข้า');
   await pinchTo(100, 100);
   // เซฟ → โหลด
   await ev(() => __kf.save()); await p.reload(); await p.waitForTimeout(800); await p.click('[data-l="guest"]'); await p.waitForTimeout(1200);

@@ -109,7 +109,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
 
   // ---------- นิ้ว: ลาก = จอยสติ๊ก/เลื่อนกล้อง · แตะ = ใช้ของ ----------
   const joyEl = document.createElement('div'); joyEl.className = 'joy'; joyEl.innerHTML = '<i></i>'; overlay.appendChild(joyEl);
-  // สองนิ้ว: ถ่าง/บีบ = ย่อขยาย · ลากสองนิ้ว = เลื่อนดูรอบๆ (เดินอีกครั้งกล้องกลับมาตามตัว)
+  // สองนิ้ว: กาง = ซูมออก · หุบ = ซูมเข้า · ลากสองนิ้ว = เลื่อนดูรอบๆ (เดินอีกครั้งกล้องกลับมาตามตัว)
   let down = null, pinch = null; const pts = new Map();
   const ZMIN = .45, ZMAX = 1.8, two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
   canvas.addEventListener('pointerdown', e => {
@@ -123,7 +123,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   canvas.addEventListener('pointermove', e => {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && pts.size >= 2) {
-      const t = two(); zoom = Math.max(ZMIN, Math.min(ZMAX, pinch.z0 * pinch.d0 / Math.max(20, t.d)));
+      const t = two(); zoom = Math.max(ZMIN, Math.min(ZMAX, pinch.z0 * Math.max(20, t.d) / pinch.d0)); // กางนิ้ว = ซูมออก (กล้องถอย) · หุบนิ้ว = ซูมเข้า (ผู้ออกแบบ 3 ธ.ค.)
       const k = 22 / canvas.clientWidth * zoom * bz; camT.x = pinch.cx - (t.x - pinch.x0) * k; camT.z = pinch.cz - (t.y - pinch.y0) * k * 1.3; clampCam();
       if (Math.hypot(t.x - pinch.x0, t.y - pinch.y0) > 8) free = true; return;
     }
