@@ -48,6 +48,12 @@ input{font:inherit;width:100%;background:#fff;border:2px solid #e0d6c0;border-ra
 .tl{width:50px;height:50px;border-radius:14px;background:#fff;border:2px solid #efe4cc;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:grab;touch-action:none}
 .tl b{font-size:24px;line-height:1}.tl small{font-size:10px;font-weight:700;color:#7a6e58}
 .tl.drag{position:absolute;transform:translate(-50%,-120%);pointer-events:none;box-shadow:0 6px 10px rgba(0,0,0,.25);border-color:#ffd24a;z-index:5}
+#expUi{position:absolute;inset:0;display:none;pointer-events:none}#expUi.on{display:block}#expUi>*{pointer-events:auto}
+.etop{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between}
+.esub{position:absolute;top:calc(48px + env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none!important}
+.ecard{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));background:#fffbf0;border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.etag{position:absolute;transform:translate(-50%,-50%);text-align:center;background:rgba(255,253,245,.94);border-radius:12px;padding:5px 10px;font-size:12px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.15);line-height:1.35;pointer-events:auto;cursor:pointer;white-space:nowrap}
+.etag b{font-size:18px;display:block}.etag small{font-weight:400;font-size:11px}.etag.sel{background:#ffd24a;outline:3px solid #fff}.etag.lock{background:rgba(225,218,200,.9);font-size:11px}
 .joy{position:absolute;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(255,255,255,.15);display:none}
 .joy i{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9)}
 .badge{position:absolute;transform:translate(-50%,-100%);font-size:18px;animation:bob 1s ease-in-out infinite}
@@ -84,6 +90,7 @@ input{font:inherit;width:100%;background:#fff;border:2px solid #e0d6c0;border-ra
     <div id="buildBar"></div>
     <div id="ghostBar"></div>
     <div id="nav"></div>
+    <div id="expUi"></div>
   </div>
   <div id="toast"></div>
   <div id="modal"></div>

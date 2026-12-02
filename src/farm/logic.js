@@ -1,9 +1,17 @@
 // KEALEE FARM · ตรรกะฟาร์ม (ไม่มีภาพ · ทดสอบใน node ได้)
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
-import { SIZES, EXPAND_COST, CROPS, BUILD, DEBRIS, QUESTS, BLUEPRINTS, xpNeed } from '../data/farm.js';
+import { CH, MAX_R, EXPAND_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, BLUEPRINTS, xpNeed } from '../data/farm.js';
 
-export const half = s => s.size / 2;
-export const inside = (s, x, z) => x >= -half(s) && z >= -half(s) && x < half(s) && z < half(s);
+// ---------- แปลงฟาร์ม (chunk) ----------
+// แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
+export const CH_SIZE = CH;
+export const chunkOf = (x, z) => [Math.floor((x + CH / 2) / CH), Math.floor((z + CH / 2) / CH)];
+export const chunkMin = (cx, cz) => [cx * CH - CH / 2, cz * CH - CH / 2];
+export const owns = (s, cx, cz) => s.chunks.some(c => c[0] === cx && c[1] === cz);
+export const inside = (s, x, z) => owns(s, ...chunkOf(x, z));
+export function bounds(s) { const xs = s.chunks.map(c => c[0]), zs = s.chunks.map(c => c[1]); return { x0: Math.min(...xs) * CH - CH / 2, x1: Math.max(...xs) * CH + CH / 2, z0: Math.min(...zs) * CH - CH / 2, z1: Math.max(...zs) * CH + CH / 2 } }
+// ประตูผจญภัย: ขอบใต้ของแปลงใต้สุดในแนวกลาง (x = 0)
+export const gateZ = s => (Math.max(...s.chunks.filter(c => c[0] === 0).map(c => c[1])) + .5) * CH;
 export const dims = (k, r = 0) => { const b = BUILD[k]; return r % 2 ? [b.d, b.w] : [b.w, b.d] };
 export function foot(o) { const [w, d] = dims(o.k, o.r); const t = []; for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) t.push([o.x + i, o.z + j]); return t }
 const key = (x, z) => x + ',' + z;
@@ -20,27 +28,28 @@ export function walkable(s, x, z, occ = occupancy(s)) { if (!inside(s, x, z)) re
 // ---------- เริ่มฟาร์มใหม่ ----------
 export function newFarm(name, look, rnd = Math.random) {
   const s = {
-    v: 1, name, look, lv: 1, xp: 0, size: SIZES[0], seq: 0, q: 0, stat: {}, bp: [], t: Date.now(), pos: [0.5, 1.5],
+    v: 1, name, look, lv: 1, xp: 0, chunks: [[0, 0]], seq: 0, q: 0, stat: {}, bp: [], t: Date.now(), pos: [0.5, 1.5],
     inv: { coin: 60, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
     objs: [], debris: [],
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
   for (const [x, z] of [[-3, 0], [-2, 0], [-3, 1], [-2, 1]]) add(s, 'plot', x, z, 0);
-  spawnDebris(s, -6, 6, 22, rnd);
+  spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
 }
 function add(s, k, x, z, r) { const o = { id: ++s.seq, k, x, z, r }; s.objs.push(o); return o }
 // วางสิ่งกีดขวางสุ่มในช่องว่าง · เว้นทางกลางฟาร์มกับรอบตัวผู้เล่น
-function spawnDebris(s, lo, hi, n, rnd, onlyRing = 0) {
-  const occ = occupancy(s), free = [];
-  for (let x = lo; x < hi; x++) for (let z = lo; z < hi; z++) {
-    if (onlyRing && Math.max(Math.abs(x + .5), Math.abs(z + .5)) < onlyRing) continue;
-    if (occ.has(key(x, z)) || (Math.abs(x) <= 1 && z >= -2 && z <= 3)) continue;
+function pickDebris(r) { let v = r(); for (const [k, w] of DEBRIS_MIX) { if ((v -= w) < 0) return k } return 'weed' }
+function spawnDebris(s, cx, cz, n, rnd, start = false) {
+  const occ = occupancy(s), free = [], [x0, z0] = chunkMin(cx, cz);
+  for (let x = x0; x < x0 + CH; x++) for (let z = z0; z < z0 + CH; z++) {
+    if (occ.has(key(x, z)) || (start && Math.abs(x) <= 1 && z >= -2 && z <= 3)) continue; // ต้นเกม: เว้นทางกลางฟาร์ม
+    if (Math.abs(x + .5) < 1.5 && z === Math.round(gateZ(s)) - 1) continue; // เว้นช่องหน้าประตู
     free.push([x, z]);
   }
   for (let i = 0; i < n && free.length; i++) {
     const [x, z] = free.splice(Math.floor(rnd() * free.length), 1)[0], v = rnd();
-    s.debris.push({ id: ++s.seq, deb: 1, k: v < .55 ? 'weed' : v < .8 ? 'rock' : 'stump', x, z });
+    s.debris.push({ id: ++s.seq, deb: 1, k: start && v < .12 ? 'weed' : pickDebris(rnd), x, z });
   }
 }
 
@@ -105,10 +114,28 @@ export function sellAll(s) {
 export const readyCount = (s, now = Date.now()) => s.objs.filter(o => o.crop && stage(o, now) >= 1).length;
 
 // ---------- ขยายฟาร์ม ----------
-export function nextSize(s) { const i = SIZES.indexOf(s.size); return i < SIZES.length - 1 ? { size: SIZES[i + 1], cost: EXPAND_COST[i + 1] } : null }
-export function expand(s, rnd = Math.random) {
-  const n = nextSize(s); if (!n || !pay(s, n.cost)) return false;
-  const old = s.size / 2; s.size = n.size; spawnDebris(s, -n.size / 2, n.size / 2, Math.round((n.size ** 2 - (old * 2) ** 2) * .22), rnd, old); return true;
+// แปลงรอบๆ ในตาราง 3×3 · ok = ซื้อได้ (ติดขอบกับแปลงที่มี) · มุมต้องมีแปลงข้างๆ ก่อน
+export const expandCost = s => EXPAND_COST[s.chunks.length - 1] || null;
+export function expandSlots(s) {
+  const out = [];
+  for (let cx = -MAX_R; cx <= MAX_R; cx++) for (let cz = -MAX_R; cz <= MAX_R; cz++) {
+    if (owns(s, cx, cz)) continue;
+    const ok = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => owns(s, cx + a, cz + b));
+    out.push({ c: [cx, cz], ok });
+  }
+  return out;
+}
+export function expandAt(s, cx, cz, rnd = Math.random) {
+  const slot = expandSlots(s).find(q => q.c[0] === cx && q.c[1] === cz), cost = expandCost(s);
+  if (!slot || !slot.ok || !cost || !pay(s, cost)) return false;
+  s.chunks.push([cx, cz]); spawnDebris(s, cx, cz, DEBRIS_PER_CHUNK, rnd); return true;
+}
+// เซฟเก่า (ขยายแบบ 12 → 16 → 20) → แปลงเป็นระบบแปลง: ให้แปลง 4 ทิศที่ครอบพื้นที่เดิม
+export function migrate(s) {
+  if (!s || s.chunks) return s;
+  s.chunks = [[0, 0]]; if ((s.size || 12) > 12) s.chunks.push([0, -1], [1, 0], [0, 1], [-1, 0]);
+  delete s.size; s.debris = s.debris.filter(d => inside(s, d.x, d.z)); s.objs = s.objs.filter(o => foot(o).every(([x, z]) => inside(s, x, z)));
+  return s;
 }
 
 // ---------- เควสสอนเล่น ----------

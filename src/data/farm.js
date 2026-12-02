@@ -1,8 +1,12 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.2.6';
+export const VER = '0.3.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
-export const SIZES = [12, 16, 20]; // ขนาดฟาร์ม (ช่อง) · ขยายตามลำดับ
-export const EXPAND_COST = [null, { coin: 500, wood: 40, stone: 30 }, { coin: 2000, wood: 120, stone: 90 }];
+// ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
+export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
+// ราคาแพงขึ้นตามจำนวนแปลงที่มีแล้ว (ไม่ขึ้นกับทิศ) · index = แปลงที่ 2…9
+export const EXPAND_COST = [{ coin: 300, wood: 20 }, { coin: 500, wood: 40, stone: 20 }, { coin: 800, wood: 60, stone: 40 }, { coin: 1200, wood: 90, stone: 60 },
+  { coin: 1800, wood: 120, stone: 90 }, { coin: 2600, wood: 160, stone: 120 }, { coin: 3600, wood: 220, stone: 160 }, { coin: 5000, wood: 300, stone: 220 }];
+export const DEBRIS_PER_CHUNK = 34; // สิ่งกีดขวางในแปลงใหม่ (ต้นเกมมี 22)
 
 // ผัก: sec = เวลาโต (วินาที) · seed = ค่าเมล็ด · sell = ราคาขาย · lv = เลเวลชาวสวนที่ปลดล็อก
 export const CROPS = {
@@ -41,10 +45,15 @@ export const BLUEPRINTS = {
   k1boss: { from: 'ชนะบอส อาณาจักรแรก' },
 };
 // สิ่งกีดขวางในพื้นที่ใหม่ · แตะเพื่อเคลียร์
+// สัดส่วนสุ่มสิ่งกีดขวาง (แบบเดียวกันทุกแปลง)
+export const DEBRIS_MIX = [['weed', .42], ['rock', .17], ['stump', .14], ['tree', .15], ['bigRock', .06], ['bigTree', .06]];
 export const DEBRIS = {
   weed: { name: 'หญ้ารก', ic: '🌿', give: { fiber: 1 }, sec: .6, xp: 1 },
   rock: { name: 'ก้อนหิน', ic: '🪨', give: { stone: 2 }, sec: 1.2, xp: 1 },
   stump: { name: 'ตอไม้', ic: '🪵', give: { wood: 3 }, sec: 1.5, xp: 2 },
+  tree: { name: 'ต้นไม้', ic: '🌳', give: { wood: 5 }, sec: 2.5, xp: 2 },
+  bigRock: { name: 'หินก้อนใหญ่', ic: '🪨', give: { stone: 8 }, sec: 5, xp: 4 }, // ใหญ่ = ใช้เวลานาน ได้ของเยอะ
+  bigTree: { name: 'ต้นไม้ใหญ่', ic: '🌲', give: { wood: 12 }, sec: 6, xp: 5 },
 };
 export const xpNeed = lv => Math.round(20 * 1.6 ** (lv - 1));
 
@@ -58,7 +67,7 @@ export const QUESTS = [
   { t: 'ทุบหินหรือตอไม้ 5 ชิ้น', ok: s => (s.stat.clearHard || 0) >= 5, give: { coin: 50 } },
   { t: 'ทำทางเดินหิน 4 ช่อง', ok: s => (s.stat.built_path || 0) >= 4, give: { coin: 40 } },
   { t: 'ชาวสวนถึง Lv 3', ok: s => s.lv >= 3, give: { coin: 100 } },
-  { t: 'ขยายฟาร์มเป็น 16×16', ok: s => s.size >= 16, give: { coin: 200 } },
+  { t: 'ขยายฟาร์ม 1 แปลง (🏡 บ้าน → ขยาย)', ok: s => s.chunks.length >= 2, give: { coin: 200 } },
 ];
 export const LOOK = {
   skin: [0xf7d4b2, 0xe8b48e, 0xc08a62, 0x8a5a3c],

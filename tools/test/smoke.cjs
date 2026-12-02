@@ -16,8 +16,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.click('[data-k="outfit"][data-v="1"]'); await p.fill('#nm', 'ลิน'); await p.waitForTimeout(300); await shot('2-create');
   await p.click('#goB'); await p.waitForTimeout(1500); await shot('3-farm');
   // แตะหญ้ารกที่ใกล้สุด → เดินไปเคลียร์
-  const clearNear = async k => ev(k => { const S = __kf.S, [px, pz] = __kf.view.farmerPos(); const d = S.debris.filter(d => !k || d.k === k).sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0]; if (!d) return null; const [x, y] = __kf.view.toScreen(d.x + .5, .1, d.z + .5); return [x, y, d.id] }, k);
-  for (let i = 0; i < 3; i++) { const t = await clearNear('weed'); if (!t) break; await tap(t[0], t[1]); await p.waitForTimeout(3500) }
+  const clearNear = async k => ev(k => { const S = __kf.S, [px, pz] = __kf.view.farmerPos(); const F = __kf.logic, from = [Math.floor(px), Math.floor(pz)]; const d = S.debris.filter(d => (!k || d.k === k) && F.pathTo(S, from, F.around(S, d))).sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0]; if (!d) return null; const [x, y] = __kf.view.toScreen(d.x + .5, .1, d.z + .5); return [x, y, d.id] }, k);
+  for (let i = 0; i < 3; i++) { const t = await clearNear('weed'); if (!t) { console.log('ไม่มีหญ้าที่เดินถึง'); break } if (t[0] < 0 || t[0] > 390 || t[1] < 0 || t[1] > 844) console.log('หญ้านอกจอ', t); await tap(t[0], t[1]); await p.waitForTimeout(3500); console.log('รอบ', i, await ev(() => [__kf.S.stat.clear || 0, __kf.view.farmerPos().map(v => v.toFixed(1))])) }
   const st1 = await ev(() => ({ clear: __kf.S.stat.clear || 0, fiber: __kf.S.inv.fiber })); console.log('เคลียร์:', JSON.stringify(st1)); if (st1.clear < 2) errs.push('เคลียร์หญ้าไม่ได้');
   await shot('4-cleared');
   await p.click('#qCard'); await p.waitForTimeout(300);
@@ -68,6 +68,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const pt = await ev(() => { const [x, z] = window.__pt; return __kf.view.toScreen(x + .5, 0, z + .5) }); await tap(pt[0], pt[1]); await p.waitForTimeout(2500);
   const onPath = await ev(() => { const [x, z] = window.__pt, [a, b] = __kf.view.farmerPos(); return Math.floor(a) === x && Math.floor(b) === z }); console.log('เดินบนทางหิน:', onPath); if (!onPath) errs.push('แตะทางหินแล้วไม่เดิน');
   // ลากนิ้วเดิน
+  await ev(() => { const [x, z] = __kf.view.farmerPos().map(Math.floor); __kf.S.debris = __kf.S.debris.filter(d => !(d.x === x && d.z > z && d.z < z + 5)); __kf.S.objs = __kf.S.objs.filter(o => o.k !== 'path' || !(o.x === x && o.z > z)); __kf.sync() }); // เคลียร์ทางลงให้ทดสอบลากเดิน
   const p0 = await ev(() => __kf.view.farmerPos()); await p.mouse.move(195, 500); await p.mouse.down(); await p.mouse.move(195, 560, { steps: 5 }); await p.waitForTimeout(700); await p.mouse.up();
   const p1 = await ev(() => __kf.view.farmerPos()); console.log('เดิน:', p0.map(v => v.toFixed(1)), '→', p1.map(v => v.toFixed(1))); if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < .5) errs.push('ลากเดินไม่ได้');
   // บีบ/ถ่างสองนิ้ว
@@ -81,7 +82,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const ld = await ev(() => ({ name: __kf.S.name, objs: __kf.S.objs.length })); console.log('โหลด:', JSON.stringify(ld)); if (ld.name !== 'ลิน') errs.push('โหลดเซฟไม่ได้');
   // ขยายฟาร์ม
   await ev(() => { Object.assign(__kf.S.inv, { coin: 9999, wood: 999, stone: 999 }) }); await p.click('[data-a="me"]'); await p.waitForTimeout(300); await shot('10-house');
-  await p.click('[data-e]'); await p.waitForTimeout(800); if (await ev(() => __kf.S.size) !== 16) errs.push('ขยายฟาร์มไม่ได้'); await shot('11-expanded');
+  await p.click('[data-e]'); await p.waitForTimeout(900); await shot('11a-expand-pick');
+  await p.click('.etag[data-c="1,-1"]'); await p.waitForTimeout(200); // มุม = ล็อก
+  await p.click('.etag[data-c="0,-1"]'); await p.waitForTimeout(500); await shot('11b-expand-sel');
+  await p.click('[data-ex="go"]'); await p.waitForTimeout(1200); await shot('11c-expanded');
+  if (await ev(() => __kf.S.chunks.length) !== 2) errs.push('ขยายฟาร์มไม่ได้');
+  await ev(() => { __kf.view.teleport(.5, -7) }); await p.waitForTimeout(1200); await shot('11d-new-chunk');
   await p.click('[data-tab="bag"]'); await p.waitForTimeout(300); await shot('12-bag');
   const over = await ev(() => [...document.querySelectorAll('#hud *,#nav *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) }).length); if (over) errs.push('ล้นจอ ' + over);
   await b.close(); console.log(errs.length ? '❌\n' + errs.join('\n') : '✅ ผ่าน'); process.exit(errs.length ? 1 : 0);

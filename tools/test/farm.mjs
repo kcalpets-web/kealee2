@@ -24,9 +24,17 @@ const bal = s.inv.coin; ok(F.remove(s, r.o.id) && s.inv.coin === bal + 10, 'เ�
 // ทางเดิน
 const p = F.pathTo(s, [0, 1], F.around(s, house)); ok(p && p.length > 1, 'หาทางไปบ้านได้ ' + (p && p.length) + ' ก้าว');
 // ขยาย
-s.inv.coin = 9999; s.inv.wood = 99; s.inv.stone = 99; const n0 = s.debris.length; ok(F.expand(s, rnd) && s.size === 16 && s.debris.length > n0, 'ขยายเป็น 16 + สิ่งกีดขวางใหม่');
+s.inv.coin = 99999; s.inv.wood = 999; s.inv.stone = 999; const n0 = s.debris.length;
+ok(!F.expandAt(s, 1, -1, rnd), 'มุมซื้อไม่ได้ถ้ายังไม่มีแปลงข้างๆ'); ok(F.expandSlots(s).filter(q => q.ok).length === 4, 'ตอนแรกเลือกได้ 4 ทิศ');
+ok(F.expandAt(s, 0, -1, rnd) && s.chunks.length === 2 && s.debris.length > n0, 'ขยายแปลงเหนือ + สิ่งกีดขวางใหม่');
+ok(F.inside(s, 0, -10) && !F.inside(s, 0, -20) && !F.inside(s, 10, 0), 'ช่องในแปลงใหม่อยู่ในฟาร์ม');
+ok(F.expandAt(s, 1, -1, rnd), 'มีแปลงข้างๆ แล้ว ซื้อมุมได้'); ok(!F.expandAt(s, 0, -1, rnd), 'ซื้อซ้ำไม่ได้');
+ok(F.gateZ(s) === 6, 'ประตูยังอยู่ใต้แปลงกลาง'); F.expandAt(s, 0, 1, rnd); ok(F.gateZ(s) === 18, 'ซื้อแปลงใต้ → ประตูย้ายไปขอบนอก');
+ok(F.expandCost(s).coin > 300, 'แปลงหลังๆ แพงขึ้น');
+const old = { v: 1, size: 16, objs: [{ id: 1, k: 'plot', x: 7, z: 0, r: 0 }, { id: 2, k: 'plot', x: 7, z: 7, r: 0 }], debris: [] }; F.migrate(old);
+ok(old.chunks.length === 5 && old.objs.length === 1, 'เซฟเก่าขนาด 16 → 5 แปลง (ของที่ตกมุมหายไป 1)');
 ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'หลังขยายไม่ซ้อน');
-ok(s.debris.every(d => Math.max(Math.abs(d.x + .5), Math.abs(d.z + .5)) < 8), 'สิ่งกีดขวางอยู่ในรั้ว');
+ok(s.debris.every(d => F.inside(s, d.x, d.z)), 'สิ่งกีดขวางอยู่ในรั้ว');
 // แบบแปลน
 s.lv = 9; ok(!F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'Lv ถึงแต่ไม่มีแบบแปลน → ปลูกฟักทองไม่ได้');
 ok(F.lockOf(s, { bp: 'k1boss', lv: 1 }).bp === 'k1boss', 'บอกเหตุผลล็อก = แบบแปลน');

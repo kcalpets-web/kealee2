@@ -13,7 +13,7 @@ const $ = id => document.getElementById(id), app = $('app'), cv = $('c'), ov = $
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cost = c => Object.entries(c || {}).map(([k, v]) => `${ITEMS[k].ic}${v}`).join(' ');
-let S = load(), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
+let S = F.migrate(load()), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
 function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); view && view.resize(w, h); mini && mini.resize(w, h) }
@@ -63,7 +63,7 @@ $('logBox').addEventListener('click', async e => {
 function onUser(u) {
   if (u && user && u.uid === user.uid) return;
   if (S && mode === 'game') save(S);
-  user = u; cloudOk = !u; setWho(u ? 'g_' + u.uid : ''); S = load();
+  user = u; cloudOk = !u; setWho(u ? 'g_' + u.uid : ''); S = F.migrate(load());
   if (mode !== 'title' && mode !== 'create') { toTitle() } else drawTitle();
   if (u) cloudSync();
 }
@@ -71,9 +71,9 @@ let syncTry = 0;
 async function cloudSync() {
   clearTimeout(syncTry); const me = user; if (!me) return;
   try {
-    const c = parse(await Cloud.pull(me.uid)); if (user !== me) return;
+    const c = F.migrate(parse(await Cloud.pull(me.uid))); if (user !== me) return;
     if (c && (!S || (c.t || 0) > (S.t || 0))) { S = c; put(S); toast('☁️ โหลดเซฟจากคลาวด์แล้ว') }
-    else if (!c && !S) { const gst = (setWho(''), load()); setWho('g_' + me.uid); if (gst) { S = gst; put(S); toast('📦 ย้ายเซฟ Guest เข้าบัญชีนี้แล้ว') } }
+    else if (!c && !S) { const gst = (setWho(''), F.migrate(load())); setWho('g_' + me.uid); if (gst) { S = gst; put(S); toast('📦 ย้ายเซฟ Guest เข้าบัญชีนี้แล้ว') } }
     cloudOk = true; if (S && (!c || (S.t || 0) > (c.t || 0))) pushNow();
     if (mode === 'game') reloadGame(); drawTitle();
   } catch (er) { console.log('cloud read failed', er); cloudOk = true; logStat = 'โหลดคลาวด์ไม่ได้ · เล่นเซฟในเครื่องไปก่อน'; drawTitle(); syncTry = setTimeout(cloudSync, 15000) }
@@ -104,7 +104,7 @@ $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'
 // ---------- เข้าเกม ----------
 function startGame() {
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
-  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onGate, toast, onToolEnd } });
+  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onGate, toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
 }
@@ -188,7 +188,7 @@ function catalog() {
    <div class="s" style="text-align:center;margin-top:4px">เลือกของ → แตะพื้นเพื่อวาง · แตะของที่วางแล้วเพื่อย้าย/เก็บ · ลากเพื่อเลื่อนดู</div>`;
 }
 $('buildBar').addEventListener('click', e => {
-  const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return expandPop(); bcat = c.dataset.cat; catalog(); return }
+  const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); bcat = c.dataset.cat; catalog(); return }
   const b = e.target.closest('[data-b]'); if (!b) return; const k = b.dataset.b, B = BUILD[k];
   { const l = F.lockOf(S, B); if (l) return toast(lockMsg(l)) } if (!F.canPay(S, B.cost)) return toast('ของไม่พอ: ' + cost(B.cost));
   const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar();
@@ -231,14 +231,39 @@ function sellPop() {
   });
 }
 function housePop() {
-  const n = F.nextSize(S);
+  const n = F.expandCost(S);
   pop(`<h2>🏡 บ้านของ ${esc(S.name)}</h2>
     <div class="row"><span class="ic">⭐</span><div style="flex:1"><b>ชาวสวน Lv ${S.lv}</b><div class="bar" style="margin-top:4px"><i style="width:${S.xp / xpNeed(S.lv) * 100}%"></i></div><div class="s">XP ${S.xp} / ${xpNeed(S.lv)} · ได้จากเก็บผัก เคลียร์พื้นที่ สร้างของ</div></div></div>
-    <div class="row"><span class="ic">🌾</span><div style="flex:1"><b>ฟาร์ม ${S.size}×${S.size}</b><div class="s">${n ? `ขยายเป็น ${n.size}×${n.size}: ${cost(n.cost)}` : 'ขยายเต็มแล้ว'}</div></div>${n ? `<div class="btn ${F.canPay(S, n.cost) ? '' : 'off'}" data-e>ขยาย</div>` : ''}</div>
-    <div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => { if (e.target.closest('[data-e]')) doExpand() });
+    <div class="row"><span class="ic">🌾</span><div style="flex:1"><b>ฟาร์ม ${S.chunks.length} / 9 แปลง</b><div class="s">${n ? `แปลงถัดไป: ${cost(n)} · เลือกทิศเองได้` : 'ขยายครบแล้ว'}</div></div>${n ? `<div class="btn" data-e>ขยาย</div>` : ''}</div>
+    <div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => { if (e.target.closest('[data-e]')) { close(); openExpand() } });
 }
-function expandPop() { housePop() }
-function doExpand() { if (!F.expand(S)) return toast('ของไม่พอ'); close(); view.sync(); after(); toast(`🌾 ฟาร์มขยายเป็น ${S.size}×${S.size}!`); if (build) catalog() }
+// ---------- ขยายฟาร์ม: เลือกแปลงจาก 8 ช่องรอบฟาร์ม (แปลงละ 12×12) ----------
+let expSel = null;
+function openExpand() {
+  const c = F.expandCost(S); if (!c) return toast('ขยายฟาร์มครบ 9 แปลงแล้ว');
+  if (build) nav('farm'); expSel = null; $('expUi').classList.add('on'); $('nav').style.display = 'none'; $('hud').style.display = 'none'; view.hideTools(); drawExpand();
+}
+function closeExpand() { expSel = null; view.setExpand(null); $('expUi').classList.remove('on'); $('nav').style.display = ''; $('hud').style.display = ''; hud() }
+function drawExpand() {
+  const c = F.expandCost(S), slots = F.expandSlots(S); view.setExpand(slots, expSel, cost(c));
+  const ok = expSel && F.canPay(S, c), dir = expSel ? DIRS[(expSel[1] + 1) * 3 + expSel[0] + 1] : '';
+  $('expUi').innerHTML = `<div class="etop"><span class="pill tap" data-ex="back">← กลับ</span><span class="pill">↔️ เลือกพื้นที่ขยาย</span><span class="pill">🪙 ${fmt(S.inv.coin)}</span></div>
+    <div class="esub"><span class="pill" style="font-size:12px">แปลงที่ ${S.chunks.length + 1} / 9 · แปลงละ 12×12 · ต้องติดกับฟาร์มที่มีอยู่</span></div>
+    <div class="ecard">${expSel ? `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:30px">🌳</span><div style="flex:1"><b style="font-size:16px">แปลงใหม่ · ทิศ${dir}</b><div class="s">มีหิน ต้นไม้ หญ้า ให้เคลียร์ · ก้อนใหญ่/ต้นใหญ่ใช้เวลานานแต่ได้ของเยอะ</div></div></div>
+      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn off" data-ex="back" style="flex:1">ยกเลิก</div><div class="btn ${ok ? '' : 'off'}" data-ex="go" style="flex:2">ขยาย ${cost(c)}</div></div>${ok ? '' : `<div class="s" style="text-align:center;margin-top:6px;color:#c0503a">ของไม่พอ · มี 🪙${fmt(S.inv.coin)} 🪵${S.inv.wood} 🪨${S.inv.stone}</div>`}`
+      : `<div style="text-align:center"><b>แตะแปลงที่มีกรอบ ＋ เพื่อเลือก</b><div class="s" style="margin-top:4px">ราคาแปลงนี้ ${cost(c)} · แปลงต่อไปแพงขึ้น</div></div>`}</div>`;
+}
+const DIRS = ['ตะวันตกเฉียงเหนือ', 'เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันตก', '', 'ตะวันออก', 'ตะวันตกเฉียงใต้', 'ใต้', 'ตะวันออกเฉียงใต้'];
+function onExpandTap(c) {
+  const q = F.expandSlots(S).find(o => o.c[0] === c[0] && o.c[1] === c[1]); if (!q) return;
+  if (!q.ok) return toast('🔒 ต้องซื้อแปลงที่อยู่ติดกันก่อน');
+  expSel = c; drawExpand();
+}
+$('expUi').addEventListener('click', e => {
+  const t = e.target.closest('[data-ex]'); if (!t) return;
+  if (t.dataset.ex === 'back') return closeExpand();
+  if (t.dataset.ex === 'go') { if (!expSel) return; if (!F.expandAt(S, ...expSel)) return toast('ของไม่พอ'); closeExpand(); view.sync(); after(); toast(`🌾 ขยายฟาร์มแล้ว! (${S.chunks.length} / 9 แปลง)`) }
+});
 function bagPop() {
   const rows = Object.entries(ITEMS).filter(([k]) => S.inv[k] > 0).map(([k, it]) => `<div class="cell"><span>${it.ic}</span><b>${fmt(S.inv[k])}</b><small>${it.name}</small></div>`).join('');
   pop(`<h2>🎒 คลัง</h2><div class="grid">${rows || '<div class="s">ว่างเปล่า</div>'}</div><div class="btn big" data-x style="margin-top:12px">ปิด</div>`);
@@ -266,7 +291,7 @@ function loop(now) {
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && mode === 'game') { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { get user() { return user }, who: getWho, grant: id => { const r = F.grantBlueprint(S, id); after(); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { openExpand, get user() { return user }, who: getWho, grant: id => { const r = F.grantBlueprint(S, id); after(); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 toTitle(); requestAnimationFrame(loop);
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
