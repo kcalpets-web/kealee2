@@ -35,6 +35,7 @@ tools/test/adv.mjs    ทดสอบตรรกะผจญภัย (ทุ�
 tools/test/adv.cjs    เล่นผจญภัยจริงในเบราว์เซอร์
 tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ
 tools/test/cloud.cjs  ทดสอบเข้าสู่ระบบ/เซฟคลาวด์ด้วย Firebase จำลอง
+tools/test/update.cjs ป๊อปอัปมีเวอร์ชันใหม่ (เทียบ VER ใน src/data/farm.js) + เซฟก่อนรีเฟรช
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
 ```
 - hook ทดสอบ: `window.__kf` (S, view, logic, adv, advLogic, enterArea, leaveArea, startGame, sync, save)
@@ -47,5 +48,6 @@ node tools/test/farm.mjs && node tools/test/adv.mjs && node tools/test/pets.mjs
 NODE_PATH=$(npm root -g) node tools/test/adv.cjs /tmp/kfa     # ผจญภัยในเบราว์เซอร์
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
+NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
 ```

@@ -471,4 +471,21 @@ addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
 window.__kf = { openLayout, enterArea, leaveArea, get adv() { return adv }, advLogic: A, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 toTitle(); requestAnimationFrame(loop);
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
+// 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)
+let updShown = false;
+async function checkUpdate() {
+  if (updShown || location.protocol === 'file:') return;
+  try { const t = await (await fetch('src/data/farm.js?u=' + Date.now(), { cache: 'no-store' })).text(), v = (t.match(/VER = '([^']+)'/) || [])[1];
+    if (v && v !== VER) showUpdate(v) } catch (e) {}
+}
+function showUpdate(v) {
+  updShown = true; const d = document.createElement('div'); d.id = 'upd';
+  d.innerHTML = `<div class="card"><div style="font-size:34px">✨</div><b>มีเวอร์ชันใหม่ v${v}</b><div class="s" style="margin:4px 0 12px">เซฟให้แล้ว · กดเพื่อโหลดเกมใหม่</div><div class="btn" id="updGo">🔄 รีเฟรช</div><div class="s" id="updLater" style="margin-top:10px;text-decoration:underline">ไว้ทีหลัง</div></div>`;
+  document.body.appendChild(d);
+  d.querySelector('#updGo').onclick = () => { try { if (S && mode === 'game') save(S) } catch (e) {} location.reload() };
+  d.querySelector('#updLater').onclick = () => { d.remove(); setTimeout(() => { updShown = false }, 10 * 60e3) };
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate() });
+setInterval(checkUpdate, 5 * 60e3); setTimeout(checkUpdate, 8000);
+window.__kf.checkUpdate = checkUpdate; window.__kf.showUpdate = showUpdate;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
