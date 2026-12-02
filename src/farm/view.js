@@ -142,6 +142,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     hideTools(); const o = F.at(s, x, z); tapFx(g[2], g[3]);
     if (!o) { walkTile(x, z); return }
     if (o.k === 'plot') { hooks.onUse && hooks.onUse(o); return } // แปลงผัก: ใช้ได้จากระยะไกล ไม่ต้องเดินไป
+    if (!o.deb && BUILD[o.k].walk) { walkTile(x, z); return } // ของที่เดินทับได้ (ทางเดินหิน) = เดินไปช่องที่แตะ เหมือนพื้นปกติ
     walkTo(o, () => { face.y = Math.atan2(center(o)[0] - pos.x, center(o)[1] - pos.y); hooks.onUse && hooks.onUse(o) });
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);

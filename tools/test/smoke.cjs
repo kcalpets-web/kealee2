@@ -63,6 +63,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.click('[data-b="statue"]'); await p.waitForTimeout(300); await shot('9c-statue'); await p.click('[data-g="x"]'); await p.waitForTimeout(200);
   await p.click('[data-b="path"]'); await p.waitForTimeout(300); await shot('9-build-deco');
   await p.click('[data-g="x"]'); await p.click('[data-tab="build"]'); await ev(() => __kf.view.teleport(.5, 1.5)); await p.waitForTimeout(1000); await p.waitForTimeout(300);
+  // แตะทางเดินหิน → เดินไปช่องนั้น
+  await ev(() => { const F = __kf.logic, S = __kf.S; S.inv.stone += 5; for (let x = 2; x < 5; x++) for (let z = 2; z < 5; z++) if (F.canPlace(S, 'path', x, z, 0)) { F.place(S, 'path', x, z, 0); __kf.sync(); window.__pt = [x, z]; return } });
+  const pt = await ev(() => { const [x, z] = window.__pt; return __kf.view.toScreen(x + .5, 0, z + .5) }); await tap(pt[0], pt[1]); await p.waitForTimeout(2500);
+  const onPath = await ev(() => { const [x, z] = window.__pt, [a, b] = __kf.view.farmerPos(); return Math.floor(a) === x && Math.floor(b) === z }); console.log('เดินบนทางหิน:', onPath); if (!onPath) errs.push('แตะทางหินแล้วไม่เดิน');
   // ลากนิ้วเดิน
   const p0 = await ev(() => __kf.view.farmerPos()); await p.mouse.move(195, 500); await p.mouse.down(); await p.mouse.move(195, 560, { steps: 5 }); await p.waitForTimeout(700); await p.mouse.up();
   const p1 = await ev(() => __kf.view.farmerPos()); console.log('เดิน:', p0.map(v => v.toFixed(1)), '→', p1.map(v => v.toFixed(1))); if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < .5) errs.push('ลากเดินไม่ได้');
