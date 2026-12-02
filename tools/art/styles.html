@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>3 สไตล์ภาพ</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{width:1600px;height:900px;overflow:hidden;background:linear-gradient(#f1efe8,#dedad0);font-family:Loma,sans-serif;color:#3a342c}
+canvas{position:absolute;inset:0;width:1600px;height:900px}.c{position:absolute;text-align:center}</style></head><body>
+<canvas id="c"></canvas><div id="ui"></div>
+<script type="module">
+// ดีไซน์เดียวกัน (ชาวสวน + สัตว์แฟนตาซี 3 ตัว + ฉากฟาร์มเล็ก) วาด 3 สไตล์: A low-poly · B การ์ตูนเส้นขอบ · C วอกเซล
+import * as THREE from '../../lib/three.module.min.js';
+const W=1600,H=900,R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
+R.setPixelRatio(devicePixelRatio);R.setSize(W,H,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setScissorTest(true);R.setClearColor(0,0);
+// ---------- รูปทรงพื้นฐาน ----------
+// e = ทรงรี/กล่องมน (k: 1=ทรงกลม · 0.3=กล่องมน) · cone · cyl
+const E=(h,p,c,o={})=>({t:'e',h,p,c,k:o.k??1,r:o.r||[0,0,0],em:o.em,op:o.op});
+const CONE=(rad,h,p,c,o={})=>({t:'cone',rad,h,p,c,r:o.r||[0,0,0],em:o.em});
+const CYL=(rad,h,p,c,o={})=>({t:'cyl',rad,h,p,c,r:o.r||[0,0,0],em:o.em});
+const RB=(s,p,c,o={})=>E(s.map(v=>v/2),p,c,Object.assign({k:.32},o));
+const eyes=(x,y,z,s=1,col=0x1e1820)=>[E([.042*s,.055*s,.03*s],[x,y,z],col),E([.042*s,.055*s,.03*s],[-x,y,z],col),E([.014*s,.014*s,.01*s],[x-.012*s,y+.018*s,z+.022*s],0xffffff),E([.014*s,.014*s,.01*s],[-x-.012*s,y+.018*s,z+.022*s],0xffffff)];
+const blush=(x,y,z,s=1)=>[E([.045*s,.025*s,.015*s],[x,y,z],0xff9a9a),E([.045*s,.025*s,.015*s],[-x,y,z],0xff9a9a)];
+// ชาวสวน (ตามภาพสเก็ตช์: หัวกล่องมนใหญ่ คอสั้น ตัวเล็ก แขนขาสั้นกาง)
+const FARMER=[
+  RB([.13,.2,.14],[.1,.13,0],0x4a6aa8,{r:[0,0,.18]}),RB([.13,.2,.14],[-.1,.13,0],0x4a6aa8,{r:[0,0,-.18]}),
+  RB([.15,.08,.19],[.125,.04,.02],0x7a4a2a),RB([.15,.08,.19],[-.125,.04,.02],0x7a4a2a),
+  RB([.36,.3,.25],[0,.35,0],0x4a7ac8,{k:.4}),RB([.37,.11,.26],[0,.47,0],0xf3e6c8),
+  RB([.05,.2,.05],[.1,.38,.12],0x3a5a98),RB([.05,.2,.05],[-.1,.38,.12],0x3a5a98),
+  RB([.1,.22,.1],[.24,.36,0],0xf3e6c8,{r:[0,0,.7]}),RB([.1,.22,.1],[-.24,.36,0],0xf3e6c8,{r:[0,0,-.7]}),
+  E([.055,.055,.055],[.32,.27,0],0xf6d2b0),E([.055,.055,.055],[-.32,.27,0],0xf6d2b0),
+  CYL(.05,.06,[0,.54,0],0xf6d2b0),
+  RB([.58,.48,.48],[0,.79,0],0xf6d2b0,{k:.38}),
+  RB([.62,.2,.52],[0,.97,-.02],0x6a3a22,{k:.45}),RB([.62,.34,.18],[0,.86,-.2],0x6a3a22,{k:.45}),E([.16,.08,.1],[.12,.92,.2],0x6a3a22,{r:[0,0,-.3]}),
+  CYL(.44,.03,[0,1.06,0],0xe2c066),CYL(.21,.14,[0,1.13,0],0xd8b45a),CYL(.215,.04,[0,1.09,0],0xc0463a),
+  ...eyes(.12,.78,.235),...blush(.2,.71,.23),E([.03,.015,.01],[0,.69,.24],0xa05050),
+];
+// ปุยใบ (ใบไม้)
+const SPROUT=[E([.27,.24,.26],[0,.26,0],0x8fd86a),E([.17,.15,.08],[0,.22,.17],0xf6f0d6),
+  E([.07,.05,.08],[.12,.04,.06],0x5aa84a),E([.07,.05,.08],[-.12,.04,.06],0x5aa84a),E([.05,.06,.05],[.25,.24,.05],0x7ac85a),E([.05,.06,.05],[-.25,.24,.05],0x7ac85a),
+  CYL(.018,.14,[0,.55,0],0x4a8a3a),E([.1,.03,.055],[.08,.62,0],0x4ab04a,{r:[0,0,.45]}),E([.1,.03,.055],[-.08,.62,0],0x5ac05a,{r:[0,0,-.45]}),
+  ...eyes(.09,.32,.235,.9),...blush(.16,.26,.21,.9)];
+// ไฟจุก (ไฟ)
+const EMBER=[RB([.3,.24,.4],[0,.22,-.02],0xf08a3a,{k:.5}),RB([.36,.3,.3],[0,.42,.17],0xf59a48,{k:.42}),E([.1,.07,.07],[0,.36,.32],0xfff0d8),E([.03,.025,.02],[0,.39,.39],0x2a1a14),
+  CONE(.08,.17,[.11,.62,.14],0xf08a3a,{r:[0,0,-.25]}),CONE(.08,.17,[-.11,.62,.14],0xf08a3a,{r:[0,0,.25]}),CONE(.045,.1,[.11,.68,.15],0xffd040,{r:[0,0,-.25],em:0xff8a00}),CONE(.045,.1,[-.11,.68,.15],0xffd040,{r:[0,0,.25],em:0xff8a00}),
+  ...[[.1,.12],[-.1,.12],[.1,-.16],[-.1,-.16]].map(([x,z])=>RB([.09,.13,.09],[x,.065,z],0xd8702a)),
+  CONE(.1,.26,[0,.36,-.3],0xffb030,{r:[-.7,0,0],em:0xff7a00}),CONE(.06,.16,[0,.47,-.38],0xfff060,{r:[-.5,0,0],em:0xffc000}),
+  ...eyes(.085,.46,.315,.9),...blush(.15,.4,.3,.85)];
+// ฟองฟู (น้ำ · ลอยได้)
+const JELLY=[E([.25,.26,.25],[0,.5,0],0x7ad6f2,{op:.85}),E([.16,.12,.06],[0,.44,.19],0xdff6ff,{op:.9}),
+  CONE(.06,.2,[.24,.6,0],0x4ab0e6,{r:[0,0,-1.1]}),CONE(.06,.2,[-.24,.6,0],0x4ab0e6,{r:[0,0,1.1]}),
+  ...[[-.11,.06],[.11,.06],[0,-.1]].map(([x,z])=>CONE(.055,.2,[x,.24,z],0x5ac4ee,{r:[Math.PI,0,0]})),
+  E([.04,.04,.04],[.3,.85,.05],0xbff0ff,{op:.7}),E([.025,.025,.025],[.36,.97,0],0xbff0ff,{op:.7}),
+  ...eyes(.09,.54,.235,.9),...blush(.16,.47,.21,.85)];
+// ฉาก: ลานหญ้าในรั้ว + แปลงผัก + ต้นไม้
+const GROUND=[RB([3.6,.3,2.7],[0,-.15,0],0x86c85a,{k:.25}),RB([.6,.04,2.4],[-.25,.01,.1],0xd8c08a,{k:.3}),RB([1.0,.08,.7],[1.15,.03,.75],0x7a5232,{k:.3}),
+  ...[-.9,-.6,-.3].flatMap((dx,i)=>[CONE(.05,.14,[1.15+dx+.3,.13,.62],0x6ac84a),CONE(.05,.14,[1.15+dx+.3,.13,.9],0x6ac84a)]),
+  ...[-1.6,-1.0,-.4,.2,.8,1.4].map(x=>RB([.09,.42,.09],[x,.21,-1.2],0xa87a4c)),RB([3.2,.06,.05],[-.1,.3,-1.2],0xc08c58),RB([3.2,.06,.05],[-.1,.16,-1.2],0xc08c58),
+  CYL(.07,.4,[-1.35,.2,-.75],0x8a5a34),E([.32,.3,.32],[-1.35,.6,-.75],0x5aa84a),E([.2,.18,.2],[-1.15,.78,-.62],0x6ab85a),
+  E([.22,.16,.2],[1.4,.12,-.75],0x5a9a40),E([.15,.12,.14],[1.2,.1,-.6],0x6aaa48),
+  ...[[.9,-.2,0xff8ab0],[1.05,-.35,0xffe066],[-1.2,.9,0xffffff],[-1.4,.7,0xc89aff],[-.9,1.05,0xff8ab0]].flatMap(([x,z,c])=>[CYL(.012,.12,[x,.06,z],0x4a8a3a),E([.05,.035,.05],[x,.14,z],c)])];
+const MODELS=[[GROUND,[0,0,0],0,.07],[FARMER,[-.2,0,.25],.45,.035],[SPROUT,[.6,0,.3],.5,.03],[EMBER,[-.9,0,.65],.9,.03],[JELLY,[.5,0,-.45],.45,.03]];
+
+// ---------- 3 สไตล์ ----------
+const tmp=new THREE.Object3D();
+function primGeo(q,seg){let g;
+  if(q.t==='e'){g=new THREE.SphereGeometry(1,seg[0],seg[1]);const p=g.attributes.position;for(let i=0;i<p.count;i++){const v=[p.getX(i),p.getY(i),p.getZ(i)].map((n,j)=>q.h[j]*Math.sign(n)*Math.abs(n)**q.k);p.setXYZ(i,...v)}g.computeVertexNormals()}
+  if(q.t==='cone')g=new THREE.ConeGeometry(q.rad,q.h,seg[2]);
+  if(q.t==='cyl')g=new THREE.CylinderGeometry(q.rad,q.rad,q.h,seg[2]);
+  return g}
+const gradient=(()=>{const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
+function build(style,prims,pos,ry,vox){
+  const G=new THREE.Group();G.position.set(...pos);G.rotation.y=ry;
+  if(style==='C'){ // วอกเซล: สุ่มจุดในตาราง ระบายสีตามรูปทรงที่อยู่บนสุด
+    const inv=prims.map(q=>{tmp.position.set(...q.p);tmp.rotation.set(...q.r);tmp.updateMatrix();return tmp.matrix.clone().invert()});
+    const inside=(q,v)=>{if(q.t==='e'){const e=2/q.k;return q.h.reduce((s,h,j)=>s+Math.abs(v[j]/h)**e,0)<=1}
+      const y=v[1]/q.h+.5;if(y<0||y>1)return false;const r=q.t==='cone'?q.rad*(1-y):q.rad;return v[0]*v[0]+v[2]*v[2]<=r*r};
+    const bb=new THREE.Box3();prims.forEach(q=>{const m=Math.max(...(q.h&&q.t==='e'?q.h:[q.rad,q.h/2,q.rad]))*1.05;bb.expandByPoint(new THREE.Vector3(q.p[0]-m,q.p[1]-m,q.p[2]-m));bb.expandByPoint(new THREE.Vector3(q.p[0]+m,q.p[1]+m,q.p[2]+m))});
+    const nx=Math.ceil((bb.max.x-bb.min.x)/vox),ny=Math.ceil((bb.max.y-bb.min.y)/vox),nz=Math.ceil((bb.max.z-bb.min.z)/vox),grid=new Int16Array(nx*ny*nz).fill(-1),V=new THREE.Vector3();
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<nz;k++){const w=[bb.min.x+(i+.5)*vox,bb.min.y+(j+.5)*vox,bb.min.z+(k+.5)*vox];
+      for(let n=prims.length-1;n>=0;n--){V.set(...w).applyMatrix4(inv[n]);if(inside(prims[n],[V.x,V.y,V.z])){grid[(i*ny+j)*nz+k]=n;break}}}
+    const cells=[],at=(i,j,k)=>i<0||j<0||k<0||i>=nx||j>=ny||k>=nz?-1:grid[(i*ny+j)*nz+k];
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<nz;k++){const n=at(i,j,k);if(n<0)continue;if(at(i+1,j,k)>=0&&at(i-1,j,k)>=0&&at(i,j+1,k)>=0&&at(i,j-1,k)>=0&&at(i,j,k+1)>=0&&at(i,j,k-1)>=0)continue;cells.push([i,j,k,n])}
+    const im=new THREE.InstancedMesh(new THREE.BoxGeometry(vox*.98,vox*.98,vox*.98),new THREE.MeshStandardMaterial({roughness:.75}),cells.length),c=new THREE.Color();
+    cells.forEach(([i,j,k,n],x)=>{tmp.position.set(bb.min.x+(i+.5)*vox,bb.min.y+(j+.5)*vox,bb.min.z+(k+.5)*vox);tmp.rotation.set(0,0,0);tmp.updateMatrix();im.setMatrixAt(x,tmp.matrix);c.setHex(prims[n].c);c.offsetHSL(0,0,(Math.sin(i*12.9+j*78.2+k*37.7)*.5)*.04);im.setColorAt(x,c)});
+    im.castShadow=im.receiveShadow=true;G.add(im);G.userData.n=cells.length;return G}
+  let tris=0;
+  prims.forEach(q=>{
+    const g=primGeo(q,style==='A'?[9,6,6]:[32,22,24]);
+    const mat=style==='A'?new THREE.MeshStandardMaterial({color:q.c,flatShading:true,roughness:.9,emissive:q.em||0,emissiveIntensity:.5,transparent:!!q.op,opacity:q.op||1})
+      :new THREE.MeshToonMaterial({color:q.c,gradientMap:gradient,emissive:q.em||0,emissiveIntensity:.35,transparent:!!q.op,opacity:q.op||1});
+    const m=new THREE.Mesh(g,mat);m.position.set(...q.p);m.rotation.set(...q.r);m.castShadow=!q.op;m.receiveShadow=true;G.add(m);tris+=g.index?g.index.count/3:g.attributes.position.count/3;
+    if(style==='B'&&Math.max(...(q.t==='e'?q.h:[q.rad]))>.03){ // เส้นขอบ: ผิวกลับด้าน ดันออกตามเส้นตั้งฉาก
+      const o=g.clone(),p=o.attributes.position,nm=o.attributes.normal,t=prims===GROUND?.018:.011;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+nm.getX(i)*t,p.getY(i)+nm.getY(i)*t,p.getZ(i)+nm.getZ(i)*t);
+      const om=new THREE.Mesh(o,new THREE.MeshBasicMaterial({color:0x3a2a30,side:THREE.BackSide}));om.position.copy(m.position);om.rotation.copy(m.rotation);G.add(om)}
+  });G.userData.n=Math.round(tris);return G}
+function scene(style){const S=new THREE.Scene();
+  S.add(new THREE.HemisphereLight(0xf4f2ff,0x9a8a70,style==='B'?1.4:1.15));
+  const d=new THREE.DirectionalLight(0xfff0d8,style==='B'?2.0:2.4);d.position.set(3,6,4);d.castShadow=true;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-3,right:3,top:3,bottom:-3});d.shadow.bias=-.0008;S.add(d);
+  const rim=new THREE.DirectionalLight(0xc8d8ff,.7);rim.position.set(-4,3,-4);S.add(rim);
+  const counts={};MODELS.forEach(([pr,p,ry,v],i)=>{const g=build(style,pr,p,ry,v);S.add(g);counts[i]=g.userData.n});return [S,counts]}
+const ui=document.getElementById('ui');
+const INFO={A:['A · Low-poly เหลี่ยมมน','เหลี่ยมเรียบ สีเป็นก้อน (ต่อยอดจากของเดิม)'],B:['B · การ์ตูนเส้นขอบ (toon)','ผิวเนียน แสงเงา 3 ขั้น มีเส้นขอบ'],C:['C · วอกเซล (ก้อนลูกบาศก์)','ทุกอย่างประกอบจากก้อนเล็กๆ']};
+['A','B','C'].forEach((st,i)=>{const [S,n]=scene(st);const x=i*533,w=533,h=690,y=60;
+  const cam=new THREE.PerspectiveCamera(30,w/h,.05,50);cam.position.set(3.0,4.2,5.4);cam.lookAt(-.05,.22,.1);
+  R.setViewport(x,H-y-h,w,h);R.setScissor(x,H-y-h,w,h);R.render(S,cam);
+  // ภาพเล็ก: ระยะกล้องในเกมจริง (มองจากสูง ไกลขึ้น)
+  const c2=new THREE.PerspectiveCamera(30,1,.05,50);c2.position.set(4,9,8);c2.lookAt(0,0,0);R.setViewport(x+w-150,H-y-150,140,140);R.setScissor(x+w-150,H-y-150,140,140);R.setClearColor(0xe8e4da,1);R.clear();R.setClearColor(0,0);R.render(S,c2);
+  const ch=n[1]+n[2]+n[3]+n[4];
+  ui.insertAdjacentHTML('beforeend',`<div class="c" style="left:${x}px;width:${w}px;top:14px;font-size:26px;font-weight:700">${INFO[st][0]}</div>
+   <div class="c" style="left:${x}px;width:${w}px;top:758px;font-size:15px;color:#6a6258">${INFO[st][1]}<br><span style="font-size:12px">ตัวละคร 4 ตัว ≈ ${ch.toLocaleString()} ${st==='C'?'ก้อน':'สามเหลี่ยม'}</span></div>
+   <div style="position:absolute;left:${x+w-150}px;top:${y+150+2}px;width:140px;text-align:center;font-size:11px;color:#8a8070">ขนาดในเกม</div>
+   ${i?`<div style="position:absolute;left:${x}px;top:20px;height:860px;border-left:1px dashed #bdb6a8"></div>`:''}`)});
+ui.insertAdjacentHTML('beforeend',`<div class="c" style="left:0;width:1600px;top:830px;font-size:13px;color:#7a7266">ชาวสวน (ตามภาพสเก็ตช์) · 🌱 ปุยใบ · 🔥 ไฟจุก · 💧 ฟองฟู — ดีไซน์เดียวกันทั้ง 3 แบบ · ทดลองภาพ ยังไม่ขึ้นเกม</div>`);
+document.title='ready';
+</script></body></html>

@@ -8,7 +8,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript' };
   const out = process.argv[2], sc = process.argv.slice(3);
   const b = await chromium.launch();
   for (const s of (sc.length ? sc : ['battle', 'town', 'night'])) {
-    const sheet = ['pets', 'hero', 'monsters'].includes(s), phone = s === 'create', vp = sheet ? { width: 1600, height: 900 } : { width: 390, height: 844 };
+    const sheet = ['pets', 'hero', 'monsters', 'styles'].includes(s), phone = s === 'create', vp = sheet ? { width: 1600, height: 900 } : { width: 390, height: 844 };
     const p = await b.newPage({ viewport: vp, deviceScaleFactor: sheet ? 1 : 2 });
     p.on('console', m => m.type() === 'error' && console.log(s, m.text()));
     p.on('pageerror', e => console.log(s, e.message));
