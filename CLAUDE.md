@@ -32,5 +32,5 @@ tools/art/          ห้องทำภาพตัวอย่าง (mock.ht
 ```bash
 node idle/tools/sim.js 5                                   # บาลานซ์ (เป้า: บอส 1-10 ~4 ชม. เล่นจริง)
 NODE_PATH=$(npm root -g) node idle/tools/test/smoke.cjs /tmp/k2   # ต้องจบด้วย ✅ ผ่าน
-grep -rl "@gmail" idle/ && echo "มีอีเมล!"                    # ต้องไม่มีผล
+grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" idle/src idle/index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
 ```
