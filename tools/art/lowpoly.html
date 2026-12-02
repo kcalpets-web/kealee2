@@ -8,7 +8,7 @@ canvas{position:absolute;inset:0}.c{position:absolute;text-align:center}
 <script type="module">
 // low-poly ใหม่ทั้งหมด: รูปทรงเหลี่ยมมน · สีเป็นก้อน (สีต่อหน้าสามเหลี่ยม) · รวมทุกชิ้นของตัวละครเป็นก้อนเดียว · เงากลม · แสงแบบ Lambert (เบา)
 import * as THREE from '../../lib/three.module.min.js';
-const VV=new URLSearchParams(location.search).get('v'),PH=VV==='scene'||VV==='battle';if(PH)document.body.className='ph';
+const QS=new URLSearchParams(location.search),BOX=QS.get('box')==='1',VV=QS.get('v'),PH=VV==='scene'||VV==='battle';if(PH)document.body.className='ph';
 const W=PH?390:1600,H=PH?844:900,R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
 R.setPixelRatio(devicePixelRatio);R.setSize(W,H,false);document.getElementById('c').style.cssText=`width:${W}px;height:${H}px`;R.setScissorTest(true);R.setClearColor(0,0);
 // ---------- รูปทรง ----------
@@ -21,6 +21,9 @@ const EYE=(x,y,z,s=1)=>[O([.045*s,.058*s,.025*s],[x,y,z],0x1e1a22,{s:[6,4]}),O([
 const CHEEK=(x,y,z,s=1)=>[O([.045*s,.026*s,.012*s],[x,y,z],0xff9a90,{s:[5,3]}),O([.045*s,.026*s,.012*s],[-x,y,z],0xff9a90,{s:[5,3]})];
 const T=new THREE.Object3D();
 function geo(q){let g;
+  if(BOX){ // ทรงกล่องล้วน: ทุกชิ้นเป็นกล่อง (ตา แก้ม หมวก หาง ก็เป็นกล่อง)
+    const d=q.t==='o'?q.h.map(v=>v*2*(q.k>=.9?.88:1)):q.t==='cn'?[q.rad*1.3,q.h,q.rad*1.3]:[q.rad*1.8,q.h,(q.rad2??q.rad)*1.8];
+    g=new THREE.BoxGeometry(...d).toNonIndexed();T.position.set(...q.p);T.rotation.set(...q.r);T.updateMatrix();g.applyMatrix4(T.matrix);return g}
   if(q.t==='o'){g=new THREE.SphereGeometry(1,q.s[0],q.s[1]);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setXYZ(i,...[p.getX(i),p.getY(i),p.getZ(i)].map((n,j)=>q.h[j]*Math.sign(n)*Math.abs(n)**q.k))}
   if(q.t==='cn')g=new THREE.ConeGeometry(q.rad,q.h,q.n);
   if(q.t==='cy')g=new THREE.CylinderGeometry(q.rad2,q.rad,q.h,q.n);
