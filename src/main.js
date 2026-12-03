@@ -6,6 +6,9 @@ import { load, save, put, wipe, setWho, getWho, onSaved, parse } from './core/sa
 import * as Cloud from './core/cloud.js';
 import { createFarmView } from './farm/view.js';
 import { createAdvView } from './adv/view.js';
+import { createHomeView } from './home/view.js';
+import * as H from './home/logic.js';
+import { FURN, ROOM } from './data/home.js';
 import * as A from './adv/logic.js';
 import { KINGDOMS, AREAS, NODES, BAG_CAP } from './data/adv.js';
 import * as PL from './pets/logic.js';
@@ -22,7 +25,7 @@ const cost = c => Object.entries(c || {}).map(([k, v]) => `${ITEMS[k].ic}${v}`).
 let S = F.migrate(load()), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
-function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); view && view.resize(w, h); adv && adv.resize(w, h); mini && mini.resize(w, h) }
+function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); view && view.resize(w, h); adv && adv.resize(w, h); home && home.resize(w, h); mini && mini.resize(w, h) }
 
 // ---------- ฉากเล็ก: หน้าเริ่ม / สร้างตัว ----------
 let mini = null;
@@ -165,7 +168,7 @@ function onUse(o) {
   }
   if (o.k === 'nest') return nestUse(o);
   if (o.k === 'sellbox') return sellPop();
-  if (o.k === 'house') return housePop();
+  if (o.k === 'house') return enterHome();
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
 function after() { save(S); hud() }
@@ -499,18 +502,74 @@ function settingsPop() {
   });
 }
 
+// ---------- 🏠 ในบ้าน (ผู้ออกแบบ 3–4 ธ.ค.): ห้อง 6×6 · ต่อเติมทีละห้อง (📜 + เหรียญ/ไม้/หิน) · ของแต่งอย่างเดียว ----------
+let home = null, hmode = '';
+function enterHome() {
+  if (!home) home = createHomeView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { toast, onExit: leaveHome, onEditTap: homeEditTap, onEditPress: homeEditPress, onGhostDrop: () => { if (home.ghost && home.ghost.ok) homeDrop() }, onRoomTap } });
+  H.ensure(S); if (build) nav('farm'); view.setActive(false); view.hideTools(); mode = 'home'; hmode = ''; home.setActive(true); home.enter(); resize();
+  $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('homeHud').classList.add('on'); homeHud();
+}
+function leaveHome() {
+  if (hmode === 'edit') home.setEdit(false); if (hmode === 'room') home.setRooms(false); hmode = '';
+  home.setActive(false); $('homeHud').classList.remove('on'); mode = 'game'; $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); resize(); view.sync();
+  const h = S.objs.find(o => o.k === 'house'); if (h) { const [w, d] = F.dims('house', h.r || 0), t = [[h.x + 1, h.z + d], [h.x + w, h.z + 1], [h.x + 1, h.z - 1], [h.x - 1, h.z + 1]].find(([x, z]) => F.walkable(S, x, z)); if (t) view.teleport(t[0] + .5, t[1] + .5) }
+  after();
+}
+function homeHud() {
+  if (mode !== 'home') return; const g = home.ghost, st = Object.entries(H.ensure(S).store).filter(([, n]) => n > 0);
+  let top = `<div class="atop"><span class="pill tap" data-hv="exit">🚪 ออกจากบ้าน</span><span class="pill">🪙 ${fmt(S.inv.coin)}</span></div>`, bot;
+  if (hmode === 'edit') {
+    top = `<div class="atop"><span class="pill">✏️ จัดบ้าน</span><span class="btn" data-hv="done" style="padding:6px 14px">✔ เสร็จ</span></div>`;
+    bot = `<div class="lbar">${g ? `<div><b>${FURN[g.k].ic} ${FURN[g.k].name}</b><span class="s"> · ลากหรือแตะพื้นเพื่อย้าย</span><div style="display:flex;gap:6px;margin-top:6px"><div class="btn off" data-hv="x" style="flex:1">✕</div><div class="btn blue" data-hv="r" style="flex:1">⟳ หมุน</div><div class="btn blue" data-hv="st" style="flex:1.3">⬇️ เก็บ</div><div class="btn" data-hv="ok" style="flex:1.3">✔ วาง</div></div></div>`
+      : `<div class="s" style="text-align:center;margin-bottom:5px">กดค้างที่ของแล้วลากเพื่อย้าย · แตะของในแถบเพื่อวาง · ช่องประตูวางของไม่ได้</div><div class="linv">${st.length ? st.map(([k, n]) => `<div class="it" data-hun="${k}"><b>${FURN[k].ic}</b><div>${FURN[k].name}</div><small>×${n}</small></div>`).join('') : '<div class="s" style="padding:14px;width:100%;text-align:center">ไม่มีของในคลังบ้าน · ซื้อได้ที่ 🛋️ ร้าน</div>'}</div>`}</div>`;
+  } else if (hmode === 'room') {
+    const n = H.nextRoom(S), l = H.roomLock(S);
+    top = `<div class="atop"><span class="pill">➕ ต่อเติมห้อง (${H.ensure(S).rooms.length} ห้อง)</span><span class="btn off" data-hv="rdone" style="padding:6px 14px">✕ ปิด</span></div>`;
+    bot = `<div class="lbar" style="text-align:center">${!n ? '<b>ต่อเติมครบทุกห้องที่มีตอนนี้แล้ว ✨</b><div class="s">ห้องเพิ่มมากับอาณาจักรใหม่</div>' : l && l.bp ? `<b>📜 ต้องมีแบบแปลนต่อเติม</b><div class="s">ได้จาก: ${BLUEPRINTS[l.bp].from}</div>` : `<b>ห้องถัดไป: ${cost(n.cost)}</b><div class="s">แตะช่องสีเขียวที่ติดกับห้องเดิมเพื่อต่อเติม</div>`}</div>`;
+  } else bot = `<div class="abot"><div class="btn big" data-hv="shop" style="flex:1">🛋️ ร้าน</div><div class="btn big blue" data-hv="edit" style="flex:1">✏️ จัดบ้าน</div><div class="btn big blue" data-hv="room" style="flex:1">➕ ต่อห้อง</div></div>`;
+  $('homeHud').innerHTML = top + bot;
+}
+function homeShop() {
+  const list = Object.entries(FURN).filter(([, f]) => !F.lockOf(S, f)), h = H.ensure(S);
+  pop(`<h2>🛋️ ของแต่งบ้าน</h2><div class="s" style="text-align:center;margin-bottom:6px">ซื้อแล้วเข้าคลังบ้าน → ✏️ จัดบ้าน เพื่อวาง · ตกแต่งอย่างเดียว</div><div class="list">${list.map(([k, f]) => `<div class="row" data-hb="${k}"><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name}</b><div class="s">${f.w}×${f.d} ช่อง${f.walk ? ' · เดินทับได้' : ''}${h.store[k] ? ' · ในคลัง ' + h.store[k] : ''}</div></div><div class="btn ${S.inv.coin >= f.coin ? '' : 'off'}">🪙${f.coin}</div></div>`).join('')}</div><div class="btn big off" data-x style="margin-top:10px">ปิด</div>`,
+    e => { const r = e.target.closest('[data-hb]'); if (!r) return; const k = r.dataset.hb; if (!H.buy(S, k)) return toast('🪙 เหรียญไม่พอ'); toast(`🛋️ ซื้อ${FURN[k].name}แล้ว · ไปที่ ✏️ จัดบ้าน เพื่อวาง`); after(); homeShop(); homeHud() });
+}
+function homeEditPress(o) { if (!o) return false; home.setGhost({ k: o.k, x: o.x, z: o.z, r: o.r || 0, moving: o }); homeHud(); return true }
+function homeEditTap(x, z, o) { if (home.ghost) { home.ghostTo(x, z); return homeHud() } if (o) { home.setGhost({ k: o.k, x: o.x, z: o.z, r: o.r || 0, moving: o }); homeHud() } }
+function homeDrop() { const g = home.ghost; if (!g) return; if (!g.ok) return toast('วางตรงนี้ไม่ได้ 🚫'); if (g.moving) H.move(S, g.moving.id, g.x, g.z, g.r); else H.place(S, g.k, g.x, g.z, g.r); home.setGhost(null); home.sync(); after(); homeHud() }
+function onRoomTap(rx, rz) {
+  const n = H.nextRoom(S), l = H.roomLock(S); if (!n) return toast('ต่อเติมครบแล้ว'); if (l && l.bp) return toast(`📜 ต้องมีแบบแปลน · ${BLUEPRINTS[l.bp].from}`);
+  pop(`<h2>➕ ต่อเติมห้องใหม่</h2><div class="s" style="text-align:center">ห้องว่าง 6×6 · ประตูเชื่อมให้เอง</div><div style="text-align:center;font-weight:900;margin:10px 0">${cost(n.cost)}</div><div style="display:flex;gap:8px"><div class="btn big off" data-x style="flex:1">ยกเลิก</div><div class="btn big" data-r="1" style="flex:1">ต่อเติม</div></div>`,
+    e => { if (!e.target.closest('[data-r]')) return; close(); const r = H.addRoom(S, rx, rz); if (!r) return toast('ของไม่พอ: ' + cost(n.cost)); toast('🏠 ต่อเติมห้องใหม่แล้ว!' + (r.moved ? ` · ของที่ขวางประตู ${r.moved} ชิ้นเข้าคลังบ้าน` : '')); after(); home.sync(); homeHud() });
+}
+$('homeHud').addEventListener('click', e => {
+  const t = e.target.closest('[data-hv],[data-hun]'); if (!t || !home) return; const a = t.dataset.hv, g = home.ghost;
+  if (t.dataset.hun) { const [x, z] = home.centerTile(), k = t.dataset.hun; home.setGhost({ k, x, z, r: 0 }); home.ghostTo(x, z); return homeHud() }
+  if (a === 'exit') return leaveHome();
+  if (a === 'shop') return homeShop();
+  if (a === 'edit') { hmode = 'edit'; home.setEdit(true); return homeHud() }
+  if (a === 'done') { hmode = ''; home.setEdit(false); after(); return homeHud() }
+  if (a === 'room') { hmode = 'room'; home.setRooms(true); return homeHud() }
+  if (a === 'rdone') { hmode = ''; home.setRooms(false); return homeHud() }
+  if (a === 'x') { home.setGhost(null); home.sync(); return homeHud() }
+  if (a === 'r') return home.ghostRotate();
+  if (a === 'st' && g) { if (g.moving) H.store(S, g.moving.id); home.setGhost(null); home.sync(); after(); return homeHud() }
+  if (a === 'ok' && g) homeDrop();
+});
+
 // ---------- วนลูป ----------
 let last = performance.now(), saveT = 3, hudT = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (mode === 'adv' && adv) { adv.update(dt); adv.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
+  if (mode === 'home' && home) { home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
+  else if (mode === 'adv' && adv) { adv.update(dt); adv.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
   else if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
 addEventListener('resize', resize);
-document.addEventListener('visibilitychange', () => { if (document.hidden && S && mode === 'game') { save(S); pushNow() } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home')) { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { openLayout, enterArea, leaveArea, get adv() { return adv }, advLogic: A, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { openLayout, enterHome, leaveHome, get home() { return home }, homeLogic: H, enterArea, leaveArea, get adv() { return adv }, advLogic: A, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 toTitle(); requestAnimationFrame(loop);
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

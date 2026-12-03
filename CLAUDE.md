@@ -24,6 +24,10 @@ src/farm/view.js      ฉาก 3D ฟาร์ม · แตะเดิน · �
 src/data/adv.js       อาณาจักร · พื้นที่ · จุดทรัพยากร · ความจุกระเป๋า
 src/adv/logic.js      ตรรกะผจญภัย (ไม่มีภาพ): สร้างแผนที่จาก seed · เก็บของ · เกิดใหม่ · กระเป๋า · หาทาง
 src/adv/view.js       ฉาก 3D ผจญภัย · มอนสเตอร์/สัตว์ป่าเดินเล่น
+src/data/home.js      ในบ้าน: ขนาดห้อง · ราคาต่อเติม (📜 + เหรียญ/ไม้/หิน) · ของแต่งบ้าน
+src/home/logic.js     ตรรกะในบ้าน: ห้อง · ต่อเติม (ติดขอบเท่านั้น) · ประตู · ของแต่ง ซื้อ/วาง/ย้าย/เก็บ · หาทาง
+src/home/view.js      ฉาก 3D ในบ้าน · โหมดจัดบ้าน · เลือกช่องต่อเติม
+src/art/home.js       โมเดลของแต่งบ้าน
 src/art/creatures.js  สัตว์แฟนตาซี 6 ตัว (PETS) + มอนสเตอร์ (MOBS)
 src/data/pets.js      สายพันธุ์ · ธาตุ · ระดับ · ไข่ (ระดับตายตัว) · อาหาร · ทีม
 src/pets/logic.js     ตรรกะสัตว์ (ไม่มีภาพ): ตัวแรก · ซื้อไข่/อาหาร · ฟัก · ทีม · ป้อนอาหาร
@@ -35,19 +39,21 @@ tools/test/adv.mjs    ทดสอบตรรกะผจญภัย (ทุ�
 tools/test/adv.cjs    เล่นผจญภัยจริงในเบราว์เซอร์
 tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ
 tools/test/cloud.cjs  ทดสอบเข้าสู่ระบบ/เซฟคลาวด์ด้วย Firebase จำลอง
+tools/test/home.mjs   ทดสอบตรรกะในบ้าน · tools/test/home.cjs เล่นในบ้านจริงในเบราว์เซอร์
 tools/test/update.cjs ป๊อปอัปมีเวอร์ชันใหม่ (เทียบ VER ใน src/data/farm.js) + เซฟก่อนรีเฟรช
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
 ```
-- hook ทดสอบ: `window.__kf` (S, view, logic, adv, advLogic, enterArea, leaveArea, startGame, sync, save)
+- hook ทดสอบ: `window.__kf` (S, view, home, enterHome, leaveHome, homeLogic, logic, adv, advLogic, enterArea, leaveArea, startGame, sync, save)
 - ฟาร์มกับผจญภัยใช้ canvas เดียวกัน · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
 - ระวัง: คอมเมนต์ `//` กลางบรรทัดกลืนโค้ดที่ตามมา (เคยทำให้ลากฉากพัง) · ใช้ `/* */` ถ้าต้องมีโค้ดต่อท้าย
 
 ## ทดสอบก่อน commit
 ```bash
-node tools/test/farm.mjs && node tools/test/adv.mjs && node tools/test/pets.mjs
+node tools/test/farm.mjs && node tools/test/adv.mjs && node tools/test/pets.mjs && node tools/test/home.mjs
 NODE_PATH=$(npm root -g) node tools/test/adv.cjs /tmp/kfa     # ผจญภัยในเบราว์เซอร์
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
 NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
+NODE_PATH=$(npm root -g) node tools/test/home.cjs /tmp/kfh     # ในบ้าน
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
 ```
