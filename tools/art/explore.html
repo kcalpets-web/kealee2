@@ -97,9 +97,8 @@ function streamChunks() { const cx = Math.floor(pos.x / CH), cz = Math.floor(pos
 const near = () => { const cx = Math.floor(pos.x / CH), cz = Math.floor(pos.y / CH), out = []; for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const c = chunks.get((cx + dx) + ',' + (cz + dz)); if (c) out.push(c) } return out };
 const done = new Set(), idOf = it => Math.round(it.x * 10) + ':' + Math.round(it.z * 10);   // ของที่เก็บ/เปิดแล้ว (ก้อนถูกสร้างใหม่ก็ไม่กลับมา)
 
-// ---------- ชาวสวน + น้อง 3 ตัวเดินตาม ----------
+// ---------- ชาวสวนเดินคนเดียว (ผู้ออกแบบ 5 ธ.ค.: น้องๆ ออกมาเฉพาะตอนสู้) ----------
 const pos = new THREE.Vector2(0, 0), farmer = model(THREE, farmerParts({ skin: 1, hair: 2, outfit: 1 }), { shadow: .28 }); farmer.scale.setScalar(SZ); scene.add(farmer);
-const team = [1, 0, 2].map(sp => { const o = make(THREE, 'pet' + sp, PETS[sp][2], { shadow: .25 }); o.scale.setScalar(SZ * .85); scene.add(o); return { o, p: new THREE.Vector2(0, 1 + sp * .6) } });
 const trail = []; let face = 0;
 // ตัวคุมพื้นที่ (เควสหลัก): อยู่ไกลออกไปทางสุ่ม ~26 ม.
 const ga = hash(1, 2, 3) * 6.28, guard = { x: Math.cos(ga) * 26, z: Math.sin(ga) * 26, o: model(THREE, MOBS.stump(), { shadow: .3 }), alive: true };
@@ -139,7 +138,6 @@ function step(dt) {
   const L = Math.hypot(ix, iz); if (L > .1 && !over) { const s = SPEED * Math.min(1, L) * dt, nx = pos.x + ix / L * s, nz = pos.y + iz / L * s;
     if (!blocked(nx, pos.y)) pos.x = nx; if (!blocked(pos.x, nz)) pos.y = nz; face = Math.atan2(ix, iz); walked += s; trail.unshift(pos.clone()); if (trail.length > 80) trail.pop() }
   farmer.position.set(pos.x, L > .1 ? Math.abs(Math.sin(T * 12)) * .06 : 0, pos.y); farmer.rotation.y += ((face - farmer.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * .25;
-  team.forEach((m, i) => { const tg = trail[Math.min(trail.length - 1, 14 + i * 12)], ahead = i ? team[i - 1].p : pos; if (tg && m.p.distanceTo(ahead) > .95) m.p.lerp(tg, .12); const d = m.p.clone().sub(new THREE.Vector2(m.o.position.x, m.o.position.z)); m.o.position.set(m.p.x, d.length() > .01 ? Math.abs(Math.sin(T * 12 + i)) * .05 : 0, m.p.y); if (d.length() > .01) m.o.rotation.y = Math.atan2(d.x, d.y) });
   streamChunks(); bumpT -= dt; const red = left <= 60;
   for (const c of near()) for (const it of c.items) { const id = idOf(it); if (done.has(id)) { it.o.visible = false; continue }
     const d = Math.hypot(it.x - pos.x, it.z - pos.y);
@@ -183,6 +181,6 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   cam.position.set(pos.x, 12 * ZOOM, pos.y + 7 * ZOOM); cam.lookAt(pos.x, 0, pos.y + .4); R.render(scene, cam); drawHud(); requestAnimationFrame(loop) }
 streamChunks(); requestAnimationFrame(loop);
 // สำหรับถ่ายภาพ/ทดสอบ
-window.__ex = { pos, quests, bag, guard, chunks, setLeft: v => left = v, tp: (x, z) => { pos.set(x, z); trail.length = 0; team.forEach((m, i) => m.p.set(x, z + 1 + i * .6)) }, items: () => [...chunks.values()].flatMap(c => c.items).filter(it => !done.has(idOf(it))) };
+window.__ex = { pos, quests, bag, guard, chunks, setLeft: v => left = v, tp: (x, z) => { pos.set(x, z); trail.length = 0 }, items: () => [...chunks.values()].flatMap(c => c.items).filter(it => !done.has(idOf(it))) };
 setTimeout(() => document.title = 'ready', 600);
 </script></body></html>
