@@ -22,7 +22,7 @@ export const CROPS = {
 export const SELL_MARGIN = 1.2;
 for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * SELL_MARGIN);
 export const ITEMS = {
-  coin: { name: 'เหรียญ', ic: '🪙' }, wood: { name: 'ไม้', ic: '🪵' }, stone: { name: 'หิน', ic: '🪨' }, fiber: { name: 'หญ้าแห้ง', ic: '🌿' }, berry: { name: 'เบอร์รี่', ic: '🫐' },
+  coin: { name: 'เหรียญ', ic: '🪙' }, wood: { name: 'ไม้', ic: '🪵' }, stone: { name: 'หิน', ic: '🪨' }, fiber: { name: 'หญ้าแห้ง', ic: '🌿' },
   ...Object.fromEntries(Object.entries(CROPS).map(([k, c]) => [k, { name: c.name, ic: c.ic, crop: 1 }])),
 };
 
@@ -49,9 +49,9 @@ export const BUILD = {
 // 📜 แบบแปลน: ได้จากผ่านพื้นที่/ชนะบอสในผจญภัย · ของที่มี bp ต้องมีทั้งเลเวลถึง + แบบแปลน
 // อาณาจักรใหม่ = เพิ่มแบบแปลนชุดใหม่ (พืช สิ่งก่อสร้าง ของตกแต่ง)
 export const BLUEPRINTS = {
-  k1a1: { from: 'ผ่านพื้นที่ 1 · อาณาจักรแรก' }, k1a2: { from: 'ผ่านพื้นที่ 2 · อาณาจักรแรก' },
-  k1a3: { from: 'ผ่านพื้นที่ 3 · อาณาจักรแรก' }, k1a4: { from: 'ผ่านพื้นที่ 4 · อาณาจักรแรก' },
-  k1boss: { from: 'ชนะบอส อาณาจักรแรก' },
+  k1a1: { from: 'ผ่านด่าน 3 ⚔️ · อาณาจักรแรก' }, k1a2: { from: 'ผ่านด่าน 6 ⚔️ · อาณาจักรแรก' },
+  k1a3: { from: 'ผ่านด่าน 9 ⚔️ · อาณาจักรแรก' }, k1a4: { from: 'ผ่านด่าน 12 ⚔️ · อาณาจักรแรก' },
+  k1boss: { from: 'ชนะบอส ด่าน 15 👑 · อาณาจักรแรก' },
 };
 // สิ่งกีดขวางในพื้นที่ใหม่ · แตะเพื่อเคลียร์
 // ของงอกใหม่เองในฟาร์ม: ทุก REGROW_SEC วินาทีงอก 1 ชิ้นในช่องว่าง (รวมตอนปิดเกม) · ค้างได้สูงสุด REGROW_CAP ชิ้น · ไม่มีก้อนใหญ่

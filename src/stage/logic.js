@@ -1,12 +1,11 @@
 // KEALEE FARM · ตรรกะด่านย่อย (ไม่มีภาพ · ทดสอบใน node ได้) · s.stg = { best: { 'k1-1': ดาวที่ดีที่สุด } }
-import { STAGES } from '../data/stages.js';
+import { STAGES, MAT_FIRST, MAT_CHANCE } from '../data/stages.js';
 import { GUARD_MUL } from '../data/battle.js';
-import * as A from '../adv/logic.js';
 
 export const sid = (kid, n) => kid + '-' + n;
 // เซฟเก่าที่ชนะตัวคุมพื้นที่สำรวจไปแล้ว → นับด่านถึงตัวคุมนั้นว่าผ่าน (⭐1)
 export function ensure(s) {
-  if (s.stg) return s.stg; s.stg = { best: {} }; const cl = A.ensure(s).cleared;
+  if (s.stg) return s.stg; s.stg = { best: {} }; const cl = (s.adv && s.adv.cleared) || [];
   for (const [kid, list] of Object.entries(STAGES)) { let last = 0; list.forEach((st, i) => { if (st.bp && cl.includes(st.bp)) last = i + 1 }); for (let n = 1; n <= last; n++) s.stg.best[sid(kid, n)] = 1 }
   return s.stg;
 }
@@ -25,9 +24,13 @@ export function rate(B, kid, n) {
   const st = STAGES[kid][n - 1], ok = [true, B.units.every(u => u.side !== 'a' || u.hp > 0), B.round <= st.turns];
   return { n: ok.filter(Boolean).length, ok };
 }
-// บันทึกผล · ครั้งแรกที่ผ่าน = first (ได้แบบแปลน/เปิดพื้นที่สำรวจ) · คืน { first, gain (ดาวที่เพิ่ม), area (พื้นที่สำรวจที่เปิดใหม่) }
+// บันทึกผล · ครั้งแรกที่ผ่าน = first (ได้แบบแปลน) · คืน { first, gain (ดาวที่เพิ่ม) }
 export function record(s, kid, n, got) {
   const b = ensure(s).best, k = sid(kid, n), old = b[k] || 0, first = !old && got > 0; if (got > old) b[k] = got;
-  let area = null; const st = STAGES[kid][n - 1]; if (first && st.bp) area = A.clearArea(s, st.bp);
-  return { first, gain: Math.max(0, got - old), area };
+  return { first, gain: Math.max(0, got - old) };
+}
+// วัตถุดิบที่ได้จากด่าน (ยังไม่ใส่คลัง) · คืน { ของ: จำนวน } (อาจว่าง)
+export function loot(kid, n, stars, first, rnd = Math.random) {
+  const st = STAGES[kid][n - 1]; if (!st.mat || !stars) return {}; const [k, q] = st.mat;
+  return first ? { [k]: q * MAT_FIRST } : rnd() < MAT_CHANCE[stars] ? { [k]: q } : {};
 }

@@ -5,18 +5,15 @@ import * as F from './farm/logic.js';
 import { load, save, put, wipe, setWho, getWho, onSaved, parse } from './core/save.js';
 import * as Cloud from './core/cloud.js';
 import { createFarmView } from './farm/view.js';
-import { createAdvView } from './adv/view.js';
 import { createHomeView } from './home/view.js';
 import * as H from './home/logic.js';
 import { createBattleView } from './battle/view.js';
 import * as BL from './battle/logic.js';
 import { FOES, expFor, elemMul } from './data/battle.js';
 import { FURN, ROOM } from './data/home.js';
-import * as A from './adv/logic.js';
-import { KINGDOMS, AREAS, NODES, BAG_CAP } from './data/adv.js';
 import * as PL from './pets/logic.js';
 import * as SL from './stage/logic.js';
-import { STAGES, STAR_MAX, FIRST_COIN } from './data/stages.js';
+import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, MAT_FIRST, MAT_CHANCE } from './data/stages.js';
 import { SPECIES, ELEM, RAR, STARTERS, EGGS, FOODS, TEAM, PET_MAX_LV, petExpNeed, eggName } from './data/pets.js';
 import { PETS } from './art/creatures.js';
 import { model, farmerParts } from './art/models.js';
@@ -30,7 +27,7 @@ const cost = c => Object.entries(c || {}).map(([k, v]) => `${ITEMS[k].ic}${v}`).
 let S = F.migrate(load()), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
-function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); view && view.resize(w, h); adv && adv.resize(w, h); home && home.resize(w, h); bv && bv.resize(w, h); mini && mini.resize(w, h) }
+function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); view && view.resize(w, h); home && home.resize(w, h); bv && bv.resize(w, h); mini && mini.resize(w, h) }
 
 // ---------- ฉากเล็ก: หน้าเริ่ม / สร้างตัว ----------
 let mini = null;
@@ -117,25 +114,23 @@ function drawCreate() {
 $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (!t) return; draft.name = $('nm').value; draft.look[t.dataset.k] = +t.dataset.v; drawCreate() });
 
 // ---------- เข้าเกม ----------
-let adv = null;
 function startGame() {
-  if (adv) adv.setActive(false); $('advHud').classList.remove('on'); $('hud').style.display = ''; $('nav').style.display = '';
+  $('hud').style.display = ''; $('nav').style.display = '';
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
   if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onBuildPress, onGhostDrop, onGate, toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
   seenInit();   PL.ensure(S); if (!S.pets.length) { save(S); return starterPick() } // เซฟเก่าที่ยังไม่มีสัตว์ → เลือกตัวแรก
-  view.setActive(true); A.ensure(S); if (A.bagCount(S)) { const got = A.deposit(S); toast('🎒 ของจากการผจญภัยเข้าคลังแล้ว ' + cost(got)); save(S) }
+  view.setActive(true); migrateAdv();
+}
+// เซฟเก่าที่มีโหมดสำรวจ (ตัดออก 5 ธ.ค.): ด่านถึงตัวคุมที่เคยผ่าน → ผ่านแล้ว · ของในกระเป๋าเข้าคลัง · เบอร์รี่ → 🪙 5 ต่อลูก
+function migrateAdv() {
+  SL.ensure(S); if (!S.adv && !S.inv.berry) return; const got = { ...((S.adv && S.adv.bag) || {}) }, br = (got.berry || 0) + (S.inv.berry || 0); delete got.berry; delete S.inv.berry;
+  for (const [k, v] of Object.entries(got)) S.inv[k] = (S.inv[k] || 0) + v; if (br) { S.inv.coin += br * 5; got.coin = br * 5 } delete S.adv; save(S);
+  if (Object.keys(got).length) toast('🎒 ของจากการผจญภัยเข้าคลังแล้ว ' + cost(got));
 }
 function onGate() { openStages() }
-// ---------- ผจญภัย ----------
-function kingdomPop() {
-  A.ensure(S); const K = KINGDOMS[0];
-  pop(`<h2>🧭 สำรวจ${K.name}</h2><div class="s" style="text-align:center;margin-bottom:6px">🧭 สำรวจ · เก็บของ · สู้มอนสเตอร์ฝึกน้อง<br>ผ่านด่านตัวคุม ⚔️ เพื่อเปิดพื้นที่ใหม่</div><div class="list">${K.areas.map((a, i) => { const open = A.isOpen(S, a.id), done = S.adv.cleared.includes(a.id);
-    return `<div class="row ${open ? '' : 'dim'}" data-area="${a.id}"><span class="ic">${open ? (a.boss ? '👑' : done ? '✅' : '🌿') : '🔒'}</span><div style="flex:1"><b>${i + 1}. ${a.name}</b><div class="s">${open ? Object.keys(a.nodes).map(k => NODES[k].ic).join(' ') + (a.mobs.length ? ' · มอนสเตอร์ ' + a.mobs.length + ' ตัว' : '') : 'ผ่านด่านตัวคุม ⚔️ ก่อน'}</div></div>${open ? '<div class="btn">ไป</div>' : ''}</div>` }).join('')}</div>
-    <div class="btn big off" data-x style="margin-top:10px">ปิด</div>`, e => { const r = e.target.closest('[data-area]'); if (!r) return; if (!A.isOpen(S, r.dataset.area)) return toast('🔒 ยังไปไม่ได้'); close(); closeStages(); enterArea(r.dataset.area) });
-}
 
 // ---------- ⭐ ด่านย่อย (ผู้ออกแบบ 5 ธ.ค.): เส้นทางแบบแคนดี้ · อาณาจักรละ 15 ด่าน · ด่านละ ⭐3 · ไม่มีพลังงาน · ตัวคุม ⚔️ = 📜 แบบแปลน + เปิดพื้นที่สำรวจ ----------
 let stg = null;
@@ -150,14 +145,14 @@ function drawStages(scroll) {
   const pts = L.map((_, i) => `${nodeX(i)},${y(i)}`).join(' '), done = L.map((_, i) => SL.best(S, kid, i + 1) > 0);
   const deco = Array.from({ length: L.length * 2 }, (_, i) => { const side = i % 2 ? 1 : -1, x = 50 + side * (36 + (i * 37 % 9)), t = ['🌳', '🌲', '🌼', '🪨', '🌷', '🍄'][i * 5 % 6]; return `<span class="sdeco" style="left:${x}%;top:${y(i / 2) - 30 + (i * 13 % 40)}px">${t}</span>` }).join('');
   const nodes = L.map((st, i) => { const n = i + 1, b = SL.best(S, kid, n), open = SL.isOpen(S, kid, n), c = st.boss ? 'boss' : st.g ? 'guard' : '';
-    return `<div class="snode ${c} ${b ? 'done' : open ? 'cur' : 'lock'}" data-sn="${n}" style="left:${nodeX(i)}%;top:${y(i)}px"><b>${open ? (st.boss ? '👑' : st.g ? '⚔️' : n) : '🔒'}</b>${st.g && open ? `<small>${n}</small>` : ''}<div class="sstar">${open ? starRow(b) : ''}</div>${st.bp && !b ? `<span class="sbp" ${nodeX(i) > 50 ? 'style="left:auto;right:62px"' : ''}>📜🗺️</span>` : ''}</div>` }).join('');
+    return `<div class="snode ${c} ${b ? 'done' : open ? 'cur' : 'lock'}" data-sn="${n}" style="left:${nodeX(i)}%;top:${y(i)}px"><b>${open ? (st.boss ? '👑' : st.g ? '⚔️' : n) : '🔒'}</b>${st.g && open ? `<small>${n}</small>` : ''}${st.mat ? `<span class="smat">${ITEMS[st.mat[0]].ic}</span>` : ''}<div class="sstar">${open ? starRow(b) : ''}</div>${st.bp && !b ? `<span class="sbp" ${nodeX(i) > 50 ? 'style="left:auto;right:62px"' : ''}>📜</span>` : ''}</div>` }).join('');
   $('stgUi').innerHTML = `<div class="stop"><span class="pill tap" data-sg="back">↩ ฟาร์ม</span><span class="pill">${K.ic} ${K.name}</span><span class="pill">⭐ ${SL.stars(S, kid)}/${STAR_MAX(kid)}</span></div>
     <div class="smap"><div class="spath" style="height:${H}px">${deco}<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none"><polyline points="${pts}" class="sl"/><polyline points="${L.slice(0, Math.max(1, cur)).map((_, i) => `${nodeX(i)},${y(i)}`).join(' ')}" class="sl on"/></svg>${nodes}</div></div>
-    <div class="sbot"><div class="btn big blue" data-sg="explore" style="flex:1">🧭 สำรวจ · เก็บของ</div></div>`;
+`;
   if (scroll) { const m = $('stgUi').querySelector('.smap'); m.scrollTop = y(cur - 1) - m.clientHeight * .6 }
 }
 $('stgUi').addEventListener('click', e => {
-  const g = e.target.closest('[data-sg]'); if (g) { if (g.dataset.sg === 'back') return closeStages(); if (g.dataset.sg === 'explore') return kingdomPop() }
+  const g = e.target.closest('[data-sg]'); if (g) { if (g.dataset.sg === 'back') return closeStages() }
   const nd = e.target.closest('[data-sn]'); if (!nd) return; const n = +nd.dataset.sn; if (!SL.isOpen(S, stg.kid, n)) return toast('🔒 ผ่านด่านก่อนหน้าก่อน'); stagePop(stg.kid, n);
 });
 function stagePop(kid, n) {
@@ -167,7 +162,7 @@ function stagePop(kid, n) {
   pop(`<h2>${st.boss ? '👑 ' : st.g ? '⚔️ ' : ''}ด่าน ${n}</h2><div class="sstar big" style="text-align:center">${starRow(b)}</div>
     <div class="s" style="margin:6px 2px 4px">ศัตรู (ออกมาทีละตัว)</div><div class="grid">${foes}</div>
     <div class="s" style="margin:8px 2px 4px">เก็บดาว</div>${cond}
-    ${b ? '' : `<div class="s" style="margin:8px 2px 4px">ผ่านครั้งแรก</div><div class="row" style="background:#fff3c8"><span class="ic">🎁</span><div><b>🪙 ${FIRST_COIN(n, st)}</b>${st.bp ? ` · 📜 แบบแปลน${A.ensure(S).open.includes(st.bp) ? '' : ''} · 🗺️ เปิดพื้นที่สำรวจ` : ''}</div></div>`}
+    <div class="s" style="margin:8px 2px 4px">${b ? 'วัตถุดิบ (เล่นซ้ำ)' : 'ผ่านครั้งแรก'}</div><div class="row" style="background:#fff3c8"><span class="ic">🎁</span><div>${b ? `<b>${ITEMS[st.mat[0]].ic} ${ITEMS[st.mat[0]].name} ×${st.mat[1]}</b><div class="s">โอกาสได้ ⭐1 ${MAT_CHANCE[1] * 100}% · ⭐2 ${MAT_CHANCE[2] * 100}% · ⭐3 ${MAT_CHANCE[3] * 100}%</div>` : `<b>🪙 ${FIRST_COIN(n, st)} · ${ITEMS[st.mat[0]].ic} ×${st.mat[1] * MAT_FIRST}</b>${st.bp ? ' · <b>📜 แบบแปลน</b>' : ''}`}</div></div>
     <div class="s" style="margin:8px 2px 4px">ทีม</div><div style="display:flex;gap:6px">${team.map(p => `<span class="pill">${SPECIES[p.sp].ic} Lv ${p.lv}</span>`).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big off" data-x style="flex:1">ปิด</div><div class="btn big" data-go style="flex:2">⚔️ เริ่ม</div></div>`,
     e => { if (e.target.closest('[data-go]')) { close(); startStage(kid, n) } });
@@ -175,38 +170,16 @@ function stagePop(kid, n) {
 function startStage(kid, n) {
   const st = STAGES[kid][n - 1]; startBattle(SL.foes(kid, n), { kind: 'stage', kid, n, guard: !!st.g, label: `${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ด่าน ${n}`, turns: st.turns });
 }
-function enterArea(id) {
-  if (!adv) adv = createAdvView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onNode, onExit: leaveArea, onBump, toast } });
-  if (build) nav('farm'); view.setActive(false); view.hideTools(); mode = 'adv'; S.adv.cur = id; adv.setActive(true); adv.enter(id); resize();
-  $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('advHud').classList.add('on'); advHud(); save(S);
-  toast(`🌿 ${AREAS[id].name} · แตะต้นไม้ หิน พุ่มไม้ หญ้า เพื่อเก็บ`);
-}
-function advHud() {
-  if (mode !== 'adv') return; const n = A.bagCount(S), a = AREAS[S.adv.cur];
-  $('advHud').innerHTML = `<div class="atop"><span class="pill">🌿 ${a.name}</span><span class="pill tap ${n >= BAG_CAP ? 'full' : ''}" data-av="bag">🎒 ${n}/${BAG_CAP}</span></div>
-    <div class="abot"><div class="btn big" data-av="home" style="flex:1">🏠 กลับฟาร์ม</div></div>`;
-}
-$('advHud').addEventListener('click', e => { const t = e.target.closest('[data-av]'); if (!t) return; if (t.dataset.av === 'home') leaveArea(); if (t.dataset.av === 'bag') advBagPop() });
-function advBagPop() { const b = S.adv.bag, rows = Object.entries(b).filter(([, v]) => v > 0).map(([k, v]) => `<div class="cell"><span>${ITEMS[k].ic}</span><b>${v}</b><small>${ITEMS[k].name}</small></div>`).join('');
-  pop(`<h2>🎒 กระเป๋าผจญภัย ${A.bagCount(S)}/${BAG_CAP}</h2><div class="grid">${rows || '<div class="s">ว่างเปล่า</div>'}</div><div class="s" style="text-align:center;margin-top:8px">กลับฟาร์มแล้วของเข้าคลังทั้งหมด</div><div class="btn big" data-x style="margin-top:10px">ปิด</div>`) }
-function onNode(n) {
-  if (A.bagCount(S) >= BAG_CAP) return toast('🎒 กระเป๋าเต็ม · กลับฟาร์มก่อน');
-  adv.work(n, NODES[n.k].sec, () => { const r = A.gather(S, S.adv.cur, n.i); if (!r) return; if (r.got) adv.pop(n.x + .5, n.z + .5, Object.entries(r.got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (r.full) toast('🎒 กระเป๋าเต็มแล้ว!'); adv.refreshNodes(); advHud(); save(S) });
-}
 // ---------- ⚔️ ต่อสู้ 1 ต่อ 1 (ผู้ออกแบบ 5 ธ.ค.): พาสัตว์ไป 3 ตัว · 🎒 กระเป๋า = เปลี่ยนตัว (เสียเทิร์น) · ตัวที่ล้มต้องเลือกตัวต่อไป · ไม่มีฟื้นเลือด · ชนะตัวคุม = ผ่านพื้นที่ ----------
 let bv = null, bat = null, bctx = null, bbusy = false, bauto = false, bbag = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-function onBump(mb) {
-  if (mode !== 'adv' || bat) return; const aid = S.adv.cur, enc = A.encounter(aid, mb);
-  startBattle(enc, { kind: 'adv', aid, mb, guard: false, label: '🌿 ' + AREAS[aid].name }, mb.pet != null ? '🐾 สัตว์ป่าเข้ามาสู้!' : enc.length > 1 ? `⚔️ เจอมอนสเตอร์ ${enc.length} ตัว! ออกมาทีละตัว` : '⚔️ เจอมอนสเตอร์!');
-}
-// เริ่มต่อสู้ (จากพื้นที่สำรวจ หรือจากด่าน) · enc = [{k, lv, wild?, guardian?, gm?}]
+// เริ่มต่อสู้จากด่าน · enc = [{k, lv, wild?, guardian?, gm?}]
 function startBattle(enc, ctx, msg) {
   const team = S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean); if (!team.length) return toast('ยังไม่มีสัตว์ในทีม'); if (bat) return;
   if (!bv) bv = createBattleView({ renderer: R, canvas: cv, overlay: ov, hooks: {} });
   bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm })));
   bctx = ctx; bbusy = false; bbag = false;
-  if (ctx.kind === 'adv') { adv.setActive(false); $('advHud').classList.remove('on') } else { $('stgUi').classList.remove('on'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none' }
+  $('stgUi').classList.remove('on'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
   mode = 'battle'; bv.start(bat); bv.setActive(true); resize(); $('batHud').classList.add('on');
   toast(msg || (ctx.guard ? (enc[0].k === 'kingStump' ? '👑 บอส! ชนะเพื่อผ่านอาณาจักร' : '⚔️ ตัวคุม! ชนะเพื่อเปิดพื้นที่ใหม่') : `⚔️ ศัตรู ${enc.length} ตัว · ออกมาทีละตัว`)); runBattle();
 }
@@ -231,7 +204,7 @@ function batHud() {
       <div class="bbar"><span>HP</span><i class="hp"><i style="width:${u.hp / u.max * 100}%"></i></i><span>${u.hp}/${u.max}</span></div><div class="bbar"><span>MP</span><i class="mp"><i style="width:${u.mp / u.mmax * 100}%"></i></i><span>${u.mp}/${u.mmax}</span></div></div></div>
       <div class="s" style="margin:4px 2px">${bauto ? 'ออโต้กำลังเล่น · แตะ ⏩ เพื่อเล่นเอง' : my ? 'เลือกสกิล' : `ตาของ ${fo.ic} ${fo.name}…`}</div>
       <div class="bsk">${u.skills.map((k, i) => k.lock ? `<div class="sk lock"><span>🔒</span><div><b>${k.n}</b><small>ปลดล็อก Lv ${k.lv}</small></div></div>` : `<div class="sk ${my && u.mp >= k.mp ? '' : 'off'}" data-sk="${i}"><span>${k.ic}</span><div><b>${k.n}</b><small>${k.k === 'atk' ? 'พลัง ' + k.pow : 'ป้องกัน 2 เทิร์น'} · ${k.mp ? 'MP ' + k.mp : 'ไม่ใช้ MP'}</small></div></div>`).join('')}</div>
-      <div class="brow"><div class="btn off ${my && BL.alive(bat, 'a').length > 1 ? '' : 'dim'}" data-bt="bag">🎒 กระเป๋า</div><div class="btn off ${my ? '' : 'dim'}" data-bt="flee">🏃 หนี</div></div>`;
+      <div class="brow"><div class="btn off ${my && BL.alive(bat, 'a').length > 1 ? '' : 'dim'}" data-bt="bag">🎒 กระเป๋า</div><div class="btn off ${my ? '' : 'dim'}" data-bt="flee">🏳️ ออกจากด่าน</div></div>`;
   $('batHud').innerHTML = `<div class="atop"><span class="pill">${bctx.label}</span><span style="display:flex;gap:6px"><span class="pill ${bctx.turns && bat.round > bctx.turns ? 'dim' : ''}">เทิร์น ${bat.round}${bctx.turns ? '/' + bctx.turns : ''}</span><span class="pill tap ${bauto ? 'on' : ''}" data-bt="auto">⏩ ออโต้${bauto ? ' ✓' : ''}</span></span></div>
     <div class="border">${row}</div><div class="bpanel">${bbag && !bauto ? bag : main}</div>`;
 }
@@ -243,48 +216,34 @@ $('batHud').addEventListener('click', e => {
   if (t.dataset.sw) return batAct({ t: 'switch', to: +t.dataset.sw });
   if (t.dataset.bt === 'bag') { if (BL.alive(bat, 'a').length < 2) return toast('ไม่มีตัวอื่นให้เปลี่ยน'); bbag = true; return batHud() }
   if (t.dataset.sk) { const k = u.skills[+t.dataset.sk]; if (k.lock) return; if (u.mp < k.mp) return toast('MP ไม่พอ'); return batAct({ t: 'skill', i: +t.dataset.sk }) }
-  if (t.dataset.bt === 'flee') return batAct({ t: 'flee', guardian: bctx.guard });
+  if (t.dataset.bt === 'flee') return batAct({ t: 'flee', guardian: true }); /* ออกจากด่านได้เสมอ */
 });
 // รางวัลจากศัตรูที่ชนะ: EXP ทุกตัวในทีม · เหรียญ · ของ
 function spoils() {
-  const foes = bat.units.filter(u => u.side === 'f'), exp = foes.reduce((a, u) => a + expFor(u.lv), 0), coin = foes.reduce((a, u) => a + ((u.wild != null ? 5 : FOES[u.k].coin) + u.lv * 2) * (u.big ? 3 : 1), 0), drop = {};
-  for (const u of foes) for (const [k, v] of Object.entries(u.wild != null ? { berry: 2 } : FOES[u.k].drop)) drop[k] = (drop[k] || 0) + v;
+  const foes = bat.units.filter(u => u.side === 'f'), exp = foes.reduce((a, u) => a + expFor(u.lv), 0), coin = foes.reduce((a, u) => a + ((u.wild != null ? 5 : FOES[u.k].coin) + u.lv * 2) * (u.big ? 3 : 1), 0);
   const rows = S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean).map(p => { const up = PL.gainExp(S, p.id, exp); return `<div class="row"><span class="ic">${SPECIES[p.sp].ic}</span><div style="flex:1"><b>${SPECIES[p.sp].name} Lv ${p.lv}</b>${up ? ' <b style="color:#4a9a2a">⬆️ เลเวลอัป!</b>' : ''}<div class="s">+${exp} EXP</div></div></div>` }).join('');
-  S.inv.coin += coin; S.stat.win = (S.stat.win || 0) + 1; return { rows, coin, drop };
+  S.inv.coin += coin; S.stat.win = (S.stat.win || 0) + 1; return { rows, coin };
 }
 const itemCells = got => Object.entries(got).map(([k, v]) => `<div class="cell"><span>${ITEMS[k].ic}</span><b>+${v}</b><small>${ITEMS[k].name}</small></div>`).join('');
 function endBattle() {
   const r = bat.over, c = bctx; let html = '', then = null, done;
-  if (c.kind === 'stage') {
+  {
     const { kid, n } = c, st = STAGES[kid][n - 1], rt = SL.rate(bat, kid, n), rec = SL.record(S, kid, n, rt.n), hasNext = n < STAGES[kid].length;
     if (r === 'win') {
-      const { rows, coin, drop } = spoils(); for (const [k, v] of Object.entries(drop)) S.inv[k] = (S.inv[k] || 0) + v;
+      const { rows, coin } = spoils(), drop = SL.loot(kid, n, rt.n, rec.first); for (const [k, v] of Object.entries(drop)) S.inv[k] = (S.inv[k] || 0) + v;
       let extra = '', bonus = 0;
       if (rec.first) { bonus = FIRST_COIN(n, st); S.inv.coin += bonus; if (st.bp) { const keys = F.grantBlueprint(S, st.bp); navBadge();
-        extra = `<div class="row" style="background:#fff3c8"><span class="ic">📜</span><div style="flex:1"><b>ได้แบบแปลน!</b><div class="s">${keys && keys.length ? 'ปลดล็อก: ' + shopItems().filter(q => q.it.bp === st.bp).map(q => q.ic + ' ' + q.nm).join(' · ') + ' (ดูที่ 🛒 ร้าน)' : 'บันทึกแล้ว'}</div></div></div>${rec.area ? `<div class="row"><span class="ic">🗺️</span><div><b>เปิดพื้นที่สำรวจ: ${AREAS[rec.area].name}</b></div></div>` : ''}` } }
+        extra = `<div class="row" style="background:#fff3c8"><span class="ic">📜</span><div style="flex:1"><b>ได้แบบแปลน!</b><div class="s">${keys && keys.length ? 'ปลดล็อก: ' + shopItems().filter(q => q.it.bp === st.bp).map(q => q.ic + ' ' + q.nm).join(' · ') + ' (ดูที่ 🛒 ร้าน)' : 'บันทึกแล้ว'}</div></div></div>` } }
       const cond = ['ชนะ', 'ไม่มีน้องล้ม', `ภายใน ${st.turns} เทิร์น (${bat.round})`].map((t, i) => `<div class="scond ${rt.ok[i] ? 'on' : ''}"><i>★</i>${t}</div>`).join('');
       html = `<h2>🏆 ผ่านด่าน ${n}!</h2><div class="sstar big" style="text-align:center">${starRow(rt.n)}</div>${cond}${rec.gain ? `<div class="s" style="text-align:center;margin:4px 0">⭐ +${rec.gain} ดาวใหม่</div>` : ''}
-        <div class="list" style="margin-top:6px">${rows}${extra}</div><div class="grid" style="margin-top:8px"><div class="cell"><span>🪙</span><b>+${coin + bonus}</b>${bonus ? '<small>รวมโบนัสครั้งแรก</small>' : ''}</div>${itemCells(drop)}</div>
+        <div class="list" style="margin-top:6px">${rows}${extra}</div><div class="grid" style="margin-top:8px"><div class="cell"><span>🪙</span><b>+${coin + bonus}</b>${bonus ? '<small>รวมโบนัสครั้งแรก</small>' : ''}</div>${itemCells(drop)}</div>${Object.keys(drop).length ? '' : `<div class="s" style="text-align:center">${ITEMS[st.mat[0]].ic} ครั้งนี้ไม่ได้วัตถุดิบ · ดาวยิ่งเยอะยิ่งมีโอกาส</div>`}
         <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big off" data-rs="retry" style="flex:1">🔁 อีกครั้ง</div>${hasNext ? '<div class="btn big" data-rs="next" style="flex:1">ด่านถัดไป ▶</div>' : '<div class="btn big" data-x style="flex:1">แผนที่</div>'}</div>`;
     } else if (r === 'lose') html = `<h2>😵 แพ้…</h2><div class="s" style="text-align:center;margin:8px 0">กลับไปฝึกน้องให้เก่งขึ้น<br>หรือพาตัวที่ชนะทางธาตุมาด้วย</div><div style="display:flex;gap:8px"><div class="btn big off" data-x style="flex:1">แผนที่</div><div class="btn big" data-rs="retry" style="flex:1">🔁 ลองอีกครั้ง</div></div>`;
     save(S); done = () => { bv.setActive(false); $('batHud').classList.remove('on'); bat = null; bauto = false; mode = 'game'; view.setActive(true); resize(); openStages(kid); if (then === 'retry') stagePop(kid, n); if (then === 'next') stagePop(kid, n + 1) };
     if (r === 'flee') { toast('🏃 ออกจากด่าน'); return done() }
     pop(html, e => { const b = e.target.closest('[data-rs]'); if (b) { then = b.dataset.rs; close() } });
-  } else {
-    const { aid, mb } = c;
-    if (r === 'win') { const { rows, coin, drop } = spoils(), got = A.toBag(S, drop); A.beat(S, aid, mb.i);
-      html = `<h2>🏆 ชนะ!</h2><div class="list">${rows}</div><div class="grid" style="margin-top:8px"><div class="cell"><span>🪙</span><b>+${coin}</b></div>${itemCells(got)}</div>${Object.keys(got).length < Object.keys(drop).length ? '<div class="s" style="text-align:center">🎒 กระเป๋าเต็ม ของบางส่วนเก็บไม่ได้</div>' : ''}
-        <div class="btn big" data-x style="margin-top:10px">กลับไปสำรวจ</div>`;
-    } else if (r === 'lose') html = `<h2>😵 แพ้…</h2><div class="s" style="text-align:center;margin:8px 0">ทีมกลับไปพักที่ฟาร์ม · ของในกระเป๋ายังอยู่ครบ<br>กลับไปฝึกน้องให้เก่งขึ้น หรือพาตัวที่ชนะทางธาตุมาด้วย</div><div class="btn big" data-x>กลับฟาร์ม</div>`;
-    save(S); done = () => { bv.setActive(false); $('batHud').classList.remove('on'); bat = null; bauto = false; if (r === 'lose') { mode = 'adv'; leaveArea() } else { mode = 'adv'; adv.setActive(true); adv.refreshMobs(); $('advHud').classList.add('on'); advHud(); resize() } };
-    if (r === 'flee') { toast('🏃 หนีมาได้'); return done() }
-    pop(html);
   }
   const m = $('modal'), obs = new MutationObserver(() => { if (!m.classList.contains('on')) { obs.disconnect(); done() } }); obs.observe(m, { attributes: true, attributeFilter: ['class'] });
-}
-function leaveArea() {
-  const got = A.deposit(S); S.adv.cur = null; startGame(); view.teleport(.5, F.gateZ(S) - 1.5);
-  toast(Object.keys(got).length ? '🏠 กลับถึงฟาร์ม · เข้าคลัง ' + cost(got) : '🏠 กลับถึงฟาร์ม'); after();
 }
 function lvUp(n) { if (n) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); hud(); const k = newList().length; if (k) { toast(`🛒 ของใหม่ในร้าน ${k} ชิ้น`); navBadge() } } }
 function onUse(o) {
@@ -695,14 +654,13 @@ function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (mode === 'battle' && bv) { bv.update(dt); bv.render() }
   else if (mode === 'home' && home) { home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
-  else if (mode === 'adv' && adv) { adv.update(dt); adv.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
   else if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home')) { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, onBump: mb => onBump(mb), get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, enterArea, leaveArea, get adv() { return adv }, advLogic: A, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 toTitle(); requestAnimationFrame(loop);
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

@@ -31,13 +31,8 @@ export const FOES = {
   stump: { name: 'ตอหนาม', ic: '🪵', el: 'earth', st: { hp: 54, mp: 10, atk: 11, def: 11, spd: 6 }, skills: [0, 1], drop: { wood: 3 }, coin: 8 },
   kingStump: { name: 'ราชาตอไม้', ic: '👑', el: 'earth', st: { hp: 70, mp: 30, atk: 13, def: 12, spd: 8 }, skills: [0, 1, 2, 3], drop: { wood: 10, stone: 6 }, coin: 120, boss: 1 },
 };
-// เลเวลศัตรูต่อพื้นที่สำรวจ [ต่ำสุด, สูงสุด] · ตัวคุม (ในด่าน) ค่าเริ่มต้น HP ×1.8 พลัง ×1.1 · ตัวใหญ่
-export const AREA_FOES = { // มอนสเตอร์ในพื้นที่สำรวจ (ตัวคุม/ผ่านพื้นที่ย้ายไปอยู่ในด่าน src/data/stages.js)
-  k1a1: { lv: [1, 2] }, k1a2: { lv: [3, 4] }, k1a3: { lv: [5, 6] }, k1a4: { lv: [7, 8] }, k1boss: { lv: [8, 9] },
-};
+// ตัวคุม (ในด่าน) ค่าเริ่มต้น HP ×1.8 พลัง ×1.1 · ตัวใหญ่ · แต่ละด่านตั้งเองได้ใน src/data/stages.js
 export const FOE_MUL = { hp: .8, atk: .78 }; // ศัตรูอ่อนกว่าสัตว์เลขเดียวกันเล็กน้อย (ต้นเกมมีสัตว์ตัวเดียว)
-// จำนวนศัตรูต่อการเจอ (ตัวที่ชน + ตัวเสริม) ตามพื้นที่
-export const PACK = { k1a1: 1, k1a2: 1, k1a3: 2, k1a4: 2, k1boss: 2 };
-export const GUARD_MUL = { hp: 1.8, pow: 1.1 }, MOB_RESPAWN = 300; // วินาทีกว่ามอนสเตอร์ที่ชนะไปจะกลับมา
+export const GUARD_MUL = { hp: 1.8, pow: 1.1 };
 export const expFor = lv => 6 + lv * 4; // EXP ต่อศัตรู 1 ตัว (ทุกตัวในทีมได้เต็ม)
 export const FLEE = .75; // โอกาสหนีสำเร็จ (ตัวคุมพื้นที่หนีได้เสมอ)

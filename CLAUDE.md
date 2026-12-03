@@ -2,7 +2,7 @@
 
 repo: `kcalpets-web/kealeefarm` (เดิมชื่อ kealee2 · เปลี่ยนชื่อ 3 ธ.ค. 2569)
 
-เกมฟาร์ม + จับสัตว์ + ผจญภัย (turn-based) · มือถือแนวตั้ง · ลิงก์ https://kcalpets-web.github.io/kealeefarm/ (GitHub Pages จาก main)
+เกมฟาร์ม + สัตว์เลี้ยง + ด่าน ⭐ (สู้ turn-based 1 ต่อ 1) · ไม่มีโหมดสำรวจแล้ว (ตัด 5 ธ.ค. · ด่านแจกวัตถุดิบแทน) · มือถือแนวตั้ง · ลิงก์ https://kcalpets-web.github.io/kealeefarm/ (GitHub Pages จาก main)
 แผน: `docs/PLAN-v1.md` (อ่านก่อนเริ่มงาน) · เรื่องเก่า (idle / KEALEE) ใน `docs/PLAN.md` ใช้อ้างอิงเท่านั้น · ไม่มีเนื้อเรื่อง
 
 ## กฎ
@@ -21,14 +21,11 @@ src/core/save.js      เซฟ/โหลด (แยกตามผู้เล�
 src/core/cloud.js     เข้าสู่ระบบ Google + เซฟคลาวด์ (Firebase hello-54c01 ร่วมกับเป็นสุข · เอกสาร kealeefarm/{uid})
 src/farm/logic.js     ตรรกะฟาร์ม (ไม่มีภาพ): วาง/ย้าย/เก็บ · ปลูก/เก็บ/ขาย · ขยาย · หาทางเดิน
 src/farm/view.js      ฉาก 3D ฟาร์ม · แตะเดิน · ลากเลื่อนฉาก · สองนิ้วซูม · โหมดสร้าง · เลือกแปลงขยาย
-src/data/adv.js       อาณาจักร · พื้นที่ · จุดทรัพยากร · ความจุกระเป๋า
-src/adv/logic.js      ตรรกะผจญภัย (ไม่มีภาพ): สร้างแผนที่จาก seed · เก็บของ · เกิดใหม่ · กระเป๋า · หาทาง
-src/adv/view.js       ฉาก 3D ผจญภัย · มอนสเตอร์/สัตว์ป่าเดินเล่น
 src/data/battle.js    ต่อสู้: ธาตุแพ้ทาง · ค่าพลังสัตว์ · สกิล 4 · ศัตรู · ตัวคุมพื้นที่ · รางวัล
 src/battle/logic.js   ตรรกะต่อสู้ 1 ต่อ 1 turn-based (ไม่มีภาพ): ลำดับตามความเร็ว · สกิล · เปลี่ยนตัว (🎒) · ล้มแล้วเลือกตัวต่อไป · AI/ออโต้ · หนี · ไม่มีฟื้นเลือด
 src/battle/view.js    ฉาก 3D ต่อสู้ (ข้างละตัว หันหน้าเข้าหากัน) · ป้าย HP · พุ่งตี · ตัวเลขดาเมจ · เปลี่ยนตัว
-src/data/stages.js    ด่านย่อย ⭐ (อาณาจักรละ 15 ด่าน · ศัตรู · ตัวคุม · เกณฑ์ดาว)
-src/stage/logic.js    ตรรกะด่าน (ไม่มีภาพ): เปิดทีละด่าน · ให้ดาว · ผ่านตัวคุม = เปิดพื้นที่สำรวจ
+src/data/stages.js    ด่านย่อย ⭐ (อาณาจักร · 15 ด่าน · ศัตรู · ตัวคุม · เกณฑ์ดาว · วัตถุดิบประจำด่าน + โอกาสได้)
+src/stage/logic.js    ตรรกะด่าน (ไม่มีภาพ): เปิดทีละด่าน · ให้ดาว · วัตถุดิบ (loot) · ย้ายเซฟเก่าจากโหมดสำรวจ
 src/data/home.js      ในบ้าน: ขนาดห้อง · ราคาต่อเติม (📜 + เหรียญ/ไม้/หิน) · ของแต่งบ้าน
 src/home/logic.js     ตรรกะในบ้าน: ห้อง · ต่อเติม (ติดขอบเท่านั้น) · ประตู · ของแต่ง ซื้อ/วาง/ย้าย/เก็บ · หาทาง
 src/home/view.js      ฉาก 3D ในบ้าน · โหมดจัดบ้าน · เลือกช่องต่อเติม
@@ -40,8 +37,6 @@ src/art/kit.js        ชุดรูปทรง + ชิ้นส่วนส�
 src/art/models.js     โมเดลทุกชิ้นในเกม (ชาวสวน บ้าน ผัก ...) + แคช
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
 tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
-tools/test/adv.mjs    ทดสอบตรรกะผจญภัย (ทุกพื้นที่เดินถึงทุกจุด)
-tools/test/adv.cjs    เล่นผจญภัยจริงในเบราว์เซอร์
 tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ
 tools/test/cloud.cjs  ทดสอบเข้าสู่ระบบ/เซฟคลาวด์ด้วย Firebase จำลอง
 tools/test/battle.cjs ต่อสู้ในเบราว์เซอร์ (ชนะ · 🎒 เปลี่ยนตัว · ล้มแล้วเลือกตัว · ด่าน ⭐ · ตัวคุม/แบบแปลน · แพ้) · tools/sim-stages.mjs จำลองสมดุลด่าน
@@ -50,14 +45,13 @@ tools/test/home.mjs   ทดสอบตรรกะในบ้าน · tools/
 tools/test/update.cjs ป๊อปอัปมีเวอร์ชันใหม่ (เทียบ VER ใน src/data/farm.js) + เซฟก่อนรีเฟรช
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
 ```
-- hook ทดสอบ: `window.__kf` (S, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, adv, advLogic, enterArea, leaveArea, startGame, sync, save)
-- ฟาร์มกับผจญภัยใช้ canvas เดียวกัน · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
+- hook ทดสอบ: `window.__kf` (S, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
+- ฟาร์ม ในบ้าน ต่อสู้ ใช้ canvas เดียวกัน · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
 - ระวัง: คอมเมนต์ `//` กลางบรรทัดกลืนโค้ดที่ตามมา (เคยทำให้ลากฉากพัง) · ใช้ `/* */` ถ้าต้องมีโค้ดต่อท้าย
 
 ## ทดสอบก่อน commit
 ```bash
-node tools/test/farm.mjs && node tools/test/adv.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs
-NODE_PATH=$(npm root -g) node tools/test/adv.cjs /tmp/kfa     # ผจญภัยในเบราว์เซอร์
+node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
 NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
