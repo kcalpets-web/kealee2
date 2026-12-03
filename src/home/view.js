@@ -64,7 +64,7 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
   const footMat = new THREE.MeshBasicMaterial({ color: 0x5ad06a, transparent: true, opacity: .45, depthWrite: false });
   function setGhost(g) {
     if (ghost) { scene.remove(ghost.m, ghost.f); if (ghost.moving) { const n = nodes.get(ghost.moving.id); if (n) n.g.visible = true } } ghost = null; if (!g) return;
-    const m = model(THREE, FURN_PARTS[g.k]()); m.traverse(q => { if (q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .75 } });
+    const m = model(THREE, FURN_PARTS[g.k]()); m.traverse(q => { if (q.name === 'line') q.visible = false; else if (q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .75 } });
     const f = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), footMat.clone()); f.rotation.x = -Math.PI / 2; scene.add(m, f); ghost = { ...g, m, f }; placeGhost();
   }
   function placeGhost() { const [w, d] = H.dims(ghost.k, ghost.r); ghost.m.position.set(ghost.x + w / 2, .1, ghost.z + d / 2); ghost.m.rotation.y = -ghost.r * Math.PI / 2; ghost.f.scale.set(w - .06, d - .06, 1); ghost.f.position.set(ghost.x + w / 2, .1, ghost.z + d / 2);

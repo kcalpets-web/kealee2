@@ -6,7 +6,7 @@ import { EGGS, SPECIES } from '../data/pets.js';
 import { PETS } from '../art/creatures.js';
 import * as F from './logic.js';
 
-import { farmerRig, animFarmer, ease } from '../art/rig.js';
+import { farmerRig, animFarmer, ease, makeDust } from '../art/rig.js';
 const SPEED = 3.2, R = .22, SZ = .8; // ความเร็ว (ช่อง/วิ) · รัศมีชน · ขนาดตัวละคร (เล็กลง 20%)
 const rnd = (() => { let s = 3; return () => (s = s * 16807 % 2147483647) / 2147483647 })();
 
@@ -188,7 +188,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { if (!active) return; zoom = Math.max(ZMIN, Math.min(ZMAX, zoom * (e.deltaY > 0 ? 1.1 : .9))) }, { passive: true });
   function tapFx(x, z) { const m = new THREE.Mesh(new THREE.RingGeometry(.15, .22, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); scene.add(m); fx.push({ m, t: 0 }) }
-  const fx = [];
+  const fx = [], dust = makeDust(THREE, scene);
   function clampCam() { const b = F.bounds(S()); camT.x = Math.max(b.x0 - 2, Math.min(b.x1 + 2, camT.x)); camT.z = Math.max(b.z0 - 2, Math.min(b.z1 + 4, camT.z)) }
 
   // ---------- เคลียร์สิ่งกีดขวาง (ค้างแล้วทุบ) ----------
@@ -232,7 +232,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   function setGhost(g) { // g = {k, x, z, r, moving}
     if (ghost) { scene.remove(ghost.m); scene.remove(ghost.f); if (ghost.moving) { const n = nodes.get(ghost.moving.id); if (n) n.g.visible = true } } ghost = null; if (!g) return; // ยกเลิกย้าย → ของเดิมกลับมาแสดง
     const m = model(THREE, BUILD_PARTS[g.k]()), [w, d] = F.dims(g.k, g.r);
-    m.traverse(q => { if (q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .75 } });
+    m.traverse(q => { if (q.name === 'line') q.visible = false; else if (q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .75 } });
     const f = new THREE.Mesh(new THREE.PlaneGeometry(w - .06, d - .06), footMat.clone()); f.rotation.x = -Math.PI / 2;
     scene.add(m, f); ghost = { ...g, m, f }; placeGhost();
   }
@@ -283,7 +283,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     }
     if (farmer) {
       const s = S(); s.pos = [pos.x, pos.y]; walkT = moving ? walkT + dt : 0;
-      farmer.root.position.set(pos.x, 0, pos.y); farmer.yawT = face.y; animFarmer(farmer, moving ? wspd / SPEED : 0, dt, { work: !!busy });
+      farmer.root.position.set(pos.x, 0, pos.y); farmer.yawT = face.y; animFarmer(farmer, moving ? wspd / SPEED : 0, dt, { work: !!busy }); dust.update(dt, pos.x, pos.y, moving ? wspd / SPEED : 0);
     }
     scene.fog.near = 30 * (expandOn ? 4.4 : zoom * bz); scene.fog.far = 60 * (expandOn ? 4.4 : zoom * bz); // หมอกถอยตามระยะกล้อง (ซูมออกแล้วไม่ขุ่น)
     if (expandOn) { placeExpandTags() }

@@ -41,5 +41,14 @@ export function animFarmer(A, sp, dt, { work = false } = {}) {
   const sq = 1 + (step - .6) * .07 * c + br * .02 * idle; A.body.scale.set(A.base / Math.sqrt(sq), A.base * sq, A.base / Math.sqrt(sq));
   R.head.rotation.x = -.08 * c + Math.sin(p * 2) * .03 * c + br * .02 * idle; R.head.rotation.z = -sw * .035 * c;
 }
+// ฝุ่นตามทางเดิน (ลายแบบ ข.) · update(dt, x, z, sp 0..1) ทุกเฟรม · ปล่อยก้อนฝุ่นเมื่อเดินเร็วพอ แล้วค่อยๆ จางและพองออก
+export function makeDust(T, scene, n = 14) {
+  const geo = new T.SphereGeometry(.1, 8, 6), pool = [];
+  for (let i = 0; i < n; i++) { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); pool.push({ m, t: 9 }) }
+  let k = 0, acc = 0;
+  return { update(dt, x, z, sp) {
+    acc += dt * sp; if (sp > .5 && acc > .09) { acc = 0; const d = pool[k++ % n]; d.t = 0; d.m.position.set(x + (Math.random() - .5) * .15, .08, z + (Math.random() - .5) * .15); d.m.visible = true }
+    for (const d of pool) { if (d.t > .6) { d.m.visible = false; continue } d.t += dt; const f = d.t / .6; d.m.scale.setScalar(.9 + f * 1.3); d.m.position.y = .08 + f * .12; d.m.material.opacity = .75 * (1 - f) } } };
+}
 // ความเร็วแบบค่อยๆ เร่ง/ผ่อน (เร่ง ~0.4 วิ · เบรก ~0.25 วิ)
 export const ease = (v, want, dt) => v + (want - v) * Math.min(1, dt * (want > v ? 6 : 10));

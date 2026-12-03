@@ -80,7 +80,20 @@ export const PART_NAMES = {
 };
 
 // ---------- 3) ประกอบเป็นก้อนเดียว ----------
-export function model(T, parts, { lo = true, shadow = .3, box = false } = {}) {
+// ---------- ลายภาพ (ผู้ออกแบบ 3 ธ.ค. แบบ ข.): สีเรียบ 3 ระดับ (toon) + เส้นขอบเข้มหนาเท่ากันบนจอ ----------
+// เส้นขอบ = เปลือกด้านหลังของโมเดล ดันออกตามแนวตั้งฉากเฉลี่ย (บนจอ) · หนา LINE_PX พิกเซล ไม่ขึ้นกับขนาด/ระยะ · setLineRes(w, h) ทุกครั้งที่จอเปลี่ยนขนาด
+export const LINE_PX = 1.7, LINE_COL = 0x3a2a26;
+const LU = { value: { x: .01, y: .01 } }; let TM = null, LM = null;
+export function setLineRes(w, h) { LU.value.x = 2 * LINE_PX / Math.max(1, w); LU.value.y = 2 * LINE_PX / Math.max(1, h) }
+function toonMat(T) { if (TM) return TM; const g = new T.DataTexture(new Uint8Array([165, 165, 165, 255, 220, 220, 220, 255, 255, 255, 255, 255]), 3, 1); g.minFilter = g.magFilter = T.NearestFilter; g.needsUpdate = true; return TM = new T.MeshToonMaterial({ vertexColors: true, gradientMap: g }) }
+function lineMat(T) { if (LM) return LM; LM = new T.MeshBasicMaterial({ color: LINE_COL, side: T.BackSide });
+  LM.onBeforeCompile = s => { s.uniforms.uLine = LU; s.vertexShader = 'uniform vec2 uLine;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec2 d = (projectionMatrix * vec4(normalize(normalMatrix * normal), 0.)).xy; float l = length(d); if (l > 1e-5) gl_Position.xy += d / l * vec2(uLine.x, uLine.y) * gl_Position.w; }') };
+  LM.customProgramCacheKey = () => 'kfLine'; return LM }
+function shellGeo(T, g) { const p = g.attributes.position, n = g.attributes.normal, acc = new Map(), key = i => ((p.getX(i) * 500) | 0) + ',' + ((p.getY(i) * 500) | 0) + ',' + ((p.getZ(i) * 500) | 0);
+  for (let i = 0; i < p.count; i++) { const k = key(i), v = acc.get(k) || [0, 0, 0]; v[0] += n.getX(i); v[1] += n.getY(i); v[2] += n.getZ(i); acc.set(k, v) }
+  const out = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const v = acc.get(key(i)), l = Math.hypot(...v) || 1; out[i * 3] = v[0] / l; out[i * 3 + 1] = v[1] / l; out[i * 3 + 2] = v[2] / l }
+  const s = new T.BufferGeometry(); s.setAttribute('position', p); s.setAttribute('normal', new T.BufferAttribute(out, 3)); return s }
+export function model(T, parts, { lo = true, shadow = .3, box = false, line = true } = {}) {
   const O = new T.Object3D(), pos = [], col = [], c = new T.Color(); let f = 0;
   for (const q of parts) {
     const g = shapeGeo(T, box && /sphere|rbox|dome|drop/.test(q.s) ? { ...q, s: 'box' } : q, lo);
@@ -92,7 +105,8 @@ export function model(T, parts, { lo = true, shadow = .3, box = false } = {}) {
     }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-  const G = new T.Group(); G.add(new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+  const G = new T.Group(), body = new T.Mesh(g, toonMat(T)); G.add(body);
+  if (line) { const L = new T.Mesh(shellGeo(T, g), lineMat(T)); L.name = 'line'; body.add(L) }
   if (shadow) { const s = new T.Mesh(new T.CircleGeometry(shadow, 14), new T.MeshBasicMaterial({ color: 0x1e3a14, transparent: true, opacity: .25, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.position.y = .006; G.add(s) }
   G.userData.tris = pos.length / 9; G.userData.parts = parts.length; return G;
 }

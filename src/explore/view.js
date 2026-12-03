@@ -3,7 +3,7 @@
 // ลากนิ้วตรงไหนก็ได้ = จอยสติ๊ก · แตะของ = เดินไปเอง · ต้นไม้/หิน/หญ้า/จุดขุด = ค้างทำงานแบบในฟาร์ม (แถบ + ของสั่น → ตอ) · หีบ/น้องหลง = เดินชนเก็บ · ชนมอนสเตอร์/หัวหน้า = เข้าฉากสู้ (hooks) · ลูกศรชี้หัวหน้า · เรดาร์ของซ่อน
 import * as THREE from '../../lib/three.module.min.js';
 import { make, model, NODE_PARTS, EDGE_PARTS, DEBRIS_PARTS } from '../art/models.js';
-import { farmerRig, animFarmer } from '../art/rig.js';
+import { farmerRig, animFarmer, makeDust } from '../art/rig.js';
 import { PETS, MOBS } from '../art/creatures.js';
 import { part as P } from '../art/kit.js';
 import { RES, DIG_SEC } from '../data/stages.js';
@@ -15,13 +15,14 @@ const PROTO = {
   flowers: c => [[-.15, .1], [.12, -.05], [0, .15], [.18, .14]].flatMap(([x, z], i) => [P('cyl', [.03, .16, .03], [x, .08, z], 0x5a9a3a), P('sphere', [.1, .07, .1], [x, .17, z], [c, 0xfff2a0, c, 0xffffff][i])]),
   meadow: () => [-.3, -.1, .1, .3].flatMap((x, i) => [P('cone', [.12, .34, .12], [x, .17, (i % 2) * .2 - .1], 0x6ab84a), P('cone', [.1, .26, .1], [x + .1, .13, (i % 2) * -.2 + .1], 0x7ac85a)]),
 };
-const GROUND = [0x84c658, 0x7cc052, 0x8ccc5e], DIRT = 0xd8c08a, NODE_OF = { wood: 'tree', stone: 'rock', fiber: 'grass' };
+const GROUND = [0xa6d873, 0x9ccf68, 0xb6e284], DIRT = 0xe6d29c, NODE_OF = { wood: 'tree', stone: 'rock', fiber: 'grass' };
 
 export function createExploreView({ renderer, canvas, overlay, hooks }) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9ad6ea); scene.fog = new THREE.Fog(0x9ad6ea, 26, 44);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa6d873); scene.fog = new THREE.Fog(0xa6d873, 26, 44);
   scene.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(45, 1, .1, 200), groundMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const RING = new THREE.RingGeometry(.55, .68, 20), RINGM = new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: .75 });
+  const dust = makeDust(THREE, scene);
   const M = (k, fn, sh = .25) => make(THREE, 'ex_' + k, fn, { shadow: sh });
   // ชั้น HTML ของฉากนี้ (ลูกศร · เรดาร์ · จอย · ป้าย · ตัวเลขลอย)
   const ui = document.createElement('div'); ui.className = 'exOv'; ui.innerHTML = '<div class="exArrow"><b></b><span></span><small></small></div><div class="exRadar"><span class="me"></span></div><div class="exJoy"><i></i></div><div class="exTag"></div><span class="pill exDist"></span><span class="pill exHint">ลากนิ้วที่ไหนก็ได้เพื่อเดิน</span>'; overlay.appendChild(ui);
@@ -35,11 +36,12 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
 
   function buildChunk(cx, cz) {
     const r = rngOf(cx, cz), g = new THREE.Group(), x0 = cx * CH, z0 = cz * CH, items = [], solid = [], key = cx + ',' + cz;
-    const geo = new THREE.PlaneGeometry(CH, CH, CH, CH).toNonIndexed(); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, col = [], c = new THREE.Color();
+    const geo = new THREE.PlaneGeometry(CH, CH, CH, CH); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, col = [], c = new THREE.Color();
     const path = r() < .45, pa = r() * Math.PI, meadow = r() < .3;
-    for (let i = 0; i < p.count; i += 3) { const lx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, lz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+    // สีพื้นต่อจุด (ไล่นุ่ม ไม่เป็นเหลี่ยม · ลายแบบ ข.)
+    for (let i = 0; i < p.count; i++) { const lx = p.getX(i), lz = p.getZ(i);
       const onPath = path && Math.abs(lx * Math.sin(pa) - lz * Math.cos(pa) + Math.sin((lx + lz) * .5) * .8) < .9;
-      const wx = x0 + CH / 2 + lx, wz = z0 + CH / 2 + lz, nz = Math.sin(wx * .23 + seed) * Math.cos(wz * .19 - seed) + Math.sin((wx + wz) * .11) * .6; c.setHex(onPath ? DIRT : GROUND[nz > .45 ? 2 : nz < -.45 ? 1 : 0]); if (meadow && !onPath) c.offsetHSL(.02, .05, .03); c.offsetHSL(0, 0, Math.sin(i * 7.1) * .015); for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b) }
+      const wx = x0 + CH / 2 + lx, wz = z0 + CH / 2 + lz, nz = Math.sin(wx * .23 + seed) * Math.cos(wz * .19 - seed) + Math.sin((wx + wz) * .11) * .6; c.setHex(onPath ? DIRT : GROUND[nz > .45 ? 2 : nz < -.45 ? 1 : 0]); if (meadow && !onPath) c.offsetHSL(.02, .04, .02); col.push(c.r, c.g, c.b) }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
     const gm = new THREE.Mesh(geo, groundMat); gm.position.set(x0 + CH / 2, 0, z0 + CH / 2); g.add(gm);
     const home = cx === 0 && cz === 0, spot = () => [x0 + .8 + r() * (CH - 1.6), z0 + .8 + r() * (CH - 1.6)], clear = (x, z, d) => home && Math.hypot(x, z) < d;
@@ -112,7 +114,7 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
     // ค่อยๆ เร่ง/ผ่อน (แบบ KEALEE): ความเร็วไหลเข้าหาทิศจอย · หันตัวนุ่มไปทางที่ดัน
     const L = Math.hypot(ix, iz), on = L > .1 && !frozen, k = on ? SPEED * Math.min(1, L) / L : 0; tv.set(ix * k, iz * k); vel.lerp(tv, Math.min(1, dt * (on ? 7 : 10))); if (on) face = Math.atan2(ix, iz);
     const sp = vel.length(); if (sp > .02) { const nx = pos.x + vel.x * dt, nz = pos.y + vel.y * dt; if (!blocked(nx, pos.y)) pos.x = nx; else vel.x *= .3; if (!blocked(pos.x, nz)) pos.y = nz; else vel.y *= .3; walked += sp * dt }
-    farmer.yawT = face; farmer.root.position.set(pos.x, 0, pos.y); animFarmer(farmer, sp / SPEED, dt, { work: !!busy });
+    farmer.yawT = face; farmer.root.position.set(pos.x, 0, pos.y); animFarmer(farmer, sp / SPEED, dt, { work: !!busy }); dust.update(dt, pos.x, pos.y, sp / SPEED);
     if (busy) { busy.t += dt; const it = busy.it, [a, b] = scr(it.x, 1.25, it.z); busy.ring.style.left = a + 'px'; busy.ring.style.top = b + 'px'; busy.ring.firstChild.style.width = Math.min(100, busy.t / busy.sec * 100) + '%'; it.o.rotation.z = Math.sin(T * 30) * .06; if (busy.t >= busy.sec) finish(it) }
     stream(); grace = Math.max(0, grace - dt); let hit = null;
     for (const c of near()) for (const it of c.items) { if (done.has(it.id)) { if (!it.dep) it.o.visible = false; continue }
@@ -146,7 +148,7 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
       const s = document.createElement('span'); s.className = 'd ' + it.t; s.style.left = 48 + dx / 14 * 44 + 'px'; s.style.top = 48 + dz / 14 * 44 + 'px'; radar.appendChild(s) }
     dist.textContent = `🧭 ${Math.round(walked)} ม.`;
   }
-  function render() { cam.position.set(pos.x, 12, pos.y + 7); cam.lookAt(pos.x, 0, pos.y + .4); renderer.render(scene, cam); if (active) drawUi() }
+  function render() { cam.position.set(pos.x, 10, pos.y + 9); cam.lookAt(pos.x, 0, pos.y - .2); renderer.render(scene, cam); if (active) drawUi() }
   return {
     start, update, render, pop, scr,
     resize: (w, h) => { cam.aspect = w / h; cam.fov = w / h < .7 ? 50 : 45; cam.updateProjectionMatrix() },
