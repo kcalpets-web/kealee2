@@ -239,7 +239,7 @@ function exEnd() {
   obs.observe(m, { attributes: true, attributeFilter: ['class'] });
 }
 // ---------- ⚔️ ต่อสู้ 1 ต่อ 1 (ผู้ออกแบบ 5 ธ.ค.): พาสัตว์ไป 3 ตัว · 🎒 กระเป๋า = เปลี่ยนตัว (เสียเทิร์น) · ตัวที่ล้มต้องเลือกตัวต่อไป · ไม่มีฟื้นเลือด · จำกัดเทิร์น (ครบ = แพ้) ----------
-let bv = null, bat = null, bctx = null, bbusy = false, bauto = false, bbag = false;
+let bv = null, bat = null, bctx = null, bbusy = false, bauto = localStorage.getItem('kealeefarm_auto') === '1', bbag = false; /* ออโต้จำค่าไว้ข้ามการสู้ */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // เริ่มต่อสู้จากแผนที่ · enc = [{k, lv, wild?, guardian?, gm?}] · ctx = { kind:'mob'|'lead', cap, label, kid, n }
 function startBattle(enc, ctx, msg) {
@@ -268,21 +268,21 @@ function batHud() {
       <div class="bbar"><span>HP</span><i class="hp"><i style="width:${q.hp / q.max * 100}%"></i></i><span>${q.hp}/${q.max}</span></div></div>${q === u ? '<span class="s">ในสนาม</span>' : q.hp <= 0 ? '<span class="s">หมดแรง</span>' : ''}</div>` }).join('')}</div>
       ${bat.need ? '' : '<div class="brow"><div class="btn off" data-bt="back">↩ กลับ</div></div>'}`;
   const main = `<div class="bme"><span class="bic">${u.ic}</span><div style="flex:1"><b>${u.name} · Lv ${u.lv}</b> <span class="s">ธาตุ${ELEM[u.el]} ${mulTxt(elemMul(u.el, fo.el))}</span>
-      <div class="bbar"><span>HP</span><i class="hp"><i style="width:${u.hp / u.max * 100}%"></i></i><span>${u.hp}/${u.max}</span></div><div class="bbar"><span>MP</span><i class="mp"><i style="width:${u.mp / u.mmax * 100}%"></i></i><span>${u.mp}/${u.mmax}</span></div></div></div>
+      <div class="bbar"><span>HP</span><i class="hp"><i style="width:${u.hp / u.max * 100}%"></i></i><span>${u.hp}/${u.max}</span></div></div></div>
       <div class="s" style="margin:4px 2px">${bauto ? 'ออโต้กำลังเล่น · แตะ ⏩ เพื่อเล่นเอง' : my ? 'เลือกสกิล' : `ตาของ ${fo.ic} ${fo.name}…`}</div>
-      <div class="bsk">${u.skills.map((k, i) => k.lock ? `<div class="sk lock"><span>🔒</span><div><b>${k.n}</b><small>ปลดล็อก Lv ${k.lv}</small></div></div>` : `<div class="sk ${my && u.mp >= k.mp ? '' : 'off'}" data-sk="${i}"><span>${k.ic}</span><div><b>${k.n}</b><small>${k.k === 'atk' ? 'พลัง ' + k.pow : 'ป้องกัน 2 เทิร์น'} · ${k.mp ? 'MP ' + k.mp : 'ไม่ใช้ MP'}</small></div></div>`).join('')}</div>
+      <div class="bsk">${u.skills.map((k, i) => k.lock ? `<div class="sk lock"><span>🔒</span><div><b>${k.n}</b><small>ปลดล็อก Lv ${k.lv}</small></div></div>` : `<div class="sk ${my && !u.cd[i] ? '' : 'off'}" data-sk="${i}"><span>${k.ic}</span><div><b>${k.n}</b><small>${k.k === 'atk' ? 'พลัง ' + k.pow : 'กัน 2 เทิร์น'}${u.cd[i] ? ' · ⏳ รอ' : k.cd ? ` · ⏳ พัก ${k.cd}` : ' · ทุกเทิร์น'}</small></div>${u.cd[i] ? `<em class="cdn">${u.cd[i]}</em>` : ''}</div>`).join('')}</div>
       <div class="brow"><div class="btn off ${my && BL.alive(bat, 'a').length > 1 ? '' : 'dim'}" data-bt="bag">🎒 กระเป๋า</div><div class="btn off ${my ? '' : 'dim'}" data-bt="flee">🏃 หนี</div></div>`;
   $('batHud').innerHTML = `<div class="atop"><span class="pill">${bctx.label}</span><span style="display:flex;gap:6px"><span class="pill ${bctx.cap && bat.round >= bctx.cap ? 'full' : ''}">เทิร์น ${bat.round}${bctx.cap ? '/' + bctx.cap : ''}</span><span class="pill tap ${bauto ? 'on' : ''}" data-bt="auto">⏩ ออโต้${bauto ? ' ✓' : ''}</span></span></div>
     <div class="border">${row}</div><div class="bpanel">${bbag && !bauto ? bag : main}</div>`;
 }
 $('batHud').addEventListener('click', e => {
   const t = e.target.closest('[data-sk],[data-bt],[data-sw]'); if (!t || !bat) return;
-  if (t.dataset.bt === 'auto') { bauto = !bauto; batHud(); if (bauto && !bbusy) runBattle(); return }
+  if (t.dataset.bt === 'auto') { bauto = !bauto; localStorage.setItem('kealeefarm_auto', bauto ? '1' : '0'); batHud(); if (bauto && !bbusy) runBattle(); return }
   if (t.dataset.bt === 'back') { bbag = false; return batHud() }
   if (bbusy || bat.over || BL.curSide(bat) !== 'a') return; const u = BL.active(bat, 'a');
   if (t.dataset.sw) return batAct({ t: 'switch', to: +t.dataset.sw });
   if (t.dataset.bt === 'bag') { if (BL.alive(bat, 'a').length < 2) return toast('ไม่มีตัวอื่นให้เปลี่ยน'); bbag = true; return batHud() }
-  if (t.dataset.sk) { const k = u.skills[+t.dataset.sk]; if (k.lock) return; if (u.mp < k.mp) return toast('MP ไม่พอ'); return batAct({ t: 'skill', i: +t.dataset.sk }) }
+  if (t.dataset.sk) { const k = u.skills[+t.dataset.sk]; if (k.lock) return; if (u.cd[+t.dataset.sk]) return toast(`⏳ ${k.n} พร้อมใช้อีก ${u.cd[+t.dataset.sk]} เทิร์น`); return batAct({ t: 'skill', i: +t.dataset.sk }) }
   if (t.dataset.bt === 'flee') return batAct({ t: 'flee', guardian: true }); /* หนีกลับแผนที่ได้เสมอ */
 });
 // รางวัลจากศัตรูที่ชนะ: EXP ทุกตัวในทีม (ได้ทันที) · เหรียญ (เข้ากระเป๋าของรอบ) · คืน { ups, exp, coin }
@@ -299,7 +299,7 @@ async function endBattle() {
     toast(`🏆 ชนะ! +${sp.exp} EXP · +${sp.coin}🪙`); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')); save(S) }
   else if (r === 'flee') toast('🏃 หนีกลับมาแล้ว');
   else { toast(capped ? `⌛ ครบ ${c.cap} เทิร์นแล้วยังไม่ชนะ` : '😵 ทีมหมดแรง'); await sleep(900) }
-  bv.setActive(false); $('batHud').classList.remove('on'); bat = null; bauto = false;
+  bv.setActive(false); $('batHud').classList.remove('on'); bat = null;
   if (r === 'lose') { if (!EL.leadDone(run)) run.over = 'lose'; else run.over = 'done'; mode = 'explore'; ex.update(0, false); return exEnd() }
   exResume(GRACE);
 }

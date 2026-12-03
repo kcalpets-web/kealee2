@@ -4,32 +4,32 @@
 export const BEATS = { fire: 'leaf', leaf: 'water', water: 'fire', earth: 'bolt', bolt: 'wind', wind: 'earth' };
 export const elemMul = (a, d) => BEATS[a] === d ? 1.5 : BEATS[d] === a ? .67 : 1;
 export const RAR_MUL = { B: 1, R: 1.15, E: 1.3, L: 1.5 };
-// ค่าพลัง Lv 1 ของแต่ละสายพันธุ์ (index = SPECIES) · โตตามเลเวล: HP +15%/Lv · อื่นๆ +10%/Lv · MP +2/Lv
+// ค่าพลัง Lv 1 ของแต่ละสายพันธุ์ (index = SPECIES) · โตตามเลเวล: HP +15%/Lv · อื่นๆ +10%/Lv
 export const PET_STATS = [
-  { hp: 62, mp: 20, atk: 12, def: 11, spd: 9 },  // ปุยใบ · ใบไม้ · อึด
-  { hp: 52, mp: 20, atk: 15, def: 9, spd: 11 },  // ไฟจุก · ไฟ · ตีแรง
-  { hp: 56, mp: 24, atk: 13, def: 10, spd: 10 }, // ฟองฟู · น้ำ · สมดุล
-  { hp: 68, mp: 18, atk: 12, def: 13, spd: 7 },  // หินปุ่ม · ดิน · ถึก
-  { hp: 50, mp: 20, atk: 13, def: 9, spd: 14 },  // ปีกฟ้า · ลม · เร็ว
-  { hp: 50, mp: 22, atk: 15, def: 8, spd: 13 },  // ประกาย · สายฟ้า · แรง+เร็ว
+  { hp: 62, atk: 12, def: 11, spd: 9 },  // ปุยใบ · ใบไม้ · อึด
+  { hp: 52, atk: 15, def: 9, spd: 11 },  // ไฟจุก · ไฟ · ตีแรง
+  { hp: 56, atk: 13, def: 10, spd: 10 }, // ฟองฟู · น้ำ · สมดุล
+  { hp: 68, atk: 12, def: 13, spd: 7 },  // หินปุ่ม · ดิน · ถึก
+  { hp: 50, atk: 13, def: 9, spd: 14 },  // ปีกฟ้า · ลม · เร็ว
+  { hp: 50, atk: 15, def: 8, spd: 13 },  // ประกาย · สายฟ้า · แรง+เร็ว
 ];
-export const statAt = (b, lv, mul = 1) => ({ hp: Math.round(b.hp * (1 + .15 * (lv - 1)) * mul), mp: b.mp + 2 * (lv - 1), atk: b.atk * (1 + .1 * (lv - 1)) * mul, def: b.def * (1 + .1 * (lv - 1)) * mul, spd: b.spd * (1 + .05 * (lv - 1)) });
-// สกิล (ผู้ออกแบบ 5 ธ.ค.: สู้ 1 ต่อ 1 · ไม่มีฟื้นเลือด): k = atk (ตี) · guard (ป้องกัน −30% ดาเมจ 2 เทิร์น) · pow = พลัง · mp = ค่า MP
+export const statAt = (b, lv, mul = 1) => ({ hp: Math.round(b.hp * (1 + .15 * (lv - 1)) * mul), atk: b.atk * (1 + .1 * (lv - 1)) * mul, def: b.def * (1 + .1 * (lv - 1)) * mul, spd: b.spd * (1 + .05 * (lv - 1)) });
+// สกิล (ผู้ออกแบบ 5 ธ.ค.: สู้ 1 ต่อ 1 · ไม่มีฟื้นเลือด): k = atk (ตี) · guard (ป้องกัน −30% ดาเมจ 2 เทิร์น) · pow = พลัง · cd = คูลดาวน์ (ใช้แล้วต้องรอกี่เทิร์นของตัวเอง · ผู้ออกแบบ 6 ธ.ค.: ไม่มี MP)
 // สกิล 4 = ท่าไม้ตาย ตีแรงสุด
 export const SKILL_LV = [1, 5, 10, 15];
 export const SKILLS = {
-  leaf: [{ n: 'ใบมีดคม', ic: '🍃', k: 'atk', pow: 40, mp: 0 }, { n: 'ระเบิดเมล็ด', ic: '🌰', k: 'atk', pow: 70, mp: 10 }, { n: 'เกราะเถาวัลย์', ic: '🛡️', k: 'guard', pow: .3, mp: 8 }, { n: 'พายุใบไม้', ic: '🌿', k: 'atk', pow: 100, mp: 18 }],
-  fire: [{ n: 'กัดไฟ', ic: '🔥', k: 'atk', pow: 40, mp: 0 }, { n: 'ลูกไฟ', ic: '☄️', k: 'atk', pow: 70, mp: 10 }, { n: 'ขนร้อน', ic: '🛡️', k: 'guard', pow: .3, mp: 8 }, { n: 'พายุเพลิง', ic: '🌋', k: 'atk', pow: 100, mp: 18 }],
-  water: [{ n: 'ฟองน้ำ', ic: '🫧', k: 'atk', pow: 40, mp: 0 }, { n: 'ปืนฉีดน้ำ', ic: '💦', k: 'atk', pow: 70, mp: 10 }, { n: 'ม่านฟอง', ic: '🛡️', k: 'guard', pow: .3, mp: 8 }, { n: 'คลื่นยักษ์', ic: '🌊', k: 'atk', pow: 100, mp: 18 }],
-  earth: [{ n: 'พุ่งชน', ic: '💥', k: 'atk', pow: 40, mp: 0 }, { n: 'หินกระแทก', ic: '🪨', k: 'atk', pow: 70, mp: 10 }, { n: 'เกราะหิน', ic: '🛡️', k: 'guard', pow: .3, mp: 8 }, { n: 'แผ่นดินไหว', ic: '🌋', k: 'atk', pow: 100, mp: 18 }],
-  wind: [{ n: 'ปีกตบ', ic: '🪶', k: 'atk', pow: 40, mp: 0 }, { n: 'ใบมีดลม', ic: '🌀', k: 'atk', pow: 70, mp: 10 }, { n: 'ลมหนุน', ic: '🛡️', k: 'guard', pow: .3, mp: 8 }, { n: 'ทอร์นาโด', ic: '🌪️', k: 'atk', pow: 100, mp: 18 }],
-  bolt: [{ n: 'ประจุไฟฟ้า', ic: '⚡', k: 'atk', pow: 40, mp: 0 }, { n: 'สายฟ้าฟาด', ic: '🌩️', k: 'atk', pow: 70, mp: 10 }, { n: 'ไฟฟ้าสถิต', ic: '🛡️', k: 'guard', pow: .3, mp: 8 }, { n: 'ฟ้าผ่ากระจาย', ic: '✨', k: 'atk', pow: 100, mp: 18 }],
+  leaf: [{ n: 'ใบมีดคม', ic: '🍃', k: 'atk', pow: 40, cd: 0 }, { n: 'ระเบิดเมล็ด', ic: '🌰', k: 'atk', pow: 70, cd: 1 }, { n: 'เกราะเถาวัลย์', ic: '🛡️', k: 'guard', pow: .3, cd: 3 }, { n: 'พายุใบไม้', ic: '🌿', k: 'atk', pow: 100, cd: 3 }],
+  fire: [{ n: 'กัดไฟ', ic: '🔥', k: 'atk', pow: 40, cd: 0 }, { n: 'ลูกไฟ', ic: '☄️', k: 'atk', pow: 70, cd: 1 }, { n: 'ขนร้อน', ic: '🛡️', k: 'guard', pow: .3, cd: 3 }, { n: 'พายุเพลิง', ic: '🌋', k: 'atk', pow: 100, cd: 3 }],
+  water: [{ n: 'ฟองน้ำ', ic: '🫧', k: 'atk', pow: 40, cd: 0 }, { n: 'ปืนฉีดน้ำ', ic: '💦', k: 'atk', pow: 70, cd: 1 }, { n: 'ม่านฟอง', ic: '🛡️', k: 'guard', pow: .3, cd: 3 }, { n: 'คลื่นยักษ์', ic: '🌊', k: 'atk', pow: 100, cd: 3 }],
+  earth: [{ n: 'พุ่งชน', ic: '💥', k: 'atk', pow: 40, cd: 0 }, { n: 'หินกระแทก', ic: '🪨', k: 'atk', pow: 70, cd: 1 }, { n: 'เกราะหิน', ic: '🛡️', k: 'guard', pow: .3, cd: 3 }, { n: 'แผ่นดินไหว', ic: '🌋', k: 'atk', pow: 100, cd: 3 }],
+  wind: [{ n: 'ปีกตบ', ic: '🪶', k: 'atk', pow: 40, cd: 0 }, { n: 'ใบมีดลม', ic: '🌀', k: 'atk', pow: 70, cd: 1 }, { n: 'ลมหนุน', ic: '🛡️', k: 'guard', pow: .3, cd: 3 }, { n: 'ทอร์นาโด', ic: '🌪️', k: 'atk', pow: 100, cd: 3 }],
+  bolt: [{ n: 'ประจุไฟฟ้า', ic: '⚡', k: 'atk', pow: 40, cd: 0 }, { n: 'สายฟ้าฟาด', ic: '🌩️', k: 'atk', pow: 70, cd: 1 }, { n: 'ไฟฟ้าสถิต', ic: '🛡️', k: 'guard', pow: .3, cd: 3 }, { n: 'ฟ้าผ่ากระจาย', ic: '✨', k: 'atk', pow: 100, cd: 3 }],
 };
 // ศัตรู: ค่าพลัง Lv 1 · skills = สกิลที่ใช้ (index ใน SKILLS ของธาตุ) · drop = ของเข้ากระเป๋าผจญภัย
 export const FOES = {
-  shroom: { name: 'เห็ดหัวร้อน', ic: '🍄', el: 'leaf', st: { hp: 42, mp: 10, atk: 11, def: 9, spd: 8 }, skills: [0, 1], drop: { fiber: 2 }, coin: 6 },
-  stump: { name: 'ตอหนาม', ic: '🪵', el: 'earth', st: { hp: 54, mp: 10, atk: 11, def: 11, spd: 6 }, skills: [0, 1], drop: { wood: 3 }, coin: 8 },
-  kingStump: { name: 'ราชาตอไม้', ic: '👑', el: 'earth', st: { hp: 70, mp: 30, atk: 13, def: 12, spd: 8 }, skills: [0, 1, 2, 3], drop: { wood: 10, stone: 6 }, coin: 120, boss: 1 },
+  shroom: { name: 'เห็ดหัวร้อน', ic: '🍄', el: 'leaf', st: { hp: 42, atk: 11, def: 9, spd: 8 }, skills: [0, 1], drop: { fiber: 2 }, coin: 6 },
+  stump: { name: 'ตอหนาม', ic: '🪵', el: 'earth', st: { hp: 54, atk: 11, def: 11, spd: 6 }, skills: [0, 1], drop: { wood: 3 }, coin: 8 },
+  kingStump: { name: 'ราชาตอไม้', ic: '👑', el: 'earth', st: { hp: 70, atk: 13, def: 12, spd: 8 }, skills: [0, 1, 2, 3], drop: { wood: 10, stone: 6 }, coin: 120, boss: 1 },
 };
 // ตัวคุม (ในด่าน) ค่าเริ่มต้น HP ×1.8 พลัง ×1.1 · ตัวใหญ่ · แต่ละด่านตั้งเองได้ใน src/data/stages.js
 export const FOE_MUL = { hp: .8, atk: .78 }; // ศัตรูอ่อนกว่าสัตว์เลขเดียวกันเล็กน้อย (ต้นเกมมีสัตว์ตัวเดียว)

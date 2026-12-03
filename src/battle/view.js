@@ -27,7 +27,7 @@ export function createBattleView({ renderer, canvas, overlay, hooks }) {
       U.set(u.id, { u, o, home: new THREE.Vector3(x, 0, z), s, tag, h: new THREE.Box3().setFromObject(o).max.y, vis: i === 0 }); o.visible = i === 0 }) }
     refresh();
   }
-  function refresh() { for (const v of U.values()) { const u = v.u; v.tag.innerHTML = `<b>${u.ic} ${u.name} Lv${u.lv}</b><i class="hp"><i style="width:${u.hp / u.max * 100}%"></i></i>${u.side === 'a' ? `<i class="mp"><i style="width:${u.mp / u.mmax * 100}%"></i></i>` : ''}`; v.tag.classList.toggle('dead', u.hp <= 0); v.tag.classList.toggle('guard', !!u.guard) } }
+  function refresh() { for (const v of U.values()) { const u = v.u; v.tag.innerHTML = `<b>${u.ic} ${u.name} Lv${u.lv}</b><i class="hp"><i style="width:${u.hp / u.max * 100}%"></i></i>`; v.tag.classList.toggle('dead', u.hp <= 0); v.tag.classList.toggle('guard', !!u.guard) } }
   function toScreen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(cam), r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left - o.left, (1 - v.y) / 2 * r.height + r.top - o.top] }
   const tween = (sec, f) => new Promise(res => tw.push({ t: 0, sec, f, res }));
   const wait = sec => tween(sec, () => {});

@@ -30,4 +30,8 @@ for (const [kid, L] of Object.entries(STAGES)) L.forEach((st, i) => { ok(st.q &&
 // เพดานเทิร์น: ครบแล้วยังไม่ชนะ = แพ้
 { const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 1 }, 0)], [BL.foeUnit('stump', 1, 0, { gm: { hp: 12, pow: .2 } })], { cap: 4 }); let g = 0; while (!B.over && g++ < 99) BL.act(B, BL.ai(B)); ok(B.over === 'lose' && B.capped && B.round === 4, 'ครบเพดานเทิร์น = แพ้') }
 { const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 15 }, 0)], SL.foes('k1', 1).map((e, i) => BL.foeUnit(e.k, e.lv, i, e)), { cap: LEAD_CAP(STAGES.k1[0]) }); let g = 0; while (!B.over && g++ < 99) BL.act(B, BL.ai(B)); ok(B.over === 'win' && !B.capped, 'ชนะก่อนครบเทิร์น') }
+// คูลดาวน์ (ไม่มี MP): ใช้ท่าแรงแล้วต้องรอ cd เทิร์นของตัวเอง · ท่าพื้นฐานใช้ได้ทุกเทิร์น
+{ const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 15 }, 0)], [BL.foeUnit('stump', 1, 0, { gm: { hp: 60, pow: .2 } })]), u = B.units[0], k = u.skills[3], my = () => { while (!B.over && BL.curSide(B) !== 'a') BL.act(B, BL.ai(B)) };
+  ok(u.mp === undefined && BL.ready(u, 3) && k.cd > 0, 'ไม่มี MP · ท่าแรงพร้อมตั้งแต่ต้น'); my(); BL.act(B, { t: 'skill', i: 3 }); my(); ok(!BL.ready(u, 3) && u.cd[3] === k.cd && BL.ready(u, 0), 'ใช้แล้วติดคูลดาวน์ ' + u.cd);
+  const r = B.round; BL.act(B, { t: 'skill', i: 3 }); ok(B.round > r || B.over || BL.curSide(B) !== 'a', 'กดท่าที่ติดคูลดาวน์ = ใช้ท่าพื้นฐานแทน'); for (let i = 1; i < k.cd; i++) { my(); BL.act(B, { t: 'skill', i: 0 }) } my(); ok(BL.ready(u, 3), 'ครบคูลดาวน์ใช้ได้อีก') }
 if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');
