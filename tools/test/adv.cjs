@@ -23,6 +23,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   }
   await shot('3-gathered'); const bag = await ev(() => __kf.advLogic.bagCount(__kf.S)); if (bag < 6) errs.push('เก็บของได้น้อยไป: ' + bag);
   const mob = await ev(() => __kf.adv.mobs.length); if (mob < 3) errs.push('ไม่เห็นมอนสเตอร์/สัตว์ป่า');
+  for (let i = 0; i < 30 && await ev(() => !!__kf.bat); i++) { await ev(() => { const f = document.querySelector('[data-bt="flee"]:not(.dim)'); f && f.click() }); await p.waitForTimeout(700) } // มอนสเตอร์เดินมาชนระหว่างเก็บของ → หนี
+  await p.waitForTimeout(400);
   await p.click('[data-av="bag"]'); await p.waitForTimeout(300); await shot('4-bag'); await ev(() => document.querySelector('#modal [data-x]').click());
   const inv0 = await ev(() => ({ ...__kf.S.inv })); await p.click('[data-av="home"]'); await p.waitForTimeout(1200); await shot('5-home');
   const inv1 = await ev(() => __kf.S.inv), gain = ['wood', 'stone', 'berry', 'fiber'].reduce((a, k) => a + (inv1[k] || 0) - (inv0[k] || 0), 0);

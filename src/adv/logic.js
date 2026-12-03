@@ -1,7 +1,7 @@
 // KEALEE FARM · ตรรกะผจญภัย (ไม่มีภาพ · ทดสอบใน node ได้)
 // แผนที่พื้นที่: ช่อง (x,z) · x ∈ [0,w) · z ∈ [0,h) · ทางเข้า/ออกอยู่ขอบล่างกลาง
 import { AREAS, KINGDOMS, NODES, BAG_CAP } from '../data/adv.js';
-import { AREA_FOES, MOB_RESPAWN, PACK } from '../data/battle.js';
+import { AREA_FOES, MOB_RESPAWN, PACK, GUARD_MUL } from '../data/battle.js';
 
 const rng = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const key = (x, z) => x + ',' + z;
@@ -71,7 +71,7 @@ export function beat(s, aid, i, now = Date.now()) { const a = ensure(s); a.beat 
 // ศัตรูที่เจอ: ตัวที่ชน + ตัวเสริม (ตามพื้นที่) · ตัวคุม = ตัวคุม + ลูกน้อง · คืน [{k, lv, wild?, guardian?}]
 export function encounter(aid, sp, rnd = Math.random) {
   const F = AREA_FOES[aid], A = AREAS[aid], lv = () => F.lv[0] + Math.floor(rnd() * (F.lv[1] - F.lv[0] + 1));
-  if (sp.guard) return [{ k: F.guard.k, lv: F.guard.lv, guardian: true }, ...F.guard.minions.map(k => ({ k, lv: F.lv[1] }))];
+  if (sp.guard) { const g = F.guard; return [{ k: g.k, lv: g.lv, guardian: true, gm: { hp: g.hp || GUARD_MUL.hp, pow: g.pow || GUARD_MUL.pow } }, ...g.minions.map(k => ({ k, lv: g.mlv || F.lv[1] }))] }
   const first = sp.pet != null ? { k: 'pet', wild: sp.pet, lv: lv() } : { k: sp.k, lv: lv() }, out = [first];
   for (let n = 1; n < (PACK[aid] || 1); n++) out.push({ k: A.mobs.length ? A.mobs[Math.floor(rnd() * A.mobs.length)] : sp.k, lv: lv() });
   return out;

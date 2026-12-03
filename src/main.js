@@ -10,7 +10,7 @@ import { createHomeView } from './home/view.js';
 import * as H from './home/logic.js';
 import { createBattleView } from './battle/view.js';
 import * as BL from './battle/logic.js';
-import { FOES, expFor } from './data/battle.js';
+import { FOES, expFor, elemMul } from './data/battle.js';
 import { FURN, ROOM } from './data/home.js';
 import * as A from './adv/logic.js';
 import { KINGDOMS, AREAS, NODES, BAG_CAP } from './data/adv.js';
@@ -152,49 +152,52 @@ function onNode(n) {
   if (A.bagCount(S) >= BAG_CAP) return toast('🎒 กระเป๋าเต็ม · กลับฟาร์มก่อน');
   adv.work(n, NODES[n.k].sec, () => { const r = A.gather(S, S.adv.cur, n.i); if (!r) return; if (r.got) adv.pop(n.x + .5, n.z + .5, Object.entries(r.got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (r.full) toast('🎒 กระเป๋าเต็มแล้ว!'); adv.refreshNodes(); advHud(); save(S) });
 }
-// ---------- ⚔️ ต่อสู้ (ผู้ออกแบบ 4 ธ.ค.): สัตว์ในทีม 3 ตัว · ชนะตัวคุม = ผ่านพื้นที่ · สัตว์ป่าสู้ได้ · HP เต็มเองหลังจบ ----------
-let bv = null, bat = null, bctx = null, bbusy = false, bauto = false;
+// ---------- ⚔️ ต่อสู้ 1 ต่อ 1 (ผู้ออกแบบ 5 ธ.ค.): พาสัตว์ไป 3 ตัว · 🎒 กระเป๋า = เปลี่ยนตัว (เสียเทิร์น) · ตัวที่ล้มต้องเลือกตัวต่อไป · ไม่มีฟื้นเลือด · ชนะตัวคุม = ผ่านพื้นที่ ----------
+let bv = null, bat = null, bctx = null, bbusy = false, bauto = false, bbag = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function onBump(mb) {
   if (mode !== 'adv' || bat) return; const aid = S.adv.cur, team = S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean); if (!team.length) return toast('ยังไม่มีสัตว์ในทีม');
   if (!bv) bv = createBattleView({ renderer: R, canvas: cv, overlay: ov, hooks: {} });
-  const enc = A.encounter(aid, mb); bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild })));
-  bctx = { aid, mb, guard: !!mb.guard }; bbusy = false;
-  adv.setActive(false); mode = 'battle'; bv.start(bat); bv.setActive(true); bv.setTarget(BL.alive(bat, 'f')[0].id); resize();
-  $('advHud').classList.remove('on'); $('batHud').classList.add('on'); toast(mb.guard ? '⚔️ ตัวคุมพื้นที่! ชนะเพื่อผ่านพื้นที่' : mb.pet != null ? '🐾 สัตว์ป่าเข้ามาสู้!' : '⚔️ เจอมอนสเตอร์!'); runBattle();
+  const enc = A.encounter(aid, mb); bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm })));
+  bctx = { aid, mb, guard: !!mb.guard }; bbusy = false; bbag = false;
+  adv.setActive(false); mode = 'battle'; bv.start(bat); bv.setActive(true); resize();
+  $('advHud').classList.remove('on'); $('batHud').classList.add('on'); toast(mb.guard ? '⚔️ ตัวคุมพื้นที่! ชนะเพื่อผ่านพื้นที่' : mb.pet != null ? '🐾 สัตว์ป่าเข้ามาสู้!' : enc.length > 1 ? `⚔️ เจอมอนสเตอร์ ${enc.length} ตัว! ออกมาทีละตัว` : '⚔️ เจอมอนสเตอร์!'); runBattle();
 }
 async function runBattle() {
   while (bat && !bat.over) {
-    const u = BL.cur(bat); if (u.side === 'a' && !bauto) { bbusy = false; const t = bv.target && BL.unit(bat, bv.target); if (!t || t.hp <= 0) bv.setTarget(BL.alive(bat, 'f')[0].id); return batHud() }
-    bbusy = true; batHud(); await sleep(u.side === 'f' ? 350 : 200); if (!bat) return; await bv.play(BL.act(bat, BL.ai(bat)));
+    if (BL.curSide(bat) === 'a' && !bauto) { bbusy = false; bbag = bbag || !!bat.need; return batHud() }
+    const f = BL.curSide(bat) === 'f'; bbusy = true; batHud(); await sleep(f ? 350 : 200); if (!bat) return; await bv.play(BL.act(bat, BL.ai(bat)));
   }
   if (bat) endBattle();
 }
-async function batAct(a) { if (!bat || bbusy || bat.over) return; bbusy = true; batHud(); await bv.play(BL.act(bat, a)); runBattle() }
-const berries = () => (S.adv.bag.berry || 0) + (S.inv.berry || 0);
+async function batAct(a) { if (!bat || bbusy || bat.over) return; bbusy = true; bbag = false; batHud(); await bv.play(BL.act(bat, a)); runBattle() }
+const mulTxt = m => m > 1 ? '<b style="color:#3a9a2a">ชนะทาง</b>' : m < 1 ? '<b style="color:#c0503a">แพ้ทาง</b>' : '';
 function batHud() {
-  if (!bat) return; const u = BL.cur(bat), my = u && u.side === 'a' && !bbusy && !bat.over, aid = bctx.aid, n = berries();
-  const order = bat.queue.slice(0, 7).map((id, i) => { const q = BL.unit(bat, id); return `<span class="bo ${q.side}${i ? '' : ' cur'}">${q.ic}</span>` }).join('<i>›</i>');
-  $('batHud').innerHTML = `<div class="atop"><span class="pill">${bctx.guard ? '⚔️ ตัวคุม · ' : ''}${AREAS[aid].name}</span><span style="display:flex;gap:6px"><span class="pill">เทิร์น ${bat.round}</span><span class="pill tap ${bauto ? 'on' : ''}" data-bt="auto">⏩ ออโต้${bauto ? ' ✓' : ''}</span></span></div>
-    <div class="border"><span class="s">ลำดับ</span>${order}</div>
-    <div class="bpanel">${u && u.side === 'a' ? `<div class="bme"><span class="bic">${u.ic}</span><div style="flex:1"><b>${u.name} · Lv ${u.lv}</b> <span class="s">ธาตุ${ELEM[u.el]}</span>
+  if (!bat) return; const u = BL.active(bat, 'a'), fo = BL.active(bat, 'f'), my = BL.curSide(bat) === 'a' && !bbusy && !bat.over, aid = bctx.aid, team = BL.side(bat, 'a'), foes = BL.side(bat, 'f');
+  const row = `<span class="s">ทีม</span>${team.map(q => `<span class="bo a${q === u ? ' cur' : ''}${q.hp <= 0 ? ' ko' : ''}">${q.ic}<i style="width:${q.hp / q.max * 100}%"></i></span>`).join('')}
+    <span class="s" style="margin-left:auto">ศัตรู</span>${foes.map(q => `<span class="bo f${q === fo ? ' cur' : ''}${q.hp <= 0 ? ' ko' : ''}">${q.ic}</span>`).join('')}`;
+  const bag = `<div class="s" style="margin:2px 2px 6px">${bat.need ? `😵 ${u.name} หมดแรง! เลือกตัวต่อไป` : '🎒 เปลี่ยนตัว · ใช้ 1 เทิร์น'}</div><div class="bteam">${team.map((q, i) => { const off = q.hp <= 0 || q === u || !my;
+      return `<div class="row ${off ? 'off' : ''}" ${off ? '' : `data-sw="${i}"`}><span class="ic">${q.ic}</span><div style="flex:1"><b>${q.name} Lv ${q.lv}</b> <span class="s">ธาตุ${ELEM[q.el]} ${q.hp > 0 ? mulTxt(elemMul(q.el, fo.el)) : ''}</span>
+      <div class="bbar"><span>HP</span><i class="hp"><i style="width:${q.hp / q.max * 100}%"></i></i><span>${q.hp}/${q.max}</span></div></div>${q === u ? '<span class="s">ในสนาม</span>' : q.hp <= 0 ? '<span class="s">หมดแรง</span>' : ''}</div>` }).join('')}</div>
+      ${bat.need ? '' : '<div class="brow"><div class="btn off" data-bt="back">↩ กลับ</div></div>'}`;
+  const main = `<div class="bme"><span class="bic">${u.ic}</span><div style="flex:1"><b>${u.name} · Lv ${u.lv}</b> <span class="s">ธาตุ${ELEM[u.el]} ${mulTxt(elemMul(u.el, fo.el))}</span>
       <div class="bbar"><span>HP</span><i class="hp"><i style="width:${u.hp / u.max * 100}%"></i></i><span>${u.hp}/${u.max}</span></div><div class="bbar"><span>MP</span><i class="mp"><i style="width:${u.mp / u.mmax * 100}%"></i></i><span>${u.mp}/${u.mmax}</span></div></div></div>
-      <div class="s" style="margin:4px 2px">${bauto ? 'ออโต้กำลังเล่น · แตะ ⏩ เพื่อเล่นเอง' : 'เลือกสกิล · แตะศัตรูเพื่อเปลี่ยนเป้า ▼'}</div>
-      <div class="bsk">${u.skills.map((k, i) => k.lock ? `<div class="sk lock"><span>🔒</span><div><b>${k.n}</b><small>ปลดล็อก Lv ${k.lv}</small></div></div>` : `<div class="sk ${my && u.mp >= k.mp ? '' : 'off'}" data-sk="${i}"><span>${k.ic}</span><div><b>${k.n}</b><small>${k.k === 'atk' ? 'พลัง ' + k.pow : k.k === 'aoe' ? 'ตีทุกตัว ' + k.pow : k.k === 'heal' ? 'ฟื้นทีม ' + k.pow * 100 + '%' : 'ป้องกัน 2 เทิร์น'} · ${k.mp ? 'MP ' + k.mp : 'ไม่ใช้ MP'}</small></div></div>`).join('')}</div>`
-      : `<div class="bwait">${bat.over ? '' : `ตาของ ${u ? u.ic + ' ' + u.name : ''}…`}</div>`}
-      <div class="brow"><div class="btn off ${my && n ? '' : 'dim'}" data-bt="item">🫐 เบอร์รี่ ×${n}</div><div class="btn off ${my ? '' : 'dim'}" data-bt="flee">🏃 หนี</div></div></div>`;
+      <div class="s" style="margin:4px 2px">${bauto ? 'ออโต้กำลังเล่น · แตะ ⏩ เพื่อเล่นเอง' : my ? 'เลือกสกิล' : `ตาของ ${fo.ic} ${fo.name}…`}</div>
+      <div class="bsk">${u.skills.map((k, i) => k.lock ? `<div class="sk lock"><span>🔒</span><div><b>${k.n}</b><small>ปลดล็อก Lv ${k.lv}</small></div></div>` : `<div class="sk ${my && u.mp >= k.mp ? '' : 'off'}" data-sk="${i}"><span>${k.ic}</span><div><b>${k.n}</b><small>${k.k === 'atk' ? 'พลัง ' + k.pow : 'ป้องกัน 2 เทิร์น'} · ${k.mp ? 'MP ' + k.mp : 'ไม่ใช้ MP'}</small></div></div>`).join('')}</div>
+      <div class="brow"><div class="btn off ${my && BL.alive(bat, 'a').length > 1 ? '' : 'dim'}" data-bt="bag">🎒 กระเป๋า</div><div class="btn off ${my ? '' : 'dim'}" data-bt="flee">🏃 หนี</div></div>`;
+  $('batHud').innerHTML = `<div class="atop"><span class="pill">${bctx.guard ? '⚔️ ตัวคุม · ' : ''}${AREAS[aid].name}</span><span style="display:flex;gap:6px"><span class="pill">เทิร์น ${bat.round}</span><span class="pill tap ${bauto ? 'on' : ''}" data-bt="auto">⏩ ออโต้${bauto ? ' ✓' : ''}</span></span></div>
+    <div class="border">${row}</div><div class="bpanel">${bbag && !bauto ? bag : main}</div>`;
 }
 $('batHud').addEventListener('click', e => {
-  const tg = e.target.closest('[data-tg]'); if (tg && tg.classList.contains('f')) { const q = BL.unit(bat, tg.dataset.tg); if (q && q.hp > 0) { bv.setTarget(q.id) } return }
-  const t = e.target.closest('[data-sk],[data-bt]'); if (!t || !bat) return; const u = BL.cur(bat);
+  const t = e.target.closest('[data-sk],[data-bt],[data-sw]'); if (!t || !bat) return;
   if (t.dataset.bt === 'auto') { bauto = !bauto; batHud(); if (bauto && !bbusy) runBattle(); return }
-  if (bbusy || !u || u.side !== 'a') return;
-  if (t.dataset.sk) { const k = u.skills[+t.dataset.sk]; if (u.mp < k.mp) return toast('MP ไม่พอ'); return batAct({ t: 'skill', i: +t.dataset.sk, target: bv.target }) }
-  if (t.dataset.bt === 'item') { if (!berries()) return toast('ไม่มีเบอร์รี่ · เก็บจากพุ่มเบอร์รี่ในพื้นที่'); if (S.adv.bag.berry) S.adv.bag.berry--; else S.inv.berry--; const low = BL.alive(bat, 'a').sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; return batAct({ t: 'item', target: low.id }) }
+  if (t.dataset.bt === 'back') { bbag = false; return batHud() }
+  if (bbusy || bat.over || BL.curSide(bat) !== 'a') return; const u = BL.active(bat, 'a');
+  if (t.dataset.sw) return batAct({ t: 'switch', to: +t.dataset.sw });
+  if (t.dataset.bt === 'bag') { if (BL.alive(bat, 'a').length < 2) return toast('ไม่มีตัวอื่นให้เปลี่ยน'); bbag = true; return batHud() }
+  if (t.dataset.sk) { const k = u.skills[+t.dataset.sk]; if (k.lock) return; if (u.mp < k.mp) return toast('MP ไม่พอ'); return batAct({ t: 'skill', i: +t.dataset.sk }) }
   if (t.dataset.bt === 'flee') return batAct({ t: 'flee', guardian: bctx.guard });
 });
-ov.addEventListener('click', e => { if (mode !== 'battle' || !bat) return; const tg = e.target.closest('.bTag.f'); if (tg) { const q = BL.unit(bat, tg.dataset.tg); if (q && q.hp > 0) bv.setTarget(q.id); return } });
-cv.addEventListener('click', e => { if (mode !== 'battle' || !bat) return; const id = bv.pick(e.clientX, e.clientY); if (id) bv.setTarget(id) });
 function endBattle() {
   const r = bat.over, { aid, mb, guard } = bctx; let html = '';
   if (r === 'win') {
@@ -208,7 +211,7 @@ function endBattle() {
     else A.beat(S, aid, mb.i);
     html = `<h2>🏆 ชนะ!</h2><div class="list">${rows}${extra}</div><div class="grid" style="margin-top:8px"><div class="cell"><span>🪙</span><b>+${coin}</b></div>${Object.entries(got).map(([k, v]) => `<div class="cell"><span>${ITEMS[k].ic}</span><b>+${v}</b><small>${ITEMS[k].name}</small></div>`).join('')}</div>${Object.keys(got).length < Object.keys(drop).length ? '<div class="s" style="text-align:center">🎒 กระเป๋าเต็ม ของบางส่วนเก็บไม่ได้</div>' : ''}
       <div class="btn big" data-x style="margin-top:10px">กลับไปสำรวจ</div>`;
-  } else if (r === 'lose') html = `<h2>😵 แพ้…</h2><div class="s" style="text-align:center;margin:8px 0">ทีมกลับไปพักที่ฟาร์ม · ของในกระเป๋ายังอยู่ครบ<br>ลองให้อาหารเพิ่มเลเวล หรือหาสัตว์ที่ชนะทางธาตุ</div><div class="btn big" data-x>กลับฟาร์ม</div>`;
+  } else if (r === 'lose') html = `<h2>😵 แพ้…</h2><div class="s" style="text-align:center;margin:8px 0">ทีมกลับไปพักที่ฟาร์ม · ของในกระเป๋ายังอยู่ครบ<br>กลับไปฝึกน้องให้เก่งขึ้น หรือพาตัวที่ชนะทางธาตุมาด้วย</div><div class="btn big" data-x>กลับฟาร์ม</div>`;
   save(S); const done = () => { bv.setActive(false); $('batHud').classList.remove('on'); bat = null; bauto = false; if (r === 'lose') { mode = 'adv'; leaveArea() } else { mode = 'adv'; adv.setActive(true); adv.refreshMobs(); $('advHud').classList.add('on'); advHud(); resize() } };
   if (r === 'flee') { toast('🏃 หนีมาได้'); return done() }
   pop(html); const m = $('modal'), obs = new MutationObserver(() => { if (!m.classList.contains('on')) { obs.disconnect(); done() } }); obs.observe(m, { attributes: true, attributeFilter: ['class'] });
