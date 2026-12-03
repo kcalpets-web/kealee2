@@ -1,28 +1,39 @@
 // KEALEE FARM · ด่านย่อยแบบเส้นทาง (ผู้ออกแบบ 5 ธ.ค.) · อาณาจักรละ 15 ด่าน · เก็บ ⭐ ด่านละ 3 ดวง
-// ⭐ ชนะ · ⭐⭐ ไม่มีน้องล้ม · ⭐⭐⭐ ชนะภายใน turns เทิร์น · ไม่มีพลังงาน เล่นซ้ำได้ไม่จำกัด
-// mat = วัตถุดิบประจำด่าน [ของ, จำนวน] (ผู้ออกแบบ 5 ธ.ค.: ไม่มีโหมดสำรวจ · ด่านแจกวัตถุดิบ ไม่ง่ายเกินไป)
+// ดาว = เควส 3 ข้อ (ดูด้านล่าง) · turns = เกณฑ์เทิร์นเดิม (ใช้คิดเพดานเทิร์นหัวหน้า) · ไม่มีพลังงาน เล่นซ้ำได้ไม่จำกัด
+// mat = วัตถุดิบประจำด่าน [ของ, จำนวน] · เจอบ่อยกว่าวัตถุดิบอื่นบนแผนที่ของด่านนั้น
 // m = ตัวคูณความแรงทั้งด่าน (HP ×m · พลัง ×1+(m-1)×.3) · foe: [ชนิด, เลเวล] หรือ ['pet', เลเวล, สายพันธุ์] · g = ตัวคุม (HP/พลังคูณ) · bp = แบบแปลนที่ได้ตอนผ่านครั้งแรก (= id พื้นที่สำรวจ · เปิดพื้นที่สำรวจถัดไป)
 export const KINGDOMS = [{ id: 'k1', name: 'ทุ่งต้นกล้า', ic: '🌿' }];
 export const STAGES = {
   k1: [
-    { foes: [['shroom', 1]], mat: ['fiber', 3], turns: 4 },
-    { foes: [['shroom', 1], ['stump', 1]], mat: ['wood', 3], turns: 6 },
-    { foes: [['stump', 2]], mat: ['stone', 4], g: {}, bp: 'k1a1', turns: 8 },
-    { foes: [['stump', 3], ['shroom', 2]], mat: ['stone', 3], turns: 7 },
-    { foes: [['pet', 3, 0], ['shroom', 3]], mat: ['fiber', 4], turns: 7 },
-    { foes: [['shroom', 5], ['stump', 4]], mat: ['wood', 6], g: { hp: 3.6, pow: 1.3 }, bp: 'k1a2', turns: 10 },
-    { foes: [['stump', 5], ['shroom', 5]], mat: ['wood', 4], m: 1.8, turns: 10 },
-    { foes: [['pet', 5, 2], ['shroom', 6]], mat: ['stone', 4], m: 2.1, turns: 10 },
-    { foes: [['shroom', 7], ['stump', 6]], mat: ['fiber', 6], g: { hp: 3.8, pow: 1.42 }, bp: 'k1a3', turns: 13 },
-    { foes: [['stump', 7], ['stump', 7]], mat: ['wood', 5], m: 1.7, turns: 14 },
-    { foes: [['pet', 7, 3], ['shroom', 8], ['stump', 7]], mat: ['stone', 5], m: 1.5, turns: 17 },
-    { foes: [['stump', 9], ['stump', 8], ['shroom', 8]], mat: ['stone', 8], g: { hp: 3.2, pow: 1.25 }, bp: 'k1a4', turns: 24 },
-    { foes: [['stump', 9], ['shroom', 9], ['pet', 9, 1]], mat: ['fiber', 6], m: 1.6, turns: 17 },
-    { foes: [['pet', 10, 3], ['stump', 10], ['shroom', 10]], mat: ['wood', 6], m: 1.65, turns: 25 },
-    { foes: [['kingStump', 11], ['stump', 9], ['stump', 9]], mat: ['stone', 10], g: { hp: 2.4, pow: 1.18 }, bp: 'k1boss', boss: 1, turns: 27 },
+    { foes: [['shroom', 1]], mat: ['fiber', 3], turns: 4, q: [['mat', 5], ['chest', 1]] },
+    { foes: [['shroom', 1], ['stump', 1]], mat: ['wood', 3], turns: 6, q: [['mob', 2], ['dig', 1]] },
+    { foes: [['stump', 2]], mat: ['stone', 4], g: {}, bp: 'k1a1', turns: 8, q: [['chest', 2], ['lost', 1]] },
+    { foes: [['stump', 3], ['shroom', 2]], mat: ['stone', 3], turns: 7, q: [['mob', 3], ['mat', 8]] },
+    { foes: [['pet', 3, 0], ['shroom', 3]], mat: ['fiber', 4], turns: 7, q: [['lost', 1], ['dig', 2]] },
+    { foes: [['shroom', 5], ['stump', 4]], mat: ['wood', 6], g: { hp: 3.6, pow: 1.3 }, bp: 'k1a2', turns: 10, q: [['chest', 2], ['mob', 3]] },
+    { foes: [['stump', 5], ['shroom', 5]], mat: ['wood', 4], m: 1.8, turns: 10, q: [['mat', 10], ['lost', 1]] },
+    { foes: [['pet', 5, 2], ['shroom', 6]], mat: ['stone', 4], m: 2.1, turns: 10, q: [['dig', 2], ['chest', 2]] },
+    { foes: [['shroom', 7], ['stump', 6]], mat: ['fiber', 6], g: { hp: 3.8, pow: 1.42 }, bp: 'k1a3', turns: 13, q: [['mob', 4], ['lost', 1]] },
+    { foes: [['stump', 7], ['stump', 7]], mat: ['wood', 5], m: 1.7, turns: 14, q: [['chest', 3], ['mat', 10]] },
+    { foes: [['pet', 7, 3], ['shroom', 8], ['stump', 7]], mat: ['stone', 5], m: 1.5, turns: 17, q: [['lost', 2], ['mob', 4]] },
+    { foes: [['stump', 9], ['stump', 8], ['shroom', 8]], mat: ['stone', 8], g: { hp: 3.2, pow: 1.25 }, bp: 'k1a4', turns: 24, q: [['dig', 3], ['chest', 2]] },
+    { foes: [['stump', 9], ['shroom', 9], ['pet', 9, 1]], mat: ['fiber', 6], m: 1.6, turns: 17, q: [['mob', 5], ['mat', 12]] },
+    { foes: [['pet', 10, 3], ['stump', 10], ['shroom', 10]], mat: ['wood', 6], m: 1.65, turns: 25, q: [['lost', 2], ['dig', 3]] },
+    { foes: [['kingStump', 11], ['stump', 9], ['stump', 9]], mat: ['stone', 10], g: { hp: 2.4, pow: 1.18 }, bp: 'k1boss', boss: 1, turns: 27, q: [['chest', 3], ['mob', 5]] },
   ],
 };
 export const STAR_MAX = kid => STAGES[kid].length * 3;
 export const FIRST_COIN = (n, st) => (20 + n * 8) * (st.g ? 3 : 1); // เหรียญโบนัสผ่านครั้งแรก
-// วัตถุดิบ: ผ่านครั้งแรก = ได้แน่ ×2 · เล่นซ้ำ = มีโอกาสได้ตามดาวที่ทำได้รอบนั้น (⭐1 30% · ⭐2 45% · ⭐3 60%)
-export const MAT_FIRST = 2, MAT_CHANCE = [0, .3, .45, .6];
+// ---------- แผนที่ไม่รู้จบ (ผู้ออกแบบ 5 ธ.ค.) ----------
+// ด่าน = แผนที่สุ่มใหม่ทุกครั้ง · สำรวจ RUN_SEC วินาที (หยุดตอนสู้) · LAST วินาทีสุดท้ายมอนสเตอร์วิ่งเข้าหา + ตัวคุมออกมาเอง
+// 3 เควส = 3 ดาว · ⭐1 = เควสหลัก (ชนะหัวหน้าด่าน = foes ทั้งชุด) ต้องทำถึงผ่าน · q = เควสรอง 2 ข้อ [ชนิด, จำนวน]
+// ชนิดเควสรอง: chest เปิดหีบ · lost พาน้องหลงทางกลับ · dig ขุดจุดประกาย · mob ชนะมอนสเตอร์เดินเล่น · mat เก็บวัตถุดิบประจำด่าน
+// จำกัดเทิร์นต่อการต่อสู้ (ครบแล้วยังไม่ชนะ = แพ้): หัวหน้า LEAD_CAP · มอนสเตอร์เดินเล่น MOB_CAP
+// แพ้ / หมดเวลาโดยยังไม่ทำเควสหลัก / ออกเอง = ได้ของ FAIL_PART ของที่เก็บมา (สุ่มปัด)
+export const RUN_SEC = 180, LAST = 60, GRACE = 3, MOB_CAP = 7, FAIL_PART = .1;
+export const LEAD_CAP = st => Math.ceil(st.turns * 1.3) + 2;
+// มอนสเตอร์เดินเล่น: ชนิดตามด่าน (ไม่รวมสัตว์ป่า/บอส) · เลเวลต่ำสุดของด่าน · ไม่มีตัวคูณ m (เป็นลูกกระจ๊อก)
+export const mobOf = (st, k) => ({ k, lv: Math.min(...st.foes.map(f => f[1])) });
+export const mobKinds = st => { const a = [...new Set(st.foes.filter(f => f[0] !== 'pet' && f[0] !== 'kingStump').map(f => f[0]))]; return a.length ? a : ['shroom'] };
+// ของบนแผนที่: ต้นไม้/หิน/หญ้า = 1 ชิ้น (วัตถุดิบประจำด่านเจอบ่อยกว่า) · หีบ = เหรียญ + วัตถุดิบประจำด่าน · ขุด = วัตถุดิบประจำด่าน · น้องหลงทาง = เหรียญ
+export const PICK = { chest: n => ({ coin: 10 + n * 2, mat: 2 }), dig: { mat: 3 }, lost: { coin: 15 } };

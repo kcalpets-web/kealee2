@@ -1,10 +1,11 @@
 // ทดสอบตรรกะด่านย่อย: node tools/test/stages.mjs
 import * as SL from '../../src/stage/logic.js';
 import * as BL from '../../src/battle/logic.js';
-import { STAGES, STAR_MAX } from '../../src/data/stages.js';
+import { STAGES, STAR_MAX, RUN_SEC, LEAD_CAP } from '../../src/data/stages.js';
+import * as EL from '../../src/explore/logic.js';
 import { BLUEPRINTS } from '../../src/data/farm.js';
 const errs = [], ok = (c, m) => c || errs.push(m);
-for (const [kid, L] of Object.entries(STAGES)) { ok(L.length >= 10 && L.length <= 15, kid + ' ต้องมี 10–15 ด่าน'); L.forEach((st, i) => { ok(st.turns > 0, `${kid}-${i + 1} ไม่มีเกณฑ์เทิร์น`); if (st.bp) ok(BLUEPRINTS[st.bp], `${kid}-${i + 1} bp ไม่มีในแบบแปลน`); ok(st.mat && st.mat[1] > 0, `${kid}-${i + 1} ไม่มีวัตถุดิบ`); ok(SL.foes(kid, i + 1).length === st.foes.length, 'foes') }) }
+for (const [kid, L] of Object.entries(STAGES)) { ok(L.length >= 10 && L.length <= 15, kid + ' ต้องมี 10–15 ด่าน'); L.forEach((st, i) => { ok(st.turns > 0, `${kid}-${i + 1} ไม่มีเกณฑ์เทิร์น`); if (st.bp) ok(BLUEPRINTS[st.bp], `${kid}-${i + 1} bp ไม่มีในแบบแปลน`); ok(st.mat && ['wood', 'stone', 'fiber'].includes(st.mat[0]), `${kid}-${i + 1} ไม่มีวัตถุดิบประจำด่าน`); ok(SL.foes(kid, i + 1).length === st.foes.length, 'foes') }) }
 // เปิดทีละด่าน · ดาว · ผ่านครั้งแรกได้พื้นที่สำรวจ
 let s = { stat: {}, inv: {} }; ok(SL.isOpen(s, 'k1', 1) && !SL.isOpen(s, 'k1', 2), 'ด่านแรกเปิด ด่าน 2 ล็อก');
 let r = SL.record(s, 'k1', 1, 2); ok(r.first && r.gain === 2 && SL.isOpen(s, 'k1', 2), 'บันทึกด่าน 1');
@@ -12,15 +13,21 @@ r = SL.record(s, 'k1', 1, 1); ok(!r.first && r.gain === 0 && SL.best(s, 'k1', 1)
 r = SL.record(s, 'k1', 1, 3); ok(r.gain === 1 && SL.stars(s, 'k1') === 3, 'เพิ่มดาว');
 r = SL.record(s, 'k1', 2, 0); ok(!r.first && !SL.isOpen(s, 'k1', 3), 'แพ้ไม่ผ่าน');
 SL.record(s, 'k1', 2, 1); r = SL.record(s, 'k1', 3, 1); ok(r.first && SL.isOpen(s, 'k1', 4), 'ผ่านตัวคุมด่าน 3');
-// วัตถุดิบ: ครั้งแรกได้แน่ ×2 · เล่นซ้ำตามโอกาส · แพ้ไม่ได้
-{ const [k, q] = STAGES.k1[1].mat; ok(SL.loot('k1', 2, 1, true)[k] === q * 2, 'ครั้งแรกได้ ×2'); ok(!Object.keys(SL.loot('k1', 2, 0, false)).length, 'แพ้ไม่ได้ของ');
-  const rate = st => { let n = 0; for (let i = 0; i < 4000; i++) if (SL.loot('k1', 2, st, false)[k]) n++; return n / 4000 }; const r1 = rate(1), r3 = rate(3); ok(r1 > .25 && r1 < .35 && r3 > .55 && r3 < .65, 'โอกาสตามดาว ' + r1 + ' ' + r3) }
 ok(SL.next(s, 'k1') === 4 && STAR_MAX('k1') === 45, 'ด่านถัดไป/ดาวเต็ม');
 // เซฟเก่าที่ผ่านตัวคุมพื้นที่ไปแล้ว → นับด่านถึงตัวคุม
 s = { stat: {}, inv: {}, adv: { bag: {}, used: {}, open: ['k1a1', 'k1a2', 'k1a3'], cleared: ['k1a1', 'k1a2'] } }; ok(SL.best(s, 'k1', 6) === 1 && SL.isOpen(s, 'k1', 7) && !SL.best(s, 'k1', 7), 'ย้ายเซฟเก่า');
-// ดาวจากผลต่อสู้
-const P = (sp, lv) => ({ id: sp, sp, rar: 'B', lv }), B = BL.create([BL.petUnit(P(1, 15), 0), BL.petUnit(P(2, 15), 1)], SL.foes('k1', 1).map((e, i) => BL.foeUnit(e.k, e.lv, i, e)));
-let g = 0; while (!B.over && g++ < 99) BL.act(B, BL.ai(B)); ok(SL.rate(B, 'k1', 1).n === 3, 'ชนะขาดได้ 3 ดาว');
-B.units[1].hp = 0; ok(SL.rate(B, 'k1', 1).n === 2 && !SL.rate(B, 'k1', 1).ok[1], 'มีน้องล้ม = ไม่ได้ดาว 2');
-B.over = 'lose'; ok(SL.rate(B, 'k1', 1).n === 0, 'แพ้ = 0 ดาว');
+// แผนที่ไม่รู้จบ: 3 เควส = 3 ดาว · ต้องชนะหัวหน้าก่อน · หีบ/ขุด/น้องหลง/มอนสเตอร์/วัตถุดิบ นับเควส · หมดเวลา · ไม่ผ่านได้ 10%
+for (const [kid, L] of Object.entries(STAGES)) L.forEach((st, i) => { ok(st.q && st.q.length === 2 && st.q.every(([k, n]) => EL.QUEST[k] && n > 0 && k !== 'lead'), `${kid}-${i + 1} เควสรองต้องมี 2 ข้อ`); ok(LEAD_CAP(st) > 0, 'เพดานเทิร์น') });
+{ const r = EL.newRun('k1', 3, 1); ok(r.q.length === 3 && r.q[0].k === 'lead' && r.left === RUN_SEC, 'เริ่มรอบ');
+  EL.pick(r, { t: 'chest' }); EL.pick(r, { t: 'chest' }); ok(EL.done(r.q[1]) && EL.stars(r) === 0, 'ยังไม่ชนะหัวหน้า = 0 ดาว แม้เควสรองครบ');
+  EL.win(r, false, 10); ok(!EL.leadDone(r) && r.bag.coin > 10, 'ชนะมอนสเตอร์ไม่ใช่เควสหลัก'); EL.win(r, true, 30); ok(EL.stars(r) === 2, 'หัวหน้า + หีบ = 2 ดาว');
+  EL.pick(r, { t: 'lost', sp: 0 }); ok(EL.stars(r) === 3, 'ครบ 3 เควส = 3 ดาว'); r.over = 'done'; const res = EL.result(r); ok(res.ok && res.stars === 3 && res.got.coin === r.bag.coin && res.got.stone === r.bag.stone, 'ผ่าน = ได้ของครบ') }
+{ const r = EL.newRun('k1', 1, 1); for (let i = 0; i < 5; i++) EL.pick(r, { t: 'res', k: 'fiber' }); EL.pick(r, { t: 'res', k: 'wood' }); ok(EL.done(r.q[1]) && r.q[1].k === 'mat' && r.bag.fiber === 5, 'เก็บวัตถุดิบประจำด่านนับเควส');
+  EL.pick(r, { t: 'dig' }); ok(r.bag.fiber === 8, 'ขุด = วัตถุดิบประจำด่าน');
+  EL.tick(r, 100); ok(!EL.chase(r) && !r.over, 'ยังไม่ถึงนาทีสุดท้าย'); EL.tick(r, 30); ok(EL.chase(r), 'นาทีสุดท้าย'); EL.tick(r, 60); ok(r.over === 'time' && r.left === 0, 'หมดเวลา');
+  r.bag = { wood: 30, coin: 25 }; const res = EL.result(r, () => .99); ok(!res.ok && res.stars === 0 && res.got.wood === 3 && res.got.coin === 2, 'ไม่ผ่าน = 10% ' + JSON.stringify(res.got));
+  ok(EL.result(r, () => 0).got.coin === 3, 'เศษสุ่มปัดขึ้น'); ok(!Object.keys(EL.pick(r, { t: 'chest' })).length, 'จบรอบแล้วเก็บไม่ได้') }
+// เพดานเทิร์น: ครบแล้วยังไม่ชนะ = แพ้
+{ const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 1 }, 0)], [BL.foeUnit('stump', 1, 0, { gm: { hp: 12, pow: .2 } })], { cap: 4 }); let g = 0; while (!B.over && g++ < 99) BL.act(B, BL.ai(B)); ok(B.over === 'lose' && B.capped && B.round === 4, 'ครบเพดานเทิร์น = แพ้') }
+{ const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 15 }, 0)], SL.foes('k1', 1).map((e, i) => BL.foeUnit(e.k, e.lv, i, e)), { cap: LEAD_CAP(STAGES.k1[0]) }); let g = 0; while (!B.over && g++ < 99) BL.act(B, BL.ai(B)); ok(B.over === 'win' && !B.capped, 'ชนะก่อนครบเทิร์น') }
 if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');

@@ -1,5 +1,5 @@
 // KEALEE FARM · ตรรกะด่านย่อย (ไม่มีภาพ · ทดสอบใน node ได้) · s.stg = { best: { 'k1-1': ดาวที่ดีที่สุด } }
-import { STAGES, MAT_FIRST, MAT_CHANCE } from '../data/stages.js';
+import { STAGES } from '../data/stages.js';
 import { GUARD_MUL } from '../data/battle.js';
 
 export const sid = (kid, n) => kid + '-' + n;
@@ -18,19 +18,8 @@ export function foes(kid, n) {
   const st = STAGES[kid][n - 1];
   return st.foes.map(([k, lv, sp], i) => ({ k, lv, wild: k === 'pet' ? sp : undefined, guardian: !!st.g && i === 0, gm: st.g && i === 0 ? { hp: st.g.hp || GUARD_MUL.hp, pow: st.g.pow || GUARD_MUL.pow } : st.m ? { hp: st.m, pow: 1 + (st.m - 1) * .3 } : undefined }));
 }
-// ดาวจากผลการต่อสู้: B.over === 'win' · ไม่มีน้องล้ม · ภายในเทิร์นที่กำหนด
-export function rate(B, kid, n) {
-  if (B.over !== 'win') return { n: 0, ok: [false, false, false] };
-  const st = STAGES[kid][n - 1], ok = [true, B.units.every(u => u.side !== 'a' || u.hp > 0), B.round <= st.turns];
-  return { n: ok.filter(Boolean).length, ok };
-}
 // บันทึกผล · ครั้งแรกที่ผ่าน = first (ได้แบบแปลน) · คืน { first, gain (ดาวที่เพิ่ม) }
 export function record(s, kid, n, got) {
   const b = ensure(s).best, k = sid(kid, n), old = b[k] || 0, first = !old && got > 0; if (got > old) b[k] = got;
   return { first, gain: Math.max(0, got - old) };
-}
-// วัตถุดิบที่ได้จากด่าน (ยังไม่ใส่คลัง) · คืน { ของ: จำนวน } (อาจว่าง)
-export function loot(kid, n, stars, first, rnd = Math.random) {
-  const st = STAGES[kid][n - 1]; if (!st.mat || !stars) return {}; const [k, q] = st.mat;
-  return first ? { [k]: q * MAT_FIRST } : rnd() < MAT_CHANCE[stars] ? { [k]: q } : {};
 }

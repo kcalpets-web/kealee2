@@ -19,8 +19,9 @@ export const unit = (B, id) => B.units.find(u => u.id === id);
 export const active = (B, s) => side(B, s)[s === 'a' ? B.ai : B.fi];
 export const cur = B => B.over ? null : B.need ? active(B, 'a') : active(B, B.queue[0]);
 export const curSide = B => B.need ? 'a' : B.queue[0];
-export function create(allies, foes) { const B = { units: [...allies, ...foes], ai: 0, fi: 0, queue: [], round: 0, need: null, over: null }; nextRound(B); return B }
-function nextRound(B) { B.round++; const a = active(B, 'a'), f = active(B, 'f'); B.queue = a.spd >= f.spd ? ['a', 'f'] : ['f', 'a'] }
+// cap = เพดานเทิร์น (ผู้ออกแบบ 5 ธ.ค.): ครบแล้วยังไม่ชนะ = แพ้ (capped)
+export function create(allies, foes, { cap = 0 } = {}) { const B = { units: [...allies, ...foes], ai: 0, fi: 0, queue: [], round: 0, need: null, over: null, cap, capped: false }; nextRound(B); return B }
+function nextRound(B) { if (B.cap && B.round >= B.cap) { B.over = 'lose'; B.capped = true; B.queue = []; return } B.round++; const a = active(B, 'a'), f = active(B, 'f'); B.queue = a.spd >= f.spd ? ['a', 'f'] : ['f', 'a'] }
 function endTurn(B) { const u = active(B, B.queue[0]); u.mp = Math.min(u.mmax, u.mp + 2); if (u.guard) u.guard--; B.queue.shift(); if (!B.queue.length) nextRound(B) }
 export function damage(a, d, pow, rnd = Math.random) { const mul = elemMul(a.el, d.el); return { dmg: Math.max(1, Math.round(pow * a.atk / d.def * .35 * mul * (.9 + rnd() * .2) * (d.guard ? .7 : 1))), mul } }
 // ทำแอ็กชันของฝั่งที่ถึงตา · a = { t:'skill', i } | { t:'switch', to: index ในทีม } | { t:'flee', guardian } · คืนเหตุการณ์ให้ภาพเล่นตาม

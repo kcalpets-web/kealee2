@@ -2,7 +2,7 @@
 
 repo: `kcalpets-web/kealeefarm` (เดิมชื่อ kealee2 · เปลี่ยนชื่อ 3 ธ.ค. 2569)
 
-เกมฟาร์ม + สัตว์เลี้ยง + ด่าน ⭐ (สู้ turn-based 1 ต่อ 1) · ไม่มีโหมดสำรวจแล้ว (ตัด 5 ธ.ค. · ด่านแจกวัตถุดิบแทน) · มือถือแนวตั้ง · ลิงก์ https://kcalpets-web.github.io/kealeefarm/ (GitHub Pages จาก main)
+เกมฟาร์ม + สัตว์เลี้ยง + ด่าน ⭐ (แต่ละด่าน = แผนที่ไม่รู้จบ สุ่มใหม่ · 3 เควส = 3 ดาว · 3 นาที · สู้ turn-based 1 ต่อ 1 จำกัดเทิร์น) · มือถือแนวตั้ง · ลิงก์ https://kcalpets-web.github.io/kealeefarm/ (GitHub Pages จาก main)
 แผน: `docs/PLAN-v1.md` (อ่านก่อนเริ่มงาน) · เรื่องเก่า (idle / KEALEE) ใน `docs/PLAN.md` ใช้อ้างอิงเท่านั้น · ไม่มีเนื้อเรื่อง
 
 ## กฎ
@@ -22,10 +22,12 @@ src/core/cloud.js     เข้าสู่ระบบ Google + เซฟคล
 src/farm/logic.js     ตรรกะฟาร์ม (ไม่มีภาพ): วาง/ย้าย/เก็บ · ปลูก/เก็บ/ขาย · ขยาย · หาทางเดิน
 src/farm/view.js      ฉาก 3D ฟาร์ม · แตะเดิน · ลากเลื่อนฉาก · สองนิ้วซูม · โหมดสร้าง · เลือกแปลงขยาย
 src/data/battle.js    ต่อสู้: ธาตุแพ้ทาง · ค่าพลังสัตว์ · สกิล 4 · ศัตรู · ตัวคุมพื้นที่ · รางวัล
-src/battle/logic.js   ตรรกะต่อสู้ 1 ต่อ 1 turn-based (ไม่มีภาพ): ลำดับตามความเร็ว · สกิล · เปลี่ยนตัว (🎒) · ล้มแล้วเลือกตัวต่อไป · AI/ออโต้ · หนี · ไม่มีฟื้นเลือด
+src/battle/logic.js   ตรรกะต่อสู้ 1 ต่อ 1 turn-based (ไม่มีภาพ): ลำดับตามความเร็ว · สกิล · เปลี่ยนตัว (🎒) · ล้มแล้วเลือกตัวต่อไป · AI/ออโต้ · หนี · เพดานเทิร์น (cap) · ไม่มีฟื้นเลือด
 src/battle/view.js    ฉาก 3D ต่อสู้ (ข้างละตัว หันหน้าเข้าหากัน) · ป้าย HP · พุ่งตี · ตัวเลขดาเมจ · เปลี่ยนตัว
-src/data/stages.js    ด่านย่อย ⭐ (อาณาจักร · 15 ด่าน · ศัตรู · ตัวคุม · เกณฑ์ดาว · วัตถุดิบประจำด่าน + โอกาสได้)
-src/stage/logic.js    ตรรกะด่าน (ไม่มีภาพ): เปิดทีละด่าน · ให้ดาว · วัตถุดิบ (loot) · ย้ายเซฟเก่าจากโหมดสำรวจ
+src/data/stages.js    ด่านย่อย ⭐ (อาณาจักร · 15 ด่าน · หัวหน้า/ตัวคุม · เควสรอง · วัตถุดิบประจำด่าน · ตัวเลขแผนที่: เวลา เพดานเทิร์น ของที่เก็บได้)
+src/stage/logic.js    ตรรกะด่าน (ไม่มีภาพ): เปิดทีละด่าน · บันทึกดาว · ย้ายเซฟเก่าจากโหมดสำรวจ
+src/explore/logic.js  ตรรกะแผนที่ไม่รู้จบ (ไม่มีภาพ): รอบ · เควส · กระเป๋า · นาฬิกา · ผลจบ (ไม่ผ่าน = 10%)
+src/explore/view.js   ฉาก 3D แผนที่ไม่รู้จบ: ก้อนแผนที่สุ่มจาก seed · จอยลากนิ้ว · เก็บของ · มอนสเตอร์/หัวหน้า · ลูกศร · เรดาร์
 src/data/home.js      ในบ้าน: ขนาดห้อง · ราคาต่อเติม (📜 + เหรียญ/ไม้/หิน) · ของแต่งบ้าน
 src/home/logic.js     ตรรกะในบ้าน: ห้อง · ต่อเติม (ติดขอบเท่านั้น) · ประตู · ของแต่ง ซื้อ/วาง/ย้าย/เก็บ · หาทาง
 src/home/view.js      ฉาก 3D ในบ้าน · โหมดจัดบ้าน · เลือกช่องต่อเติม
@@ -39,14 +41,14 @@ src/main.js           หน้าจอ · HUD · เมนู · ป๊อป�
 tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
 tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ
 tools/test/cloud.cjs  ทดสอบเข้าสู่ระบบ/เซฟคลาวด์ด้วย Firebase จำลอง
-tools/test/battle.cjs ต่อสู้ในเบราว์เซอร์ (ชนะ · 🎒 เปลี่ยนตัว · ล้มแล้วเลือกตัว · ด่าน ⭐ · ตัวคุม/แบบแปลน · แพ้) · tools/sim-stages.mjs จำลองสมดุลด่าน
-tools/test/stages.mjs ทดสอบตรรกะด่าน
+tools/test/battle.cjs ด่านแผนที่ + ต่อสู้ในเบราว์เซอร์ (เดินเก็บ · ชนมอนสเตอร์ · 🎒 เปลี่ยนตัว · หัวหน้า · 🏁 สรุป · ตัวคุม/แบบแปลน · หมดเวลา 10% · แพ้) · tools/sim-stages.mjs จำลองสมดุลด่าน + เพดานเทิร์น
+tools/test/stages.mjs ทดสอบตรรกะด่าน + แผนที่ (เควส · ดาว · นาฬิกา · 10% · เพดานเทิร์น)
 tools/test/home.mjs   ทดสอบตรรกะในบ้าน · tools/test/home.cjs เล่นในบ้านจริงในเบราว์เซอร์
 tools/test/update.cjs ป๊อปอัปมีเวอร์ชันใหม่ (เทียบ VER ใน src/data/farm.js) + เซฟก่อนรีเฟรช
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
 ```
-- hook ทดสอบ: `window.__kf` (S, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
-- ฟาร์ม ในบ้าน ต่อสู้ ใช้ canvas เดียวกัน · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
+- hook ทดสอบ: `window.__kf` (S, ex, run, exploreLogic, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
+- ฟาร์ม ในบ้าน แผนที่ด่าน ต่อสู้ ใช้ canvas เดียวกัน (mode: game · home · explore · battle) · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
 - ระวัง: คอมเมนต์ `//` กลางบรรทัดกลืนโค้ดที่ตามมา (เคยทำให้ลากฉากพัง) · ใช้ `/* */` ถ้าต้องมีโค้ดต่อท้าย
 
 ## ทดสอบก่อน commit
