@@ -1,11 +1,12 @@
 // KEALEE FARM · ฉากฟาร์ม 3D: พื้น · รั้ว · ของ · ชาวสวน · กล้อง · ลากนิ้วเดิน · แตะของ · โหมดสร้าง
 import * as THREE from '../../lib/three.module.min.js';
-import { make, model, farmerParts, eggParts, WOODTREE_PARTS, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY } from '../art/models.js';
+import { make, model, eggParts, WOODTREE_PARTS, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY } from '../art/models.js';
 import { BUILD, DEBRIS } from '../data/farm.js';
 import { EGGS, SPECIES } from '../data/pets.js';
 import { PETS } from '../art/creatures.js';
 import * as F from './logic.js';
 
+import { farmerRig, animFarmer, ease } from '../art/rig.js';
 const SPEED = 3.2, R = .22, SZ = .8; // ความเร็ว (ช่อง/วิ) · รัศมีชน · ขนาดตัวละคร (เล็กลง 20%)
 const rnd = (() => { let s = 3; return () => (s = s * 16807 % 2147483647) / 2147483647 })();
 
@@ -18,7 +19,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const cam = new THREE.PerspectiveCamera(45, 1, .1, 140);
   const world = new THREE.Group(), objs = new THREE.Group(); scene.add(world, objs);
   const nodes = new Map(); // id → {g, key}
-  let builtSize = 0, farmer = null, farmerKey = '';
+  let builtSize = 0, farmer = null, farmerKey = '', wspd = 0;
   const pos = new THREE.Vector2(...(S().pos || [.5, 1.5])), face = { y: 0 };
   let path = null, onArrive = null, busy = null, walkT = 0;
   const camT = new THREE.Vector3(pos.x, 0, pos.y); let zoom = 1, bz = 1, free = false, buildOn = false, ghost = null, expandOn = null; // zoom = ผู้เล่นย่อ/ขยาย · bz = โหมดสร้างถอยกล้อง · free = เลื่อนกล้องเอง (ไม่ตามตัว)
@@ -93,7 +94,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     for (const [id, n] of nodes) if (!live.has(id)) { objs.remove(n.g); nodes.delete(id) }
     const fk = JSON.stringify(s.look);
     syncPets();
-    if (fk !== farmerKey) { if (farmer) scene.remove(farmer); farmer = model(THREE, farmerParts(s.look), { shadow: .28 }); farmer.scale.setScalar(SZ); scene.add(farmer); farmerKey = fk }
+    if (fk !== farmerKey) { const y = farmer ? farmer.yaw : 0; if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, s.look, { scale: SZ }); farmer.yaw = farmer.yawT = y; scene.add(farmer.root); farmerKey = fk }
   }
 
   // ---------- สัตว์เลี้ยงเดินเล่นในฟาร์ม (สูงสุด 8 ตัว · ทีมก่อน) ----------
@@ -268,11 +269,13 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   let badgeT = 0, cropT = 0;
   function update(dt) {
     const T = performance.now() / 1000, now = Date.now(); let moving = false;
+    // เดินตามทาง: ค่อยๆ เร่งออกตัว · ผ่อนก่อนถึงปลายทาง (แบบ KEALEE)
     if (path && path.length) {
-      const [tx, tz] = path[0], gx = tx + .5, gz = tz + .5, dx = gx - pos.x, dz = gz - pos.y, L = Math.hypot(dx, dz), st = SPEED * dt;
+      const [tx, tz] = path[0], gx = tx + .5, gz = tz + .5, dx = gx - pos.x, dz = gz - pos.y, L = Math.hypot(dx, dz);
+      wspd = ease(wspd, SPEED * (path.length === 1 ? Math.max(.4, Math.min(1, L / .8)) : 1), dt); const st = wspd * dt;
       if (L <= st) { pos.set(gx, gz); path.shift(); if (!path.length) { path = null; const a = onArrive; onArrive = null; a && a() } }
       else { pos.x += dx / L * st; pos.y += dz / L * st; face.y = Math.atan2(dx, dz) } moving = true;
-    }
+    } else wspd = 0;
     if (busy) {
       busy.t += dt; const [cx, cz] = center(busy.o), [x, y] = toScreen(cx, 1.0, cz); busy.ring.style.left = x + 'px'; busy.ring.style.top = y + 'px'; busy.ring.firstChild.style.width = Math.min(100, busy.t / busy.sec * 100) + '%';
       const n = nodes.get(busy.o.id); if (n) n.g.rotation.z = Math.sin(T * 30) * .06;
@@ -280,9 +283,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     }
     if (farmer) {
       const s = S(); s.pos = [pos.x, pos.y]; walkT = moving ? walkT + dt : 0;
-      farmer.position.set(pos.x, moving ? Math.abs(Math.sin(walkT * 11)) * .05 : 0, pos.y);
-      let d = face.y - farmer.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); farmer.rotation.y += d * Math.min(1, dt * 14);
-      farmer.rotation.z = moving ? Math.sin(walkT * 11) * .06 : busy ? Math.sin(T * 20) * .08 : 0;
+      farmer.root.position.set(pos.x, 0, pos.y); farmer.yawT = face.y; animFarmer(farmer, moving ? wspd / SPEED : 0, dt, { work: !!busy });
     }
     scene.fog.near = 30 * (expandOn ? 4.4 : zoom * bz); scene.fog.far = 60 * (expandOn ? 4.4 : zoom * bz); // หมอกถอยตามระยะกล้อง (ซูมออกแล้วไม่ขุ่น)
     if (expandOn) { placeExpandTags() }

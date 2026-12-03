@@ -2,7 +2,8 @@
 // แผนที่เป็นก้อน CH×CH สุ่มจาก seed ของรอบ (สร้างเมื่อเข้าใกล้ · ลบเมื่อไกล) · ชาวสวนเดินคนเดียว (น้องออกมาเฉพาะตอนสู้)
 // ลากนิ้วตรงไหนก็ได้ = จอยสติ๊ก · เดินชนของ = เก็บ · ชนมอนสเตอร์/หัวหน้า = เข้าฉากสู้ (hooks) · ลูกศรชี้หัวหน้า · เรดาร์ของซ่อน
 import * as THREE from '../../lib/three.module.min.js';
-import { make, model, farmerParts, NODE_PARTS, EDGE_PARTS, DEBRIS_PARTS } from '../art/models.js';
+import { make, model, NODE_PARTS, EDGE_PARTS, DEBRIS_PARTS } from '../art/models.js';
+import { farmerRig, animFarmer } from '../art/rig.js';
 import { PETS, MOBS } from '../art/creatures.js';
 import { part as P } from '../art/kit.js';
 
@@ -27,7 +28,7 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   ui.style.display = 'none';
 
   let cfg = null, seed = 0, chunks = new Map(), world = null, farmer = null, lead = null, active = false, grace = 0, walked = 0, face = 0, frozen = false;
-  const pos = new THREE.Vector2(), done = new Set(), mv = new THREE.Vector2(); let joy = null, auto = null, hintT = 0;
+  const pos = new THREE.Vector2(), vel = new THREE.Vector2(), tv = new THREE.Vector2(), done = new Set(), mv = new THREE.Vector2(); let joy = null, auto = null, hintT = 0;
   const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647 + seed * 1274126177) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
   const rngOf = (cx, cz) => { let s = Math.floor(hash(cx, cz) * 2147483646) + 1; return () => (s = s * 16807 % 2147483647) / 2147483647 };
 
@@ -69,8 +70,8 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   // เริ่มรอบใหม่ · c = { seed, look, mat, mobs:[ชนิด], lead:{ k, wild?, label, big } }
   function start(c) {
     cfg = c; seed = c.seed; if (world) { for (const ch of chunks.values()) dropChunk(ch); scene.remove(world) } chunks = new Map(); world = new THREE.Group(); scene.add(world); done.clear();
-    pos.set(0, 0); walked = 0; grace = 0; face = 0; frozen = false; mv.set(0, 0); joy = null; auto = null;
-    if (farmer) scene.remove(farmer); farmer = model(THREE, farmerParts(c.look || {}), { shadow: .28 }); farmer.scale.setScalar(SZ); scene.add(farmer);
+    pos.set(0, 0); vel.set(0, 0); walked = 0; grace = 0; face = 0; frozen = false; mv.set(0, 0); joy = null; auto = null;
+    if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root);
     if (lead) scene.remove(lead.o); const a = hash(1, 2, 3) * Math.PI * 2, L = c.lead;
     const o = L.wild != null ? M('pet' + L.wild, PETS[L.wild][2], .3) : M('mob' + L.k, MOBS[L.k], .3); o.scale.setScalar(SZ * 1.15 * (L.big ? 1.7 : 1.4));
     lead = { x: Math.cos(a) * LEAD_D, z: Math.sin(a) * LEAD_D, o, alive: true }; o.position.set(lead.x, 0, lead.z); scene.add(o); tag.textContent = L.label; hint.style.display = ''; clearTimeout(hintT); hintT = setTimeout(() => hint.style.display = 'none', 5000);
@@ -90,9 +91,10 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   // chase = นาทีสุดท้าย · คืนเหตุการณ์ผ่าน hooks: onPick(it) → ข้อความลอย · onMob(it) · onLead()
   function update(dt, chase) {
     if (!cfg) return; const T = performance.now() / 1000; let ix = mv.x, iz = mv.y; if (auto) [ix, iz] = auto;
-    const L = Math.hypot(ix, iz), moving = L > .1 && !frozen;
-    if (moving) { const s = SPEED * Math.min(1, L) * dt, nx = pos.x + ix / L * s, nz = pos.y + iz / L * s; if (!blocked(nx, pos.y)) pos.x = nx; if (!blocked(pos.x, nz)) pos.y = nz; face = Math.atan2(ix, iz); walked += s }
-    farmer.position.set(pos.x, moving ? Math.abs(Math.sin(T * 12)) * .06 : 0, pos.y); farmer.rotation.y += ((face - farmer.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * .25;
+    // ค่อยๆ เร่ง/ผ่อน (แบบ KEALEE): ความเร็วไหลเข้าหาทิศจอย · หันตัวนุ่มไปทางที่ดัน
+    const L = Math.hypot(ix, iz), on = L > .1 && !frozen, k = on ? SPEED * Math.min(1, L) / L : 0; tv.set(ix * k, iz * k); vel.lerp(tv, Math.min(1, dt * (on ? 7 : 10))); if (on) face = Math.atan2(ix, iz);
+    const sp = vel.length(); if (sp > .02) { const nx = pos.x + vel.x * dt, nz = pos.y + vel.y * dt; if (!blocked(nx, pos.y)) pos.x = nx; else vel.x *= .3; if (!blocked(pos.x, nz)) pos.y = nz; else vel.y *= .3; walked += sp * dt }
+    farmer.yawT = face; farmer.root.position.set(pos.x, 0, pos.y); animFarmer(farmer, sp / SPEED, dt);
     stream(); grace = Math.max(0, grace - dt); let hit = null;
     for (const c of near()) for (const it of c.items) { if (done.has(it.id)) { it.o.visible = false; continue }
       const d = Math.hypot(it.x - pos.x, it.z - pos.y);

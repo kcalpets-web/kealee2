@@ -1,6 +1,7 @@
 // KEALEE FARM · ฉาก 3D ในบ้าน: ห้อง 6×6 (ผนังหลัง/ซ้ายสูง · ด้านหน้าตัดออก) · ของแต่ง · แตะเดิน · ลากเลื่อน · สองนิ้วซูม · โหมดจัดบ้าน · เลือกห้องต่อเติม
 import * as THREE from '../../lib/three.module.min.js';
-import { make, model, farmerParts } from '../art/models.js';
+import { make, model } from '../art/models.js';
+import { farmerRig, animFarmer, ease } from '../art/rig.js';
 import { part as P } from '../art/kit.js';
 import { FURN_PARTS } from '../art/home.js';
 import { PETS } from '../art/creatures.js';
@@ -14,7 +15,7 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
   scene.add(new THREE.HemisphereLight(0xfff4e8, 0x6a5a4a, 1.7)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.3); sun.position.set(3, 8, 5); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(42, 1, .1, 100), world = new THREE.Group(), furn = new THREE.Group(); scene.add(world, furn);
   const pos = new THREE.Vector2(2.5, ROOM - .5), camT = new THREE.Vector3(3, 0, 3), face = { y: Math.PI };
-  let farmer = null, fk = '', pet = null, petK = '', active = false, path = null, onArrive = null, walkT = 0, zoom = 1, free = false, editOn = false, roomOn = false, ghost = null, roomKey = '';
+  let farmer = null, wspd = 0, fk = '', pet = null, petK = '', active = false, path = null, onArrive = null, walkT = 0, zoom = 1, free = false, editOn = false, roomOn = false, ghost = null, roomKey = '';
   const nodes = new Map(); let slotEls = [];
 
   // ---------- ห้อง ----------
@@ -41,7 +42,7 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
     for (const o of h.objs) { seen.add(o.id); let n = nodes.get(o.id); if (!n || n.k !== o.k) { if (n) furn.remove(n.g); const g = make(THREE, 'furn_' + o.k, FURN_PARTS[o.k], { shadow: FURN[o.k].walk ? 0 : .25 }); furn.add(g); n = { g, k: o.k }; nodes.set(o.id, n) }
       const [w, d] = H.dims(o.k, o.r); n.g.position.set(o.x + w / 2, .08, o.z + d / 2); n.g.rotation.y = -(o.r || 0) * Math.PI / 2; n.g.visible = !(ghost && ghost.moving && ghost.moving.id === o.id) }
     for (const [id, n] of nodes) if (!seen.has(id)) { furn.remove(n.g); nodes.delete(id) }
-    const look = JSON.stringify(s.look); if (look !== fk) { if (farmer) scene.remove(farmer); farmer = model(THREE, farmerParts(s.look), { shadow: .28 }); farmer.scale.setScalar(SZ); scene.add(farmer); fk = look }
+    const look = JSON.stringify(s.look); if (look !== fk) { if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, s.look, { scale: SZ }); scene.add(farmer.root); fk = look }
     const lead = (s.pets || []).find(p => (s.team || []).includes(p.id)), pk = lead ? lead.sp + '' : ''; if (pk !== petK) { if (pet) scene.remove(pet.o); pet = null; petK = pk;
       if (lead) { const o = make(THREE, 'pet' + lead.sp, PETS[lead.sp][2], { shadow: .24 }); o.scale.setScalar(SZ); scene.add(o); pet = { o, p: new THREE.Vector2(pos.x + 1, pos.y - 1), tgt: null, wait: 1 } } }
     slots();
@@ -106,10 +107,10 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
   // ---------- ทุกเฟรม ----------
   function update(dt) {
     const T = performance.now() / 1000; let moving = false;
-    if (path && path.length) { const [tx, tz] = path[0], gx = tx + .5, gz = tz + .5, dx = gx - pos.x, dz = gz - pos.y, L = Math.hypot(dx, dz), st = SPEED * dt;
-      if (L <= st) { pos.set(gx, gz); path.shift(); if (!path.length) { path = null; const a = onArrive; onArrive = null; a && a() } } else { pos.x += dx / L * st; pos.y += dz / L * st; face.y = Math.atan2(dx, dz) } moving = true }
+    if (path && path.length) { const [tx, tz] = path[0], gx = tx + .5, gz = tz + .5, dx = gx - pos.x, dz = gz - pos.y, L = Math.hypot(dx, dz); wspd = ease(wspd, SPEED * (path.length === 1 ? Math.max(.4, Math.min(1, L / .8)) : 1), dt); const st = wspd * dt;
+      if (L <= st) { pos.set(gx, gz); path.shift(); if (!path.length) { path = null; const a = onArrive; onArrive = null; a && a() } } else { pos.x += dx / L * st; pos.y += dz / L * st; face.y = Math.atan2(dx, dz) } moving = true } else wspd = 0;
     walkT = moving ? walkT + dt : 0;
-    if (farmer) { farmer.position.set(pos.x, .08 + (moving ? Math.abs(Math.sin(walkT * 11)) * .05 : 0), pos.y); let d = face.y - farmer.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); farmer.rotation.y += d * Math.min(1, dt * 14); farmer.rotation.z = moving ? Math.sin(walkT * 11) * .06 : 0 }
+    if (farmer) { farmer.root.position.set(pos.x, .08, pos.y); farmer.yawT = face.y; animFarmer(farmer, moving ? wspd / SPEED : 0, dt) }
     if (pet) { const q = pet; if (q.wait > 0) q.wait -= dt; else if (!q.tgt) { const x = Math.floor(pos.x + (Math.random() - .5) * 4), z = Math.floor(pos.y + (Math.random() - .5) * 4); if (H.walkable(S(), x, z) && H.pathTo(S(), [Math.floor(q.p.x), Math.floor(q.p.y)], [[x, z]])) q.tgt = [x + .5, z + .5]; else q.wait = .5 }
       else { const dx = q.tgt[0] - q.p.x, dz = q.tgt[1] - q.p.y, L = Math.hypot(dx, dz), st = dt * 1.4; if (L <= st) { q.p.set(...q.tgt); q.tgt = null; q.wait = 1.5 + Math.random() * 3 } else { const nx = q.p.x + dx / L * st, nz = q.p.y + dz / L * st; if (H.walkable(S(), Math.floor(nx), Math.floor(nz)) && H.canStep(S(), Math.floor(q.p.x), Math.floor(q.p.y), Math.floor(nx), Math.floor(nz))) q.p.set(nx, nz); else { q.tgt = null; q.wait = .5 } q.o.rotation.y = Math.atan2(dx, dz) } }
       q.o.position.set(q.p.x, .08 + (q.wait > 0 ? 0 : Math.abs(Math.sin(T * 10)) * .05), q.p.y) }
