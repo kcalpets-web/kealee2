@@ -1,11 +1,12 @@
 // KEALEE FARM · ฉาก 3D แผนที่ไม่รู้จบ (ผู้ออกแบบ 5 ธ.ค.) · ต่อจากต้นแบบ tools/art/explore.html
 // แผนที่เป็นก้อน CH×CH สุ่มจาก seed ของรอบ (สร้างเมื่อเข้าใกล้ · ลบเมื่อไกล) · ชาวสวนเดินคนเดียว (น้องออกมาเฉพาะตอนสู้)
-// ลากนิ้วตรงไหนก็ได้ = จอยสติ๊ก · เดินชนของ = เก็บ · ชนมอนสเตอร์/หัวหน้า = เข้าฉากสู้ (hooks) · ลูกศรชี้หัวหน้า · เรดาร์ของซ่อน
+// ลากนิ้วตรงไหนก็ได้ = จอยสติ๊ก · แตะของ = เดินไปเอง · ต้นไม้/หิน/หญ้า/จุดขุด = ค้างทำงานแบบในฟาร์ม (แถบ + ของสั่น → ตอ) · หีบ/น้องหลง = เดินชนเก็บ · ชนมอนสเตอร์/หัวหน้า = เข้าฉากสู้ (hooks) · ลูกศรชี้หัวหน้า · เรดาร์ของซ่อน
 import * as THREE from '../../lib/three.module.min.js';
 import { make, model, NODE_PARTS, EDGE_PARTS, DEBRIS_PARTS } from '../art/models.js';
 import { farmerRig, animFarmer } from '../art/rig.js';
 import { PETS, MOBS } from '../art/creatures.js';
 import { part as P } from '../art/kit.js';
+import { RES, DIG_SEC } from '../data/stages.js';
 
 const CH = 12, SZ = .8, SPEED = 3.4, VIEW = 2, LEAD_D = 26, CHASE_R = 16;
 const PROTO = {
@@ -28,7 +29,7 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   ui.style.display = 'none';
 
   let cfg = null, seed = 0, chunks = new Map(), world = null, farmer = null, lead = null, active = false, grace = 0, walked = 0, face = 0, frozen = false;
-  const pos = new THREE.Vector2(), vel = new THREE.Vector2(), tv = new THREE.Vector2(), done = new Set(), mv = new THREE.Vector2(); let joy = null, auto = null, hintT = 0;
+  const pos = new THREE.Vector2(), vel = new THREE.Vector2(), tv = new THREE.Vector2(), done = new Set(), mv = new THREE.Vector2(); let joy = null, auto = null, hintT = 0, goal = null, busy = null;
   const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647 + seed * 1274126177) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
   const rngOf = (cx, cz) => { let s = Math.floor(hash(cx, cz) * 2147483646) + 1; return () => (s = s * 16807 % 2147483647) / 2147483647 };
 
@@ -42,15 +43,15 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
     const gm = new THREE.Mesh(geo, groundMat); gm.position.set(x0 + CH / 2, 0, z0 + CH / 2); g.add(gm);
     const home = cx === 0 && cz === 0, spot = () => [x0 + .8 + r() * (CH - 1.6), z0 + .8 + r() * (CH - 1.6)], clear = (x, z, d) => home && Math.hypot(x, z) < d;
-    const add = (o, x, z, rad, data) => { o.position.set(x, 0, z); o.rotation.y = r() * 6.28; g.add(o); if (rad) solid.push([x, z, rad]); if (data) items.push({ ...data, id: key + ':' + items.length, o, x, z }); return o };
+    const add = (o, x, z, rad, data) => { o.position.set(x, 0, z); o.rotation.y = r() * 6.28; g.add(o); if (rad) solid.push([x, z, rad]); if (data) items.push({ ...data, id: key + ':' + items.length, ck: key, sol: rad ? solid[solid.length - 1] : null, o, x, z }); return o };
     const dense = r(), nTree = dense < .2 ? 10 : dense < .7 ? 4 : 1;
     for (let i = 0; i < nTree; i++) { const [x, z] = spot(); if (clear(x, z, 3)) continue; const s = (.9 + Math.floor(r() * 5) * .15).toFixed(2); add(M('tree' + s, () => EDGE_PARTS.edgeTree(+s), 0), x, z, .5 * s) }
     for (let i = 0; i < (r() < .5 ? 2 : 0); i++) { const [x, z] = spot(); if (clear(x, z, 3)) continue; add(M('bigRock', EDGE_PARTS.bigRock, 0), x, z, .6) }
     for (let i = 0; i < 5 + r() * 6; i++) { const [x, z] = spot(); add(M(meadow ? 'meadow' : 'weed', meadow ? PROTO.meadow : DEBRIS_PARTS.weed, 0), x, z, 0) }
     for (let i = 0; i < (meadow ? 6 : 2); i++) { const [x, z] = spot(), cc = [0xff8ab0, 0xffd04a, 0xb48aff, 0xff7a5a][Math.floor(r() * 4)]; add(M('fl' + cc, () => PROTO.flowers(cc), 0), x, z, 0) }
-    // วัตถุดิบ (เดินชน = เก็บ) · ของประจำด่านเจอบ่อยกว่า
+    // วัตถุดิบ (ตัน · แตะ/ดันเข้าหา = ทำงาน) · ของประจำด่านเจอบ่อยกว่า
     for (let i = 0, n = Math.floor(.7 + r() * 1.6); i < n; i++) { const [x, z] = spot(); if (clear(x, z, 2)) continue; const u = r(), k = u < .55 ? cfg.mat : ['wood', 'stone', 'fiber'].filter(q => q !== cfg.mat)[u < .78 ? 0 : 1];
-      const o = add(M('n' + NODE_OF[k], NODE_PARTS[NODE_OF[k]][0]), x, z, 0, { t: 'res', k }), ring = new THREE.Mesh(RING, RINGM); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; o.add(ring) }
+      const o = add(M('n' + NODE_OF[k], NODE_PARTS[NODE_OF[k]][0]), x, z, .42, { t: 'res', k }), ring = new THREE.Mesh(RING, RINGM); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; o.add(ring) }
     // ของซ่อน: ยิ่งไกลจากจุดเริ่มยิ่งเจอบ่อย
     const far = Math.min(1, Math.hypot(cx, cz) / 3);
     if (r() < .12 + far * .2) { const [x, z] = spot(); if (!clear(x, z, 2)) add(M('chest', PROTO.chest), x, z, 0, { t: 'chest' }) }
@@ -70,7 +71,7 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   // เริ่มรอบใหม่ · c = { seed, look, mat, mobs:[ชนิด], lead:{ k, wild?, label, big } }
   function start(c) {
     cfg = c; seed = c.seed; if (world) { for (const ch of chunks.values()) dropChunk(ch); scene.remove(world) } chunks = new Map(); world = new THREE.Group(); scene.add(world); done.clear();
-    pos.set(0, 0); vel.set(0, 0); walked = 0; grace = 0; face = 0; frozen = false; mv.set(0, 0); joy = null; auto = null;
+    pos.set(0, 0); vel.set(0, 0); walked = 0; grace = 0; face = 0; frozen = false; mv.set(0, 0); joy = null; auto = null; goal = null; stopWork();
     if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root);
     if (lead) scene.remove(lead.o); const a = hash(1, 2, 3) * Math.PI * 2, L = c.lead;
     const o = L.wild != null ? M('pet' + L.wild, PETS[L.wild][2], .3) : M('mob' + L.k, MOBS[L.k], .3); o.scale.setScalar(SZ * 1.15 * (L.big ? 1.7 : 1.4));
@@ -79,10 +80,21 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   }
   // แตะตรงไหนก็ได้แล้วลาก = จอยสติ๊ก
   const rel = e => { const r = overlay.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
-  canvas.addEventListener('pointerdown', e => { if (!active) return; const [x, y] = rel(e); joy = { x, y, id: e.pointerId }; Object.assign(joyEl.style, { display: 'block', left: x + 'px', top: y + 'px' }); hint.style.display = 'none' });
-  addEventListener('pointermove', e => { if (!active || !joy || e.pointerId !== joy.id) return; const [x, y] = rel(e); let dx = x - joy.x, dy = y - joy.y; const L = Math.hypot(dx, dy), m = Math.min(L, 45); if (L > 0) { dx = dx / L * m; dy = dy / L * m } joyEl.firstChild.style.transform = `translate(${dx}px,${dy}px)`; mv.set(dx / 45, dy / 45) });
-  const up = e => { if (!joy || (e && e.pointerId !== joy.id)) return; joy = null; mv.set(0, 0); joyEl.style.display = 'none'; joyEl.firstChild.style.transform = '' };
+  canvas.addEventListener('pointerdown', e => { if (!active) return; const [x, y] = rel(e); joy = { x, y, id: e.pointerId, t: performance.now(), far: 0 }; Object.assign(joyEl.style, { display: 'block', left: x + 'px', top: y + 'px' }); hint.style.display = 'none' });
+  addEventListener('pointermove', e => { if (!active || !joy || e.pointerId !== joy.id) return; const [x, y] = rel(e); let dx = x - joy.x, dy = y - joy.y; const L = Math.hypot(dx, dy), m = Math.min(L, 45); joy.far = Math.max(joy.far, L); if (L > 0) { dx = dx / L * m; dy = dy / L * m } joyEl.firstChild.style.transform = `translate(${dx}px,${dy}px)`; mv.set(dx / 45, dy / 45) });
+  const up = e => { if (!joy || (e && e.pointerId !== joy.id)) return; if (e && e.type === 'pointerup' && joy.far < 12 && performance.now() - joy.t < 400) tap(joy.x, joy.y); joy = null; mv.set(0, 0); joyEl.style.display = 'none'; joyEl.firstChild.style.transform = '' };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
+
+  // แตะใกล้ของ (≤ 48px บนจอ) = เดินไปเอง · แตะที่ว่าง = ยกเลิก
+  function tap(x, y) { let best = null, bd = 48; for (const c of near()) for (const it of c.items) { if (done.has(it.id) || it.t === 'mob') continue; const [a, b] = scr(it.x, .3, it.z), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = it } }
+    goal = best; if (best && busy && busy.it !== best) stopWork() }
+  const reach = it => it.t === 'res' ? 1.05 : it.t === 'chest' ? 1 : .75;
+  function startWork(it) { goal = null; const d = document.createElement('div'); d.className = 'prog'; d.innerHTML = '<i></i>'; ui.appendChild(d); busy = { it, t: 0, sec: it.t === 'dig' ? DIG_SEC : RES[it.k][1], ring: d } }
+  function stopWork() { if (!busy) return; busy.ring.remove(); busy.it.o.rotation.z = 0; busy = null }
+  // ทำเสร็จ: ได้ของ + ต้นไม้/หิน/หญ้ากลายเป็นตอ (ไม่ตันแล้ว) · จุดขุดหายไป
+  function finish(it) { stopWork(); done.add(it.id); const t = hooks.onPick(it); if (t) pop(it.x, it.z, t);
+    if (it.t !== 'res') return; const ch = chunks.get(it.ck); if (!ch) return; if (it.sol) { const i = ch.solid.indexOf(it.sol); if (i >= 0) ch.solid.splice(i, 1) }
+    const n = NODE_OF[it.k], o = M('n' + n + '_0', NODE_PARTS[n][1]); o.position.copy(it.o.position); o.rotation.y = it.o.rotation.y; ch.g.remove(it.o); ch.g.add(o); it.o = o; it.dep = true }
 
   const v3 = new THREE.Vector3();
   function scr(x, y, z) { v3.set(x, y, z).project(cam); const r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); return [(v3.x + 1) / 2 * r.width + r.left - o.left, (1 - v3.y) / 2 * r.height + r.top - o.top] }
@@ -91,12 +103,19 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   // chase = นาทีสุดท้าย · คืนเหตุการณ์ผ่าน hooks: onPick(it) → ข้อความลอย · onMob(it) · onLead()
   function update(dt, chase) {
     if (!cfg) return; const T = performance.now() / 1000; let ix = mv.x, iz = mv.y; if (auto) [ix, iz] = auto;
+    const push = Math.hypot(ix, iz) > .1; if (push) goal = null;
+    if (busy && push) { const dx = busy.it.x - pos.x, dz = busy.it.z - pos.y; if ((dx * ix + dz * iz) / Math.hypot(dx, dz) / Math.hypot(ix, iz) < .5) stopWork() }
+    if (frozen && busy) stopWork();
+    if (goal && done.has(goal.id)) goal = null;
+    if (goal && !busy && !frozen) { const dx = goal.x - pos.x, dz = goal.z - pos.y, l = Math.hypot(dx, dz); if (l > reach(goal) * .8) { ix = dx / l; iz = dz / l } else if (goal.t === 'res' || goal.t === 'dig') startWork(goal) }
+    if (busy) { ix = iz = 0; face = Math.atan2(busy.it.x - pos.x, busy.it.z - pos.y) }
     // ค่อยๆ เร่ง/ผ่อน (แบบ KEALEE): ความเร็วไหลเข้าหาทิศจอย · หันตัวนุ่มไปทางที่ดัน
     const L = Math.hypot(ix, iz), on = L > .1 && !frozen, k = on ? SPEED * Math.min(1, L) / L : 0; tv.set(ix * k, iz * k); vel.lerp(tv, Math.min(1, dt * (on ? 7 : 10))); if (on) face = Math.atan2(ix, iz);
     const sp = vel.length(); if (sp > .02) { const nx = pos.x + vel.x * dt, nz = pos.y + vel.y * dt; if (!blocked(nx, pos.y)) pos.x = nx; else vel.x *= .3; if (!blocked(pos.x, nz)) pos.y = nz; else vel.y *= .3; walked += sp * dt }
-    farmer.yawT = face; farmer.root.position.set(pos.x, 0, pos.y); animFarmer(farmer, sp / SPEED, dt);
+    farmer.yawT = face; farmer.root.position.set(pos.x, 0, pos.y); animFarmer(farmer, sp / SPEED, dt, { work: !!busy });
+    if (busy) { busy.t += dt; const it = busy.it, [a, b] = scr(it.x, 1.25, it.z); busy.ring.style.left = a + 'px'; busy.ring.style.top = b + 'px'; busy.ring.firstChild.style.width = Math.min(100, busy.t / busy.sec * 100) + '%'; it.o.rotation.z = Math.sin(T * 30) * .06; if (busy.t >= busy.sec) finish(it) }
     stream(); grace = Math.max(0, grace - dt); let hit = null;
-    for (const c of near()) for (const it of c.items) { if (done.has(it.id)) { it.o.visible = false; continue }
+    for (const c of near()) for (const it of c.items) { if (done.has(it.id)) { if (!it.dep) it.o.visible = false; continue }
       const d = Math.hypot(it.x - pos.x, it.z - pos.y);
       if (it.t === 'mob') {
         const run = chase && d < CHASE_R && !frozen;
@@ -106,7 +125,9 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
         if (d < .8 && grace <= 0 && !frozen && !hit) hit = it; continue }
       if (it.t === 'dig') it.o.position.y = Math.sin(T * 3 + it.x) * .02;
       if (it.t === 'lost') { it.o.position.y = Math.abs(Math.sin(T * 4 + it.x)) * .12; it.o.rotation.y += dt }
-      if (frozen || d > (it.t === 'chest' ? 1 : .75)) continue; done.add(it.id); const t = hooks.onPick(it); if (t) pop(it.x, it.z, t) }
+      if (frozen || d > reach(it) || (busy && busy.it === it)) continue;
+      if (it.t === 'res' || it.t === 'dig') { if (!busy && (goal === it || (it.t === 'dig' && d < .45 && !push) || (push && ((it.x - pos.x) * ix + (it.z - pos.y) * iz) / d / Math.hypot(ix, iz) > .6))) startWork(it); continue }
+      done.add(it.id); const t = hooks.onPick(it); if (t) pop(it.x, it.z, t) }
     if (lead.alive) { const gd = Math.hypot(lead.x - pos.x, lead.z - pos.y); if (chase && !frozen && grace <= 0 && gd > 1) { const s = 2.4 * dt; lead.x += (pos.x - lead.x) / gd * s; lead.z += (pos.y - lead.z) / gd * s }
       lead.o.position.set(lead.x, Math.abs(Math.sin(T * 2)) * .04, lead.z); lead.o.rotation.y = Math.atan2(pos.x - lead.x, pos.y - lead.z);
       if (gd < 1.4 && grace <= 0 && !frozen && !hit) { grace = 99; return hooks.onLead() } }
@@ -127,13 +148,13 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   }
   function render() { cam.position.set(pos.x, 12, pos.y + 7); cam.lookAt(pos.x, 0, pos.y + .4); renderer.render(scene, cam); if (active) drawUi() }
   return {
-    start, update, render, pop,
+    start, update, render, pop, scr,
     resize: (w, h) => { cam.aspect = w / h; cam.fov = w / h < .7 ? 50 : 45; cam.updateProjectionMatrix() },
-    setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) up() },
+    setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { up(); stopWork(); goal = null } },
     grace: s => { grace = s }, freeze: b => { frozen = b; if (b) up() },
     remove: id => done.add(id), leadDown: () => { if (lead) { lead.alive = false; scene.remove(lead.o) } },
     // สำหรับทดสอบ
     get pos() { return [pos.x, pos.y] }, get walked() { return walked }, get lead() { return lead && { x: lead.x, z: lead.z, alive: lead.alive } },
-    tp: (x, z) => pos.set(x, z), drive: v => { auto = v }, items: () => [...chunks.values()].flatMap(c => c.items).filter(it => !done.has(it.id)).map(({ o, ...it }) => it),
+    tp: (x, z) => pos.set(x, z), drive: v => { auto = v }, goTo: id => { goal = [...chunks.values()].flatMap(c => c.items).find(it => it.id === id) || null }, get busy() { return busy && { id: busy.it.id, t: busy.t, sec: busy.sec } }, items: () => [...chunks.values()].flatMap(c => c.items).filter(it => !done.has(it.id)).map(({ o, ...it }) => it),
   };
 }

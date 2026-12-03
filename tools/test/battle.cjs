@@ -15,8 +15,13 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { const S = __kf.S; S.pets[0].lv = 3; for (const sp of [0, 2]) { const q = { id: ++S.seq, sp, rar: 'B', lv: 3, exp: 0 }; S.pets.push(q); S.team.push(q.id) } S.stg.best['k1-1'] = 1; __kf.startStage('k1', 2, 7) }); await p.waitForTimeout(1200); await shot('b1-map');
   if (!(await ev(() => document.querySelector('#exHud.on') && __kf.run && __kf.run.q.length === 3 && __kf.run.left < 180))) errs.push('เริ่มด่านแล้วไม่เข้าแผนที่/ไม่มีเควส/นาฬิกาไม่เดิน');
   { const it = await ev(() => { const [x, z] = __kf.ex.pos; return __kf.ex.items().filter(i => i.t === 'res').sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] });
-    for (let i = 0; i < 60; i++) { const d = await ev(it => { const [x, z] = __kf.ex.pos, dx = it.x - x, dz = it.z - z, l = Math.hypot(dx, dz); __kf.ex.drive(l > .3 ? [dx / l, dz / l] : null); return l }, it); if (d < .5) break; await p.waitForTimeout(100) }
-    await ev(() => __kf.ex.drive(null)); await p.waitForTimeout(200); if (!(await ev(k => (__kf.run.bag[k] || 0) >= 1, it.k))) errs.push('เดินชนวัตถุดิบแล้วไม่ได้ของ') }
+    for (let i = 0; i < 60; i++) { const d = await ev(it => { const [x, z] = __kf.ex.pos, dx = it.x - x, dz = it.z - z, l = Math.hypot(dx, dz); __kf.ex.drive(l > 3 ? [dx / l, dz / l] : null); return l }, it); if (d <= 3) break; await p.waitForTimeout(100) }
+    await ev(() => __kf.ex.drive(null)); await p.waitForTimeout(500);
+    // แตะวัตถุดิบ → เดินไปเอง → ค้างทำงาน (แถบ) → ได้ของ + กลายเป็นตอ
+    const [tx, ty] = await ev(it => { const [a, b] = __kf.ex.scr(it.x, .3, it.z), r = document.querySelector('.exOv').parentElement.getBoundingClientRect(); return [a + r.left, b + r.top] }, it); await p.mouse.click(tx, ty); /* แตะจริงบนจอ */ let saw = false, shotW = false;
+    for (let i = 0; i < 80; i++) { const b = await ev(() => __kf.ex.busy); if (b) { saw = true; if (!shotW && b.t > b.sec * .4) { shotW = true; await shot('b0-work') } } if (await ev(k => (__kf.run.bag[k] || 0) >= 2, it.k)) break; await p.waitForTimeout(100) }
+    if (!saw) errs.push('แตะวัตถุดิบแล้วไม่ทำงาน (ไม่มีแถบ)'); if (!(await ev(k => (__kf.run.bag[k] || 0) >= 2, it.k))) errs.push('ทำงานเสร็จแล้วไม่ได้ของ ' + it.k);
+    if (await ev(id => __kf.ex.items().some(i => i.id === id), it.id)) errs.push('เก็บแล้ววัตถุดิบยังอยู่') }
   // 2) ชนมอนสเตอร์ → ฉากสู้ 1 ต่อ 1 (นาฬิกาหยุด · จำกัดเทิร์น) · 🎒 เปลี่ยนตัว · ชนะ → กลับแผนที่
   await ev(() => { const m = __kf.ex.items().find(i => i.t === 'mob'); __kf.ex.tp(m.x, m.z) }); await p.waitForTimeout(1200); await shot('b2-battle');
   if (!(await ev(() => !!__kf.bat && __kf.bv.shown().length === 2 && __kf.bat.cap > 0))) errs.push('ชนมอนสเตอร์แล้วไม่เข้าฉากสู้ 1 ต่อ 1 (มีเพดานเทิร์น)');
