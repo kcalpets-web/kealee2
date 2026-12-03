@@ -36,13 +36,13 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
       return { need, ai: B.ai, bad: BL.act(B, { t: 'switch', to: 0 }).length, cap: C.over, capped: C.capped, round: C.round } });
     if (r.need !== 'switch' || r.ai !== 1 || r.bad) errs.push('ล้มแล้วเลือกตัวต่อไปไม่ถูก ' + JSON.stringify(r));
     if (r.cap !== 'lose' || !r.capped || r.round !== 3) errs.push('เพดานเทิร์นไม่ทำงาน ' + JSON.stringify(r)) }
-  // 3) ชนะหัวหน้า → ⭐ เควสหลัก → 🏁 จบด่าน → หน้าสรุป · ได้ดาว · 🔁 เปิดด่านเดิม
-  await toLead(); await p.waitForTimeout(900); await autoFight(); await p.waitForTimeout(500); await shot('b4-lead-won');
-  if (!(await ev(() => __kf.exploreLogic.leadDone(__kf.run) && !!document.querySelector('[data-ex="end"]')))) errs.push('ชนะหัวหน้าแล้วไม่ได้เควสหลัก/ไม่มีปุ่มจบด่าน');
+  // 3) ชนะหัวหน้า → จบด่านอัตโนมัติ → หน้าสรุป · ได้ดาว + ของครบ · 🔁 เปิดด่านเดิม
   const inv0 = await ev(() => ({ ...__kf.S.inv })), bag0 = await ev(() => ({ ...__kf.run.bag }));
-  await p.click('[data-ex="end"]'); await p.waitForTimeout(600); await shot('b5-result');
-  if (!(await ev(() => document.querySelector('#modal.on') && document.querySelector('#modal').innerText.includes('ผ่านด่าน 2') && __kf.stageLogic.best(__kf.S, 'k1', 2) >= 1))) errs.push('จบด่านแล้วไม่มีหน้าสรุป/ไม่ได้ดาว');
+  await toLead(); await p.waitForTimeout(900); await autoFight(); await p.waitForTimeout(500); await shot('b4-lead-won');
+  await shot('b5-result');
+  if (!(await ev(() => document.querySelector('#modal.on') && document.querySelector('#modal').innerText.includes('ผ่านด่าน 2') && __kf.stageLogic.best(__kf.S, 'k1', 2) >= 1))) errs.push('ชนะหัวหน้าแล้วไม่จบด่านอัตโนมัติ/ไม่ได้ดาว');
   if (!(await ev(([i, b]) => Object.entries(b).every(([k, v]) => (__kf.S.inv[k] || 0) - (i[k] || 0) >= v), [inv0, bag0]))) errs.push('ผ่านด่านแล้วไม่ได้ของในกระเป๋าครบ');
+  
   await ev(() => document.querySelector('#modal [data-rs="retry"]').click()); await p.waitForTimeout(700);
   if (!(await ev(() => !__kf.run && document.querySelector('#stgUi.on') && document.querySelector('#modal.on [data-go]')))) errs.push('🔁 อีกครั้ง ไม่เปิดด่านเดิม');
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(300);
@@ -51,7 +51,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(() => document.querySelector('#stgUi.on') && document.querySelectorAll('.snode').length === 15))) errs.push('ไม่มีแผนที่ด่าน 15 ด่าน');
   await p.click('[data-sn="2"]', { force: true }); await p.waitForTimeout(300); if (await ev(() => document.querySelector('#modal.on'))) errs.push('เปิดด่านที่ยังล็อกได้');
   await ev(() => { __kf.S.stg.best['k1-1'] = 1; __kf.S.stg.best['k1-2'] = 1; __kf.S.pets.forEach(q => q.lv = 5); __kf.closeStages(); __kf.startStage('k1', 3) }); await p.waitForTimeout(600);
-  const c0 = await ev(() => __kf.S.inv.coin); await toLead(); await p.waitForTimeout(900); await autoFight(); await ev(() => document.querySelector('[data-ex="end"]').click()); await p.waitForTimeout(600); await shot('b7-guard-win');
+  const c0 = await ev(() => __kf.S.inv.coin); await toLead(); await p.waitForTimeout(900); await autoFight(); await p.waitForTimeout(600); await shot('b7-guard-win');
   if (!(await ev(c => __kf.S.bp.includes('k1a1') && __kf.S.inv.coin - c >= 132 && document.querySelector('#modal').innerText.includes('แบบแปลน'), c0))) errs.push('ชนะด่านตัวคุมครั้งแรกแล้วไม่ได้แบบแปลน/โบนัส');
   await ev(() => document.querySelector('#modal [data-x], #modal [data-rs]').click()); await p.waitForTimeout(600); await ev(() => document.querySelector('#modal.on [data-x]') && document.querySelector('#modal [data-x]').click());
   // 5) หมดเวลาโดยยังไม่ชนะหัวหน้า → ไม่ผ่าน · ได้ของ 10%

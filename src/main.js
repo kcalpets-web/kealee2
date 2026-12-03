@@ -162,7 +162,7 @@ function stagePop(kid, n) {
   const foes = SL.foes(kid, n).map(e => { const sp = e.wild != null ? SPECIES[e.wild] : FOES[e.k]; return `<div class="cell"><span>${sp.ic}</span><b>Lv ${e.lv}</b><small>${e.guardian ? (st.boss ? '👑 บอส' : '⚔️ ตัวคุม') : 'ธาตุ' + ELEM[sp.el]}</small></div>` }).join('');
   const cond = q0.map((q, i) => `<div class="scond ${b > i ? 'on' : ''}"><i>★</i>${EL.qText(q)}${i ? '' : ' <b style="color:#c0503a">(หลัก)</b>'}</div>`).join('');
   pop(`<h2>${st.boss ? '👑 ' : st.g ? '⚔️ ' : ''}ด่าน ${n}</h2><div class="sstar big" style="text-align:center">${starRow(b)}</div>
-    <div class="s" style="text-align:center;margin:2px 0 6px">🗺️ แผนที่สุ่มใหม่ทุกครั้ง · สำรวจ ${RUN_SEC / 60} นาที · นาทีสุดท้ายมอนสเตอร์วิ่งเข้าหา</div>
+    <div class="s" style="text-align:center;margin:2px 0 6px">🗺️ แผนที่สุ่มใหม่ทุกครั้ง · สำรวจ ${RUN_SEC / 60} นาที · นาทีสุดท้ายมอนสเตอร์วิ่งเข้าหา<br>ชนะหัวหน้า = จบด่านทันที · ทำเควสรองก่อนไปหาหัวหน้า</div>
     <div class="s" style="margin:6px 2px 4px">เควส = ดาว (ต้องทำเควสหลักถึงผ่าน)</div>${cond}
     <div class="s" style="margin:8px 2px 4px">${st.g ? (st.boss ? 'บอส' : 'ตัวคุม') : 'หัวหน้าด่าน'} (ออกมาทีละตัว · ภายใน ${LEAD_CAP(st)} เทิร์น)</div><div class="grid">${foes}</div>
     <div class="s" style="margin:8px 2px 4px">รางวัล</div><div class="row" style="background:#fff3c8"><span class="ic">🎒</span><div><b>ของที่เก็บได้ในด่าน</b><div class="s">วัตถุดิบเด่น ${M.ic} ${M.name}${b ? '' : ` · ผ่านครั้งแรก 🪙 +${FIRST_COIN(n, st)}${st.bp ? ' · 📜 แบบแปลน' : ''}`}</div></div></div>
@@ -188,7 +188,7 @@ function exPick(it) {
   if (it.t === 'chest') return '🎁 ' + exItems(got); if (it.t === 'dig') return '✨ ขุดเจอ! ' + exItems(got);
   if (it.t === 'lost') return `🐾 ${SPECIES[it.sp].name} กลับบ้านแล้ว ` + exItems(got); return exItems(got);
 }
-function exQuestToast(was) { run.q.forEach((q, i) => { if (!was[i] && EL.done(q)) toast(i ? `★ เควสสำเร็จ: ${EL.qText(q)}` : '★ เควสหลักสำเร็จ! กด 🏁 จบด่านได้เลย หรือทำเควสต่อ') }) }
+function exQuestToast(was) { run.q.forEach((q, i) => { if (!was[i] && EL.done(q)) i && toast(`★ เควสสำเร็จ: ${EL.qText(q)}`) }) }
 function exMob(it) {
   exToBattle([mobOf(EL.stage(run), it.k)], { kind: 'mob', id: it.id, cap: MOB_CAP, label: `👾 ${FOES[it.k].name}` }, `👾 เจอ ${FOES[it.k].name}! ชนะภายใน ${MOB_CAP} เทิร์น`);
 }
@@ -220,7 +220,7 @@ $('exHud').addEventListener('click', e => {
 // จบรอบ: ผ่าน = ของทั้งหมด + ดาว (+ โบนัส/แบบแปลนครั้งแรก) · ไม่ผ่าน = ของ 10%
 function exEnd() {
   if (exEnding) return; exEnding = true; ex.setActive(false); ex.freeze(true); $('exHud').classList.remove('on');
-  const { kid, n } = run, st = EL.stage(run), res = EL.result(run), rec = SL.record(S, kid, n, res.stars), hasNext = n < STAGES[kid].length, why = { time: '⏰ หมดเวลา', lose: '😵 แพ้', quit: '🏳️ ออกจากด่าน', done: '🏁 จบด่าน' }[run.over] || '';
+  const { kid, n } = run, st = EL.stage(run), res = EL.result(run), rec = SL.record(S, kid, n, res.stars), hasNext = n < STAGES[kid].length, why = { time: '⏰ หมดเวลา', lose: '😵 แพ้', quit: '🏳️ ออกจากด่าน', done: '⚔️ ชนะหัวหน้าด่าน' }[run.over] || '';
   const got = { ...res.got }; let extra = '';
   if (rec.first) { const bonus = FIRST_COIN(n, st); got.coin = (got.coin || 0) + bonus; extra += `<div class="s" style="text-align:center">🪙 รวมโบนัสผ่านครั้งแรก +${bonus}</div>`;
     if (st.bp) { const keys = F.grantBlueprint(S, st.bp); navBadge(); extra += `<div class="row" style="background:#fff3c8"><span class="ic">📜</span><div style="flex:1"><b>ได้แบบแปลน!</b><div class="s">${keys && keys.length ? 'ปลดล็อก: ' + shopItems().filter(q => q.it.bp === st.bp).map(q => q.ic + ' ' + q.nm).join(' · ') + ' (ดูที่ 🛒 ร้าน)' : 'บันทึกแล้ว'}</div></div></div>` } }
@@ -301,6 +301,7 @@ async function endBattle() {
   else { toast(capped ? `⌛ ครบ ${c.cap} เทิร์นแล้วยังไม่ชนะ` : '😵 ทีมหมดแรง'); await sleep(900) }
   bv.setActive(false); $('batHud').classList.remove('on'); bat = null;
   if (r === 'lose') { if (!EL.leadDone(run)) run.over = 'lose'; else run.over = 'done'; mode = 'explore'; ex.update(0, false); return exEnd() }
+  if (r === 'win' && c.kind === 'lead') { run.over = 'done'; mode = 'explore'; ex.update(0, false); return exEnd() } /* ผู้ออกแบบ 6 ธ.ค.: ชนะหัวหน้า = จบด่านอัตโนมัติ */
   exResume(GRACE);
 }
 function lvUp(n) { if (n) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); hud(); const k = newList().length; if (k) { toast(`🛒 ของใหม่ในร้าน ${k} ชิ้น`); navBadge() } } }
