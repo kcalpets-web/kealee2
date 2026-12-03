@@ -1,6 +1,6 @@
 // KEALEE FARM · สัตว์แฟนตาซี + มอนสเตอร์ (ย้ายจากห้องทำภาพ tools/art/lowpoly.html)
 // ใช้ตัวช่วยรูปแบบเดิม O/B/CN/CY (ขนาดครึ่ง) แล้วแปลงเป็นชิ้นของชุดตัดแปะ kit.js
-import { part as P } from './kit.js';
+import { part as P, PARTS } from './kit.js';
 const O = (h, p, c, o = {}) => P(o.k != null && o.k < .9 ? 'rbox' : 'sphere', h.map(v => v * 2), p, c, { r: o.r, k: o.k ?? 1 });
 const B = (s, p, c, o = {}) => P('rbox', s, p, c, { r: o.r, k: o.k ?? .42 });
 const CN = (rad, h, p, c, o = {}) => P('cone', [rad * 2, h, rad * 2], p, c, { r: o.r });
@@ -47,4 +47,6 @@ const STUMP=()=>[CY(.24,.42,[0,.21,0],0x8a5a34,{rad2:.21,n:8}),CY(.215,.03,[0,.4
     ...[0,1,2,3].map(i=>{const a=i*1.57+.4;return CN(.06,.2,[Math.cos(a)*.25,.03,Math.sin(a)*.25],0x7a4a2a,{n:4,r:[Math.sin(a)*1.4,0,-Math.cos(a)*1.4]})}),
     CY(.015,.12,[.06,.5,0],0x4a8a3a,{n:3}),O([.07,.02,.04],[.1,.56,0],0x5ab04a,{r:[0,0,.4],s:[5,3]}),
     O([.04,.05,.02],[.08,.27,.215],0xffd040,{s:[5,3]}),O([.04,.05,.02],[-.08,.27,.215],0xffd040,{s:[5,3]}),...BROW(.08,.33,.22,.9,.6),B([.12,.03,.02],[0,.18,.222],0x3a2414,{s:[4,3]})];
-export const MOBS = { shroom: SHROOM, stump: STUMP };
+// ราชาตอไม้ (บอสอาณาจักรแรก) = ตอหนาม + มงกุฎ + ตาแดง
+const KING=()=>[...STUMP().map(q=>q.c===0xffd040?{...q,c:0xff5a3a}:q),...PARTS.crown([0,.5,0],.9),O([.05,.05,.05],[.12,.62,0],0xff6a8a),O([.05,.05,.05],[-.12,.62,0],0x6ad0ff)];
+export const MOBS = { shroom: SHROOM, stump: STUMP, kingStump: KING };

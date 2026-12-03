@@ -24,6 +24,9 @@ src/farm/view.js      ฉาก 3D ฟาร์ม · แตะเดิน · �
 src/data/adv.js       อาณาจักร · พื้นที่ · จุดทรัพยากร · ความจุกระเป๋า
 src/adv/logic.js      ตรรกะผจญภัย (ไม่มีภาพ): สร้างแผนที่จาก seed · เก็บของ · เกิดใหม่ · กระเป๋า · หาทาง
 src/adv/view.js       ฉาก 3D ผจญภัย · มอนสเตอร์/สัตว์ป่าเดินเล่น
+src/data/battle.js    ต่อสู้: ธาตุแพ้ทาง · ค่าพลังสัตว์ · สกิล 4 · ศัตรู · ตัวคุมพื้นที่ · รางวัล
+src/battle/logic.js   ตรรกะต่อสู้ turn-based (ไม่มีภาพ): ลำดับตามความเร็ว · สกิล · AI/ออโต้ · เบอร์รี่ · หนี
+src/battle/view.js    ฉาก 3D ต่อสู้ · ป้าย HP · พุ่งตี · ตัวเลขดาเมจ
 src/data/home.js      ในบ้าน: ขนาดห้อง · ราคาต่อเติม (📜 + เหรียญ/ไม้/หิน) · ของแต่งบ้าน
 src/home/logic.js     ตรรกะในบ้าน: ห้อง · ต่อเติม (ติดขอบเท่านั้น) · ประตู · ของแต่ง ซื้อ/วาง/ย้าย/เก็บ · หาทาง
 src/home/view.js      ฉาก 3D ในบ้าน · โหมดจัดบ้าน · เลือกช่องต่อเติม
@@ -39,11 +42,12 @@ tools/test/adv.mjs    ทดสอบตรรกะผจญภัย (ทุ�
 tools/test/adv.cjs    เล่นผจญภัยจริงในเบราว์เซอร์
 tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ
 tools/test/cloud.cjs  ทดสอบเข้าสู่ระบบ/เซฟคลาวด์ด้วย Firebase จำลอง
+tools/test/battle.cjs ต่อสู้ในเบราว์เซอร์ (ชนะ · ตัวคุม/ผ่านพื้นที่ · แพ้) · tools/sim-battle.mjs จำลองสมดุล
 tools/test/home.mjs   ทดสอบตรรกะในบ้าน · tools/test/home.cjs เล่นในบ้านจริงในเบราว์เซอร์
 tools/test/update.cjs ป๊อปอัปมีเวอร์ชันใหม่ (เทียบ VER ใน src/data/farm.js) + เซฟก่อนรีเฟรช
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
 ```
-- hook ทดสอบ: `window.__kf` (S, view, home, enterHome, leaveHome, homeLogic, logic, adv, advLogic, enterArea, leaveArea, startGame, sync, save)
+- hook ทดสอบ: `window.__kf` (S, bat, bv, onBump, battleLogic, view, home, enterHome, leaveHome, homeLogic, logic, adv, advLogic, enterArea, leaveArea, startGame, sync, save)
 - ฟาร์มกับผจญภัยใช้ canvas เดียวกัน · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
 - ระวัง: คอมเมนต์ `//` กลางบรรทัดกลืนโค้ดที่ตามมา (เคยทำให้ลากฉากพัง) · ใช้ `/* */` ถ้าต้องมีโค้ดต่อท้าย
 
@@ -55,5 +59,6 @@ NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจ
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
 NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
 NODE_PATH=$(npm root -g) node tools/test/home.cjs /tmp/kfh     # ในบ้าน
+NODE_PATH=$(npm root -g) node tools/test/battle.cjs /tmp/kfb   # ต่อสู้
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
 ```

@@ -25,6 +25,8 @@ export function setTeam(s, petId, on) {
   if (!on && i >= 0) { if (s.team.length <= 1) return false; s.team.splice(i, 1); return true } // ทีมต้องมีอย่างน้อย 1 ตัว
   return false;
 }
+// EXP จากการต่อสู้/อาหาร · คืนจำนวนเลเวลที่ขึ้น
+export function gainExp(s, petId, n) { const p = ensure(s).pets.find(q => q.id === petId); if (!p || p.lv >= PET_MAX_LV) return 0; p.exp += n; let up = 0; while (p.lv < PET_MAX_LV && p.exp >= petExpNeed(p.lv)) { p.exp -= petExpNeed(p.lv); p.lv++; up++ } if (p.lv >= PET_MAX_LV) p.exp = 0; return up }
 export function feed(s, petId, k) {
   ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k]; if (!p || !f || !(s.food[k] > 0) || p.lv >= PET_MAX_LV) return null;
   s.food[k]--; p.exp += f.exp; let up = 0; while (p.lv < PET_MAX_LV && p.exp >= petExpNeed(p.lv)) { p.exp -= petExpNeed(p.lv); p.lv++; up++ }

@@ -1,6 +1,7 @@
 // KEALEE FARM · ตรรกะผจญภัย (ไม่มีภาพ · ทดสอบใน node ได้)
 // แผนที่พื้นที่: ช่อง (x,z) · x ∈ [0,w) · z ∈ [0,h) · ทางเข้า/ออกอยู่ขอบล่างกลาง
 import { AREAS, KINGDOMS, NODES, BAG_CAP } from '../data/adv.js';
+import { AREA_FOES, MOB_RESPAWN, PACK } from '../data/battle.js';
 
 const rng = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const key = (x, z) => x + ',' + z;
@@ -27,7 +28,9 @@ export function area(id) {
   const free = []; for (let x = 1; x < w - 1; x++) for (let z = 1; z < h - 2; z++) if (!block.has(key(x, z)) && !path.has(key(x, z))) free.push([x, z]);
   const take = () => free.splice(Math.floor(r() * free.length), 1)[0];
   const nodes = []; let i = 0; for (const [k, n] of Object.entries(A.nodes)) for (let j = 0; j < n && free.length; j++) { const [x, z] = take(); nodes.push({ i: i++, k, x, z }) }
-  const spawns = [...A.mobs.map(k => ({ k, mob: 1 })), ...A.wild.map(p => ({ k: 'pet' + p, pet: p }))].map(m => { const [x, z] = take(); return { ...m, x, z } });
+  const spawns = [...A.mobs.map(k => ({ k, mob: 1 })), ...A.wild.map(p => ({ k: 'pet' + p, pet: p }))].map((m, i) => { const [x, z] = take(); return { ...m, x, z, i } });
+  // ตัวคุมพื้นที่: ยืนเฝ้าบนทางเดินใกล้ขอบบน (ไม่เดิน) · ชนะ = ผ่านพื้นที่
+  const G = (AREA_FOES[id] || {}).guard; if (G) { const t = [...path].map(k => k.split(',').map(Number)).filter(([, z]) => z === 2).sort((a, b) => Math.abs(a[0] - w / 2) - Math.abs(b[0] - w / 2))[0] || [gx, 2]; spawns.push({ k: G.k, mob: 1, guard: 1, x: t[0], z: t[1], i: spawns.length }) }
   const out = { id, w, h, block, deco, path, nodes, spawns, gate: [gx, h - 1], start: [gx + .5, h - 2.5] };
   CACHE.set(id, out); return out;
 }
@@ -61,3 +64,22 @@ export function gather(s, aid, i, now = Date.now()) {
 }
 // กลับฟาร์ม: ของในกระเป๋าเข้าคลัง
 export function deposit(s) { const a = ensure(s), got = { ...a.bag }; for (const [k, v] of Object.entries(a.bag)) s.inv[k] = (s.inv[k] || 0) + v; a.bag = {}; return got }
+
+// ---------- ต่อสู้ในพื้นที่: s.adv.beat = { areaId: { i: เวลาที่ชนะ } } · มอนสเตอร์กลับมาหลัง MOB_RESPAWN วินาที · ตัวคุมไม่กลับมาเมื่อผ่านแล้ว ----------
+export function spawnUp(s, aid, sp, now = Date.now()) { const a = ensure(s); if (sp.guard) return !a.cleared.includes(aid); const t = ((a.beat || {})[aid] || {})[sp.i]; return t == null || now - t >= MOB_RESPAWN * 1000 }
+export function beat(s, aid, i, now = Date.now()) { const a = ensure(s); a.beat = a.beat || {}; (a.beat[aid] = a.beat[aid] || {})[i] = now }
+// ศัตรูที่เจอ: ตัวที่ชน + ตัวเสริม (ตามพื้นที่) · ตัวคุม = ตัวคุม + ลูกน้อง · คืน [{k, lv, wild?, guardian?}]
+export function encounter(aid, sp, rnd = Math.random) {
+  const F = AREA_FOES[aid], A = AREAS[aid], lv = () => F.lv[0] + Math.floor(rnd() * (F.lv[1] - F.lv[0] + 1));
+  if (sp.guard) return [{ k: F.guard.k, lv: F.guard.lv, guardian: true }, ...F.guard.minions.map(k => ({ k, lv: F.lv[1] }))];
+  const first = sp.pet != null ? { k: 'pet', wild: sp.pet, lv: lv() } : { k: sp.k, lv: lv() }, out = [first];
+  for (let n = 1; n < (PACK[aid] || 1); n++) out.push({ k: A.mobs.length ? A.mobs[Math.floor(rnd() * A.mobs.length)] : sp.k, lv: lv() });
+  return out;
+}
+// ผ่านพื้นที่: บันทึก + เปิดพื้นที่ถัดไป · คืน id พื้นที่ถัดไป (หรือ null)
+export function clearArea(s, aid) {
+  const a = ensure(s); if (!a.cleared.includes(aid)) a.cleared.push(aid);
+  const list = KINGDOMS.flatMap(k => k.areas), i = list.findIndex(q => q.id === aid), nx = list[i + 1]; if (nx && !a.open.includes(nx.id)) { a.open.push(nx.id); return nx.id } return null;
+}
+// กระเป๋าผจญภัย: ใส่ได้ไม่เกินความจุ · คืนของที่ใส่ได้จริง
+export function toBag(s, items) { const a = ensure(s), got = {}; let left = BAG_CAP - bagCount(s); for (const [k, v] of Object.entries(items)) { const q = Math.min(v, left); if (q > 0) { a.bag[k] = (a.bag[k] || 0) + q; got[k] = q; left -= q } } return got }

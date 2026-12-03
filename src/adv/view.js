@@ -19,7 +19,7 @@ export function createAdvView({ renderer, canvas, overlay, getState, hooks }) {
 
   // ---------- เข้า / ออกพื้นที่ ----------
   function enter(id) {
-    world.clear(); nodes.clear(); mobs = []; m = A.area(id); const s = S(), { w, h } = m;
+    world.clear(); nodes.clear(); for (const mb of mobs) if (mb.tag) mb.tag.remove(); mobs = []; m = A.area(id); const s = S(), { w, h } = m;
     let g = new THREE.PlaneGeometry(w, h, w, h).toNonIndexed(); g.rotateX(-Math.PI / 2);
     const p = g.attributes.position, col = [], c = new THREE.Color();
     for (let i = 0; i < p.count; i += 3) {
@@ -35,11 +35,12 @@ export function createAdvView({ renderer, canvas, overlay, getState, hooks }) {
     sign.position.set(m.gate[0], 0, m.h); world.add(sign);
     for (const n of m.nodes) syncNode(n);
     for (const sp of m.spawns) {
-      const parts = sp.mob ? MOBS[sp.k]() : PETS[sp.pet][2](), o = model(THREE, parts, { shadow: .26 }); o.scale.setScalar(SZ * (sp.mob ? 1.15 : 1));
-      const mb = { ...sp, o, p: new THREE.Vector2(sp.x + .5, sp.z + .5), home: [sp.x, sp.z], tgt: null, wait: Math.random() * 2 }; o.position.set(mb.p.x, 0, mb.p.y); world.add(o); mobs.push(mb);
+      const parts = sp.mob ? MOBS[sp.k]() : PETS[sp.pet][2](), o = model(THREE, parts, { shadow: .26 }); o.scale.setScalar(SZ * (sp.mob ? 1.15 : 1) * (sp.guard ? 1.7 : 1));
+      const mb = { ...sp, o, p: new THREE.Vector2(sp.x + .5, sp.z + .5), home: [sp.x, sp.z], tgt: null, wait: Math.random() * 2 }; o.position.set(mb.p.x, 0, mb.p.y); if (sp.guard) o.rotation.y = 0; world.add(o); mobs.push(mb);
+      if (sp.guard) { mb.tag = document.createElement('div'); mb.tag.className = 'gTag'; mb.tag.textContent = '⚔️ ตัวคุมพื้นที่'; overlay.appendChild(mb.tag) }
     }
     if (!farmer || farmer.userData.k !== JSON.stringify(s.look)) { if (farmer) scene.remove(farmer); farmer = model(THREE, farmerParts(s.look), { shadow: .28 }); farmer.scale.setScalar(SZ); farmer.userData.k = JSON.stringify(s.look); scene.add(farmer) }
-    pos.set(...m.start); camT.set(pos.x, 0, pos.y); path = null; busy = null; free = false; face.y = Math.PI; refreshNodes();
+    refreshMobs(); pos.set(...m.start); camT.set(pos.x, 0, pos.y); path = null; busy = null; free = false; face.y = Math.PI; refreshNodes();
   }
   function syncNode(n) {
     const ready = A.nodeReady(S(), m.id, n.i), k = n.k + (ready ? 1 : 0), cur = nodes.get(n.i);
@@ -91,8 +92,13 @@ export function createAdvView({ renderer, canvas, overlay, getState, hooks }) {
   function pop(x, z, txt) { const [a, b] = toScreen(x, 1.1, z), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = a + 'px'; d.style.top = b + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) }
 
   // ---------- มอนสเตอร์/สัตว์ป่า เดินเล่นรอบจุดเกิด · ชนผู้เล่น = แจ้ง (ต่อสู้ในขั้นที่ 3) ----------
+  // ศัตรูที่ชนะไปแล้วหายจนกว่าจะเกิดใหม่ · ตัวคุมหายเมื่อผ่านพื้นที่
+  function refreshMobs() { for (const mb of mobs) { const on = A.spawnUp(S(), m.id, mb); if (on && !mb.on) { mb.p.set(mb.x + .5, mb.z + .5); mb.tgt = null } mb.on = on; mb.o.visible = on; if (mb.tag) mb.tag.style.display = on && active ? '' : 'none' } }
   function updMobs(dt, T) {
     for (const mb of mobs) {
+      if (!mb.on) continue;
+      if (mb.guard) { mb.o.position.y = Math.abs(Math.sin(T * 2)) * .04; if (mb.tag) { const [a, b] = toScreen(mb.p.x, 1.5, mb.p.y); mb.tag.style.left = a + 'px'; mb.tag.style.top = b + 'px' } }
+      else {
       if (mb.wait > 0) { mb.wait -= dt; mb.o.position.y = 0 }
       else if (!mb.tgt) { const x = mb.home[0] + Math.round((Math.random() - .5) * 6), z = mb.home[1] + Math.round((Math.random() - .5) * 6); if (A.walkable(m, x, z, nodeAt)) mb.tgt = [x + .5, z + .5]; else mb.wait = .5 }
       else {
@@ -100,8 +106,9 @@ export function createAdvView({ renderer, canvas, overlay, getState, hooks }) {
         if (L <= st) { mb.p.set(...mb.tgt); mb.tgt = null; mb.wait = 1 + Math.random() * 2.5 } else { const nx = mb.p.x + dx / L * st, nz = mb.p.y + dz / L * st; if (A.walkable(m, Math.floor(nx), Math.floor(nz), nodeAt)) mb.p.set(nx, nz); else { mb.tgt = null; mb.wait = .5 } }
         mb.o.rotation.y = Math.atan2(dx, dz); mb.o.position.y = Math.abs(Math.sin(T * 9 + mb.x)) * .05;
       }
+      }
       mb.o.position.x = mb.p.x; mb.o.position.z = mb.p.y;
-      if (bumpT <= 0 && Math.hypot(mb.p.x - pos.x, mb.p.y - pos.y) < .75) { bumpT = 2.5; path = null; const dx = pos.x - mb.p.x, dz = pos.y - mb.p.y, L = Math.hypot(dx, dz) || 1, bx = pos.x + dx / L * .5, bz = pos.y + dz / L * .5; if (A.walkable(m, Math.floor(bx), Math.floor(bz), nodeAt)) pos.set(bx, bz); hooks.onBump && hooks.onBump(mb) }
+      if (bumpT <= 0 && Math.hypot(mb.p.x - pos.x, mb.p.y - pos.y) < (mb.guard ? 1.15 : .75)) { bumpT = 2.5; path = null; const dx = pos.x - mb.p.x, dz = pos.y - mb.p.y, L = Math.hypot(dx, dz) || 1, bx = pos.x + dx / L * .5, bz = pos.y + dz / L * .5; if (A.walkable(m, Math.floor(bx), Math.floor(bz), nodeAt)) pos.set(bx, bz); hooks.onBump && hooks.onBump(mb) }
     }
   }
 
@@ -122,14 +129,14 @@ export function createAdvView({ renderer, canvas, overlay, getState, hooks }) {
     farmer.position.set(pos.x, moving ? Math.abs(Math.sin(walkT * 11)) * .05 : 0, pos.y);
     let d = face.y - farmer.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); farmer.rotation.y += d * Math.min(1, dt * 14); farmer.rotation.z = moving ? Math.sin(walkT * 11) * .06 : busy ? Math.sin(T * 20) * .08 : 0;
     updMobs(dt, T);
-    if ((nodeT -= dt) <= 0) { nodeT = 1; refreshNodes() }
+    if ((nodeT -= dt) <= 0) { nodeT = 1; refreshNodes(); refreshMobs() }
     if (!free) camT.lerp(new THREE.Vector3(pos.x, 0, pos.y), Math.min(1, dt * 5));
     scene.fog.near = 30 * zoom; scene.fog.far = 60 * zoom;
     const off = new THREE.Vector3(0, 15.5, 12).multiplyScalar(zoom * (cam.aspect < .7 ? 1.08 : 1)); cam.position.copy(camT).add(off); cam.lookAt(camT.x, 0, camT.z - .3);
   }
   return {
     enter, update, render: () => renderer.render(scene, cam), resize: (w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix() },
-    setActive: b => { active = b; if (!b && busy) { busy.ring.remove(); busy = null } }, work, pop, refreshNodes, toScreen,
+    setActive: b => { active = b; if (!b && busy) { busy.ring.remove(); busy = null } if (!b) path = null; for (const mb of mobs) if (mb.tag) mb.tag.style.display = b && mb.on ? '' : 'none' }, refreshMobs, work, pop, refreshNodes, toScreen,
     get area() { return m }, farmerPos: () => [pos.x, pos.y], teleport: (x, z) => { pos.set(x, z); path = null }, get mobs() { return mobs },
   };
 }
