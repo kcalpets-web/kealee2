@@ -20,7 +20,7 @@ export function createBattleView({ renderer, canvas, overlay, hooks }) {
     for (const u of U.values()) { scene.remove(u.o); u.tag.remove() } U.clear(); B = b; tw = [];
     for (const side of ['a', 'f']) { const list = B.units.filter(u => u.side === side); list.forEach((u, i) => {
       const o = side === 'a' || u.wild != null ? make(THREE, 'pet' + (u.sp ?? u.wild), PETS[u.sp ?? u.wild][2], { shadow: .3 }).clone() : model(THREE, MOBS[u.k](), { shadow: .3 });
-      const s = SZ * (side === 'f' && u.wild == null ? 1.25 : 1) * (u.big ? 1.3 : 1); o.scale.setScalar(s); const [x, z] = slot(side, i, list.length); o.position.set(x, 0, z); o.rotation.y = side === 'a' ? (x > 0 ? -.35 : x < 0 ? .35 : 0) : 0; scene.add(o);
+      const s = SZ * (side === 'f' && u.wild == null ? 1.25 : 1) * (u.big ? 1.3 : 1); o.scale.setScalar(s); const [x, z] = slot(side, i, list.length); o.position.set(x, 0, z); o.rotation.y = side === 'a' ? Math.PI + (x > 0 ? -.6 : .6) : 0; /* ฝั่งเราหันไปทางศัตรู เอียงข้างให้เห็นหน้าครึ่งหนึ่ง */ scene.add(o);
       const tag = document.createElement('div'); tag.className = 'bTag ' + side; tag.dataset.tg = u.id; overlay.appendChild(tag);
       U.set(u.id, { u, o, home: new THREE.Vector3(x, 0, z), s, tag, h: new THREE.Box3().setFromObject(o).max.y }) }) }
     if (!arrow) { arrow = document.createElement('div'); arrow.className = 'bArrow'; arrow.textContent = '▼'; overlay.appendChild(arrow) } refresh();
