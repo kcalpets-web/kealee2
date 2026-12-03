@@ -8,9 +8,9 @@ export function petUnit(p, i) {
   const sp = SPECIES[p.sp], st = statAt(PET_STATS[p.sp], p.lv, RAR_MUL[p.rar] || 1), sk = SKILLS[sp.el].map((s, j) => ({ ...s, lv: SKILL_LV[j], lock: p.lv < SKILL_LV[j] }));
   return { id: 'a' + i, side: 'a', pet: p.id, sp: p.sp, name: sp.name, ic: sp.ic, el: sp.el, lv: p.lv, hp: st.hp, max: st.hp, mp: st.mp, mmax: st.mp, atk: st.atk, def: st.def, spd: st.spd, skills: sk, guard: 0 };
 }
-export function foeUnit(k, lv, i, { guardian = false, wild = null, gm = GUARD_MUL } = {}) {
+export function foeUnit(k, lv, i, { guardian = false, wild = null, gm = guardian ? GUARD_MUL : null } = {}) {
   const F = wild != null ? { name: SPECIES[wild].name, ic: SPECIES[wild].ic, el: SPECIES[wild].el, st: { ...PET_STATS[wild], hp: PET_STATS[wild].hp * .9 }, skills: [0, 1] } : FOES[k];
-  const st = statAt(F.st, lv, guardian ? gm.pow : 1), hp = Math.round(st.hp * FOE_MUL.hp * (guardian ? gm.hp / gm.pow : 1)); st.atk *= FOE_MUL.atk;
+  const st = statAt(F.st, lv, gm ? gm.pow : 1), hp = Math.round(st.hp * FOE_MUL.hp * (gm ? gm.hp / gm.pow : 1)); st.atk *= FOE_MUL.atk; /* gm = ตัวคูณความแรง (ตัวคุม/ด่าน) */
   return { id: 'f' + i, side: 'f', k, wild, name: F.name, ic: F.ic, el: F.el, lv, hp, max: hp, mp: st.mp, mmax: st.mp, atk: st.atk, def: st.def, spd: st.spd, skills: F.skills.map(j => ({ ...SKILLS[F.el][j], lock: false })), guard: 0, big: guardian || !!F.boss, boss: !!F.boss };
 }
 const side = (B, s) => B.units.filter(u => u.side === s);

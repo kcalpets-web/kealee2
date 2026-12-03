@@ -31,13 +31,9 @@ export const FOES = {
   stump: { name: 'ตอหนาม', ic: '🪵', el: 'earth', st: { hp: 54, mp: 10, atk: 11, def: 11, spd: 6 }, skills: [0, 1], drop: { wood: 3 }, coin: 8 },
   kingStump: { name: 'ราชาตอไม้', ic: '👑', el: 'earth', st: { hp: 70, mp: 30, atk: 13, def: 12, spd: 8 }, skills: [0, 1, 2, 3], drop: { wood: 10, stone: 6 }, coin: 120, boss: 1 },
 };
-// เลเวลศัตรูต่อพื้นที่ [ต่ำสุด, สูงสุด] · guard = ตัวคุมพื้นที่ (ชนิด · เลเวล · ลูกน้อง) · ตัวคุม: HP ×1.8 พลัง ×1.1 · ตัวใหญ่
-export const AREA_FOES = {
-  k1a1: { lv: [1, 2], guard: { k: 'stump', lv: 2, minions: [] } }, // ตัวคุมแรก = ดิน (ไม่แพ้ทางสัตว์ตัวแรกตัวไหน)
-  k1a2: { lv: [3, 4], guard: { k: 'shroom', lv: 5, minions: ['stump'], mlv: 4, hp: 3.6, pow: 1.3 } },
-  k1a3: { lv: [5, 6], guard: { k: 'shroom', lv: 7, minions: ['stump'], mlv: 6, hp: 3.8, pow: 1.42 } },
-  k1a4: { lv: [7, 8], guard: { k: 'stump', lv: 9, minions: ['stump', 'shroom'], mlv: 8, hp: 3.2, pow: 1.25 } },
-  k1boss: { lv: [8, 9], guard: { k: 'kingStump', lv: 11, minions: ['stump', 'stump'], mlv: 9, hp: 2.4, pow: 1.18 } },
+// เลเวลศัตรูต่อพื้นที่สำรวจ [ต่ำสุด, สูงสุด] · ตัวคุม (ในด่าน) ค่าเริ่มต้น HP ×1.8 พลัง ×1.1 · ตัวใหญ่
+export const AREA_FOES = { // มอนสเตอร์ในพื้นที่สำรวจ (ตัวคุม/ผ่านพื้นที่ย้ายไปอยู่ในด่าน src/data/stages.js)
+  k1a1: { lv: [1, 2] }, k1a2: { lv: [3, 4] }, k1a3: { lv: [5, 6] }, k1a4: { lv: [7, 8] }, k1boss: { lv: [8, 9] },
 };
 export const FOE_MUL = { hp: .8, atk: .78 }; // ศัตรูอ่อนกว่าสัตว์เลขเดียวกันเล็กน้อย (ต้นเกมมีสัตว์ตัวเดียว)
 // จำนวนศัตรูต่อการเจอ (ตัวที่ชน + ตัวเสริม) ตามพื้นที่

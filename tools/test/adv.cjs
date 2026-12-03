@@ -9,7 +9,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const shot = n => p.screenshot({ path: `${OUT}/${n}.png` }).then(() => console.log('📸', n)), ev = (f, a) => p.evaluate(f, a);
   const tap = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.up() };
   await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(900); await p.click('[data-l="guest"]'); await p.fill('#nm', 'นักสำรวจ'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600);
-  await p.click('[data-tab="adv"]'); await p.waitForTimeout(400); await shot('1-kingdom');
+  await p.click('[data-tab="adv"]'); await p.waitForTimeout(400); await shot('1-stages'); if (!(await ev(() => document.querySelector('#stgUi.on')))) errs.push('แท็บผจญภัยไม่เปิดแผนที่ด่าน');
+  await p.click('[data-sg="explore"]'); await p.waitForTimeout(400); await shot('1-kingdom');
   await p.click('[data-area="k1a2"]'); await p.waitForTimeout(300); if (await ev(() => __kf.adv && __kf.adv.area)) errs.push('เข้าพื้นที่ที่ล็อกได้');
   await p.click('[data-area="k1a1"]'); await p.waitForTimeout(1500); await shot('2-area');
   // เก็บ 4 จุดที่ใกล้สุดที่อยู่ในจอ
@@ -30,7 +31,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const inv1 = await ev(() => __kf.S.inv), gain = ['wood', 'stone', 'berry', 'fiber'].reduce((a, k) => a + (inv1[k] || 0) - (inv0[k] || 0), 0);
   console.log('เข้าคลัง:', gain); if (gain !== bag) errs.push('ของเข้าคลังไม่ครบ'); if (await ev(() => __kf.advLogic.bagCount(__kf.S))) errs.push('กระเป๋าไม่ว่างหลังกลับ');
   // เข้าใหม่: จุดที่เก็บแล้วยังไม่เกิด
-  await p.click('[data-tab="adv"]'); await p.waitForTimeout(300); await p.click('[data-area="k1a1"]'); await p.waitForTimeout(800);
+  await p.click('[data-tab="adv"]'); await p.waitForTimeout(300); await p.click('[data-sg="explore"]'); await p.waitForTimeout(300); await p.click('[data-area="k1a1"]'); await p.waitForTimeout(800);
   const used = await ev(() => { const m = __kf.adv.area; return m.nodes.filter(n => !__kf.advLogic.nodeReady(__kf.S, m.id, n.i)).length }); console.log('จุดที่รอเกิดใหม่:', used); if (used < 3) errs.push('จุดที่เก็บแล้วเกิดใหม่ทันที');
   // แตะทางออก
   await ev(() => __kf.adv.teleport(__kf.adv.area.gate[0] + .5, __kf.adv.area.h - 3.5)); await p.waitForTimeout(900);

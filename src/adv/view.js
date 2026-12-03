@@ -35,9 +35,8 @@ export function createAdvView({ renderer, canvas, overlay, getState, hooks }) {
     sign.position.set(m.gate[0], 0, m.h); world.add(sign);
     for (const n of m.nodes) syncNode(n);
     for (const sp of m.spawns) {
-      const parts = sp.mob ? MOBS[sp.k]() : PETS[sp.pet][2](), o = model(THREE, parts, { shadow: .26 }); o.scale.setScalar(SZ * (sp.mob ? 1.15 : 1) * (sp.guard ? 1.7 : 1));
-      const mb = { ...sp, o, p: new THREE.Vector2(sp.x + .5, sp.z + .5), home: [sp.x, sp.z], tgt: null, wait: Math.random() * 2 }; o.position.set(mb.p.x, 0, mb.p.y); if (sp.guard) o.rotation.y = 0; world.add(o); mobs.push(mb);
-      if (sp.guard) { mb.tag = document.createElement('div'); mb.tag.className = 'gTag'; mb.tag.textContent = '⚔️ ตัวคุมพื้นที่'; overlay.appendChild(mb.tag) }
+      const parts = sp.mob ? MOBS[sp.k]() : PETS[sp.pet][2](), o = model(THREE, parts, { shadow: .26 }); o.scale.setScalar(SZ * (sp.mob ? 1.15 : 1));
+      const mb = { ...sp, o, p: new THREE.Vector2(sp.x + .5, sp.z + .5), home: [sp.x, sp.z], tgt: null, wait: Math.random() * 2 }; o.position.set(mb.p.x, 0, mb.p.y); world.add(o); mobs.push(mb);
     }
     if (!farmer || farmer.userData.k !== JSON.stringify(s.look)) { if (farmer) scene.remove(farmer); farmer = model(THREE, farmerParts(s.look), { shadow: .28 }); farmer.scale.setScalar(SZ); farmer.userData.k = JSON.stringify(s.look); scene.add(farmer) }
     refreshMobs(); pos.set(...m.start); camT.set(pos.x, 0, pos.y); path = null; busy = null; free = false; face.y = Math.PI; refreshNodes();
@@ -97,7 +96,6 @@ export function createAdvView({ renderer, canvas, overlay, getState, hooks }) {
   function updMobs(dt, T) {
     for (const mb of mobs) {
       if (!mb.on) continue;
-      if (mb.guard) { mb.o.position.y = Math.abs(Math.sin(T * 2)) * .04; if (mb.tag) { const [a, b] = toScreen(mb.p.x, 1.5, mb.p.y); mb.tag.style.left = a + 'px'; mb.tag.style.top = b + 'px' } }
       else {
       if (mb.wait > 0) { mb.wait -= dt; mb.o.position.y = 0 }
       else if (!mb.tgt) { const x = mb.home[0] + Math.round((Math.random() - .5) * 6), z = mb.home[1] + Math.round((Math.random() - .5) * 6); if (A.walkable(m, x, z, nodeAt)) mb.tgt = [x + .5, z + .5]; else mb.wait = .5 }
@@ -108,7 +106,7 @@ export function createAdvView({ renderer, canvas, overlay, getState, hooks }) {
       }
       }
       mb.o.position.x = mb.p.x; mb.o.position.z = mb.p.y;
-      if (bumpT <= 0 && Math.hypot(mb.p.x - pos.x, mb.p.y - pos.y) < (mb.guard ? 1.15 : .75)) { bumpT = 2.5; path = null; const dx = pos.x - mb.p.x, dz = pos.y - mb.p.y, L = Math.hypot(dx, dz) || 1, bx = pos.x + dx / L * .5, bz = pos.y + dz / L * .5; if (A.walkable(m, Math.floor(bx), Math.floor(bz), nodeAt)) pos.set(bx, bz); hooks.onBump && hooks.onBump(mb) }
+      if (bumpT <= 0 && Math.hypot(mb.p.x - pos.x, mb.p.y - pos.y) < .75) { bumpT = 2.5; path = null; const dx = pos.x - mb.p.x, dz = pos.y - mb.p.y, L = Math.hypot(dx, dz) || 1, bx = pos.x + dx / L * .5, bz = pos.y + dz / L * .5; if (A.walkable(m, Math.floor(bx), Math.floor(bz), nodeAt)) pos.set(bx, bz); hooks.onBump && hooks.onBump(mb) }
     }
   }
 
