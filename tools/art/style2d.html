@@ -1,0 +1,91 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>style2d</title><style>html,body{margin:0;background:#000}svg{display:block}</style></head><body>
+<!-- เทียบลายภาพ (ผู้ออกแบบ 3 ธ.ค.): 2D ลายเส้นขอบเข้ม สีเรียบ เงาชั้นเดียว · ฉากเดียวกับ style3d.html · ตัวละครหันหน้า (มุมมองด้านหน้า) -->
+<svg width="390" height="520" viewBox="0 0 390 520" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <!-- เส้นขอบรอบทั้งชิ้น (ขยายเงาแล้วถมสีเข้ม) -->
+  <filter id="ol" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/><feFlood flood-color="#3a2a26"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <radialGradient id="glow"><stop offset=".55" stop-color="#fff6a0" stop-opacity="0"/><stop offset=".8" stop-color="#fff6a0" stop-opacity=".9"/><stop offset="1" stop-color="#fff6a0" stop-opacity="0"/></radialGradient>
+</defs>
+<!-- พื้น -->
+<rect width="390" height="520" fill="#a6d873"/>
+<g fill="#b4e080"><ellipse cx="150" cy="60" rx="80" ry="30"/><ellipse cx="20" cy="250" rx="60" ry="42"/><ellipse cx="370" cy="380" rx="60" ry="45"/><ellipse cx="140" cy="490" rx="70" ry="38"/></g>
+<g stroke="#8cc45e" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="M60 120l3-7m4 7l1-8"/><path d="M260 90l3-7m4 7l1-8"/><path d="M120 230l3-7m4 7l1-8"/><path d="M280 470l3-7m4 7l1-8"/><path d="M340 260l3-7m4 7l1-8"/><path d="M230 420l3-7m4 7l1-8"/></g>
+
+<!-- เงาใต้ของ -->
+<g fill="#1e3a14" opacity=".22"><ellipse cx="75" cy="226" rx="34" ry="9"/><ellipse cx="318" cy="212" rx="26" ry="8"/><ellipse cx="215" cy="160" rx="22" ry="7"/><ellipse cx="55" cy="440" rx="36" ry="9"/><ellipse cx="195" cy="322" rx="20" ry="6"/></g>
+
+<!-- เห็ด (มอนสเตอร์) -->
+<g filter="url(#ol)">
+  <path d="M203 158q-2-16 2-24h20q4 8 2 24z" fill="#f6ecd6"/><path d="M203 158q-1-6 0-10q6 4 24 0q1 4 0 10z" fill="#e2d4b4"/>
+  <path d="M188 136q0-30 27-30t27 30q-27 8-54 0z" fill="#e04a3a"/><path d="M188 136q27 8 54 0q-1 5-3 7q-24 6-48 0q-2-2-3-7z" fill="#b83428"/>
+  <circle cx="204" cy="118" r="5" fill="#fff6ec"/><circle cx="226" cy="122" r="4" fill="#fff6ec"/><circle cx="215" cy="110" r="3" fill="#fff6ec"/>
+</g>
+<g fill="#2a1a14"><ellipse cx="209" cy="146" rx="2.4" ry="3.4"/><ellipse cx="221" cy="146" rx="2.4" ry="3.4"/></g><path d="M211 152q4 3 8 0" stroke="#2a1a14" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<path d="M200 120q-4 8 0 10" stroke="#fff" stroke-width="2" opacity=".5" fill="none"/>
+
+<!-- ต้นไม้ -->
+<g filter="url(#ol)">
+  <path d="M310 210v-34h12v34q-6 3-12 0z" fill="#8a5a34"/><path d="M316 210v-34h6v34q-3 1.5-6 0z" fill="#6e4426"/>
+  <circle cx="300" cy="166" r="20" fill="#3f8a3a"/><circle cx="335" cy="166" r="19" fill="#3f8a3a"/><circle cx="317" cy="146" r="26" fill="#4e9a42"/><circle cx="317" cy="168" r="20" fill="#4e9a42"/>
+  <circle cx="309" cy="140" r="11" fill="#6cbb52"/><circle cx="296" cy="162" r="7" fill="#6cbb52"/>
+</g>
+
+<!-- หิน (มีคริสตัล) -->
+<g filter="url(#ol)">
+  <path d="M44 222q-6-20 6-34q16-12 34-6q16 6 20 22q4 14-8 18q-26 8-52 0z" fill="#a8a6a2"/>
+  <path d="M44 222q26 8 52 0q8-3 8-10q-28 10-58 2q-2 4-2 8z" fill="#86847f"/>
+  <path d="M58 194q8-8 18-8" stroke="#c8c6c2" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M80 186l6-18l6 18z" fill="#b8a8e8"/><path d="M86 168l6 18h-6z" fill="#9a88d8"/>
+</g>
+
+<!-- หญ้า -->
+<g filter="url(#ol)">
+  <path d="M300 348q-2-20 4-30q2 16 4 30z" fill="#6ab84a"/><path d="M308 348q0-26 10-36q-4 18-2 36z" fill="#7ac85a"/><path d="M318 348q2-18 12-26q-6 14-6 26z" fill="#6ab84a"/><path d="M326 348q4-12 10-16q-4 10-4 16z" fill="#5aa83a"/>
+</g>
+
+<!-- หีบ + ประกาย -->
+<g filter="url(#ol)">
+  <rect x="24" y="414" width="62" height="30" rx="4" fill="#9a5a2a"/><rect x="24" y="434" width="62" height="10" rx="3" fill="#7e4620"/>
+  <path d="M22 416q0-20 33-20t33 20z" fill="#b06a32"/><path d="M22 416h66v4h-66z" fill="#8a4e22"/>
+  <rect x="34" y="397" width="7" height="47" fill="#f2c040"/><rect x="69" y="397" width="7" height="47" fill="#f2c040"/><rect x="49" y="411" width="12" height="14" rx="2" fill="#f2c040"/>
+</g>
+<circle cx="55" cy="418" r="2" fill="#7e4620"/>
+<g fill="#fff27a" stroke="#e0b030" stroke-width="1"><path d="M96 396l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M18 386l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M84 372l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
+
+<!-- ฝุ่นตามทางเดิน -->
+<g fill="#fff"><circle cx="222" cy="330" r="9" opacity=".8"/><circle cx="242" cy="346" r="8" opacity=".65"/><circle cx="262" cy="364" r="7" opacity=".5"/><circle cx="280" cy="382" r="6" opacity=".38"/><circle cx="296" cy="400" r="4.5" opacity=".26"/><circle cx="310" cy="416" r="3.5" opacity=".16"/></g>
+
+<!-- น้องปุยใบ + วงแสง -->
+<ellipse cx="105" cy="362" rx="42" ry="14" fill="url(#glow)"/>
+<ellipse cx="105" cy="362" rx="24" ry="6" fill="#1e3a14" opacity=".22"/>
+<g filter="url(#ol)">
+  <path d="M105 318v-12" stroke="#4a8a3a" stroke-width="4"/>
+  <path d="M105 308q-18-12-22 2q12 6 22-2z" fill="#4ab04a"/><path d="M105 308q18-14 24 0q-12 8-24 0z" fill="#5ac05a"/>
+  <ellipse cx="80" cy="340" rx="7" ry="9" fill="#7ac85a"/><ellipse cx="130" cy="340" rx="7" ry="9" fill="#7ac85a"/>
+  <ellipse cx="105" cy="340" rx="26" ry="23" fill="#8fd86a"/><path d="M79 344q26 26 52 0q-2 18-26 19q-24-1-26-19z" fill="#6cbf4f"/>
+  <ellipse cx="105" cy="350" rx="13" ry="10" fill="#f6f0d6"/>
+  <ellipse cx="93" cy="362" rx="7" ry="4" fill="#5aa84a"/><ellipse cx="117" cy="362" rx="7" ry="4" fill="#5aa84a"/>
+</g>
+<g fill="#2a1a14"><ellipse cx="96" cy="335" rx="3.2" ry="4.4"/><ellipse cx="114" cy="335" rx="3.2" ry="4.4"/></g><g fill="#fff"><circle cx="97" cy="333.5" r="1.3"/><circle cx="115" cy="333.5" r="1.3"/></g>
+<g fill="#ff8a9a" opacity=".7"><ellipse cx="88" cy="342" rx="4" ry="2.5"/><ellipse cx="122" cy="342" rx="4" ry="2.5"/></g>
+<path d="M88 324q4-4 10-4" stroke="#c4f0a4" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+<!-- ชาวสวน (หัวโต หมวกฟาง เอี๊ยม) -->
+<g filter="url(#ol)">
+  <rect x="184" y="302" width="11" height="16" rx="4" fill="#4a6aa8"/><rect x="198" y="300" width="11" height="16" rx="4" fill="#4a6aa8" transform="rotate(-8 203 308)"/>
+  <ellipse cx="189" cy="319" rx="7" ry="4" fill="#6a4228"/><ellipse cx="205" cy="317" rx="7" ry="4" fill="#6a4228"/>
+  <ellipse cx="174" cy="290" rx="6" ry="9" fill="#f6d2b0" transform="rotate(20 174 290)"/><ellipse cx="217" cy="286" rx="6" ry="9" fill="#f6d2b0" transform="rotate(-35 217 286)"/>
+  <path d="M178 284q0-12 18-12t18 12v14q-18 8-36 0z" fill="#f4f0e6"/>
+  <path d="M181 290h30v10q-15 7-30 0z" fill="#4a6aa8"/><path d="M181 290h30v3h-30z" fill="#3a5890"/>
+  <circle cx="196" cy="256" r="23" fill="#f6d2b0"/><path d="M173 258q23 16 46 0q-2 12-10 17q-13 6-26 0q-8-5-10-17z" fill="#ecbe98"/>
+  <path d="M174 252q0-12 8-16h28q8 4 8 16q-6-6-12-5q-10-6-20 0q-6-1-12 5z" fill="#6a4228"/>
+  <ellipse cx="196" cy="236" rx="36" ry="10" fill="#f2c45a"/><path d="M178 236q0-22 18-22t18 22q-18 4-36 0z" fill="#f5d070"/><path d="M178 230q18 4 36 0v5q-18 4-36 0z" fill="#d8503a"/>
+</g>
+<path d="M162 238q34 10 68 0" stroke="#d6a440" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<g fill="#2a1a14"><ellipse cx="188" cy="259" rx="3" ry="4.2"/><ellipse cx="204" cy="259" rx="3" ry="4.2"/></g><g fill="#fff"><circle cx="189" cy="257.6" r="1.2"/><circle cx="205" cy="257.6" r="1.2"/></g>
+<g fill="#ff8a7a" opacity=".6"><ellipse cx="181" cy="266" rx="4" ry="2.4"/><ellipse cx="211" cy="266" rx="4" ry="2.4"/></g>
+<path d="M193 268q3 2.5 6 0" stroke="#7a3a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<g fill="#f2c040"><circle cx="186" cy="295" r="2"/><circle cx="206" cy="295" r="2"/></g>
+</svg>
+<script>document.title = 'ready'</script>
+</body></html>
