@@ -37,11 +37,10 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
       const p = g.attributes.position, col = [], c = new THREE.Color();
       for (let i = 0; i < p.count; i += 3) {
         const x = Math.floor((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 + N / 2), z = Math.floor((p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3 + N / 2);
-        c.setHex(0x8aca5e); for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
+        c.setHex(0x7abc4e); for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
       }
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(mx, 0, mz); world.add(m);
-      const edge = new THREE.Mesh(new THREE.PlaneGeometry(N + .7, N + .7), new THREE.MeshLambertMaterial({ color: 0xc8ae78 })); edge.rotation.x = -Math.PI / 2; edge.position.set(mx, -.005, mz); world.add(edge);
       // รั้ว 4 ด้าน (เฉพาะด้านที่ไม่มีแปลงติด)
       const side = (nx, nz) => !F.owns(s, cx + nx, cz + nz);
       if (side(0, -1)) { rail(mx, z0, N, 0); for (let i = 0; i <= N; i++) addPost(x0 + i, z0) }
