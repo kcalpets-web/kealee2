@@ -15,9 +15,19 @@ export function createBattleView({ renderer, canvas, overlay, hooks }) {
   // ธีมตามอาณาจักร (ผู้ออกแบบ 4 ธ.ค.): k2 บึง = พื้นเขียวอมฟ้า + แอ่งน้ำ/กอบัว/กก รอบลาน
   const groundM = new THREE.MeshLambertMaterial({ color: 0x7abc4e }), edge = new THREE.Group(); let theme = '';
   { const out = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), groundM); out.rotation.x = -Math.PI / 2; scene.add(out); scene.add(edge) }
+  /* ลานสู้แบบ ข. (ผู้ออกแบบ 5 ธ.ค.): วงลานสว่างกลางฉาก ไล่สีนุ่มเข้าหาพื้น · ขอบหินก้อนเล็ก · ไกลออกไปเข้มลง */
+  const arenaG = new THREE.RingGeometry(0, 6.5, 64, 12); arenaG.rotateX(-Math.PI / 2); arenaG.scale(1, 1, .62); arenaG.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(arenaG.attributes.position.count * 3), 3));
+  const arena = new THREE.Mesh(arenaG, new THREE.MeshLambertMaterial({ vertexColors: true })); arena.position.set(0, .005, .2); scene.add(arena);
+  const farG = new THREE.RingGeometry(6.4, 40, 64, 6); farG.rotateX(-Math.PI / 2); farG.scale(1, 1, .62); farG.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(farG.attributes.position.count * 3), 3));
+  const far = new THREE.Mesh(farG, new THREE.MeshLambertMaterial({ vertexColors: true })); far.position.set(0, .003, .2); scene.add(far);
+  function paintArena(base) { const c0 = new THREE.Color(base), lit = c0.clone().lerp(new THREE.Color(0xfff6c8), .22), dark = c0.clone().multiplyScalar(.82), c = new THREE.Color();
+    for (const [g, f] of [[arenaG, r => c.copy(lit).lerp(c0, Math.max(0, (r - 3.2) / 3.3) ** 1.5)], [farG, r => c.copy(c0).lerp(dark, Math.min(1, (r - 6.4) / 9))]]) { const p = g.attributes.position, col = g.attributes.color;
+      for (let i = 0; i < p.count; i++) { f(Math.hypot(p.getX(i), p.getZ(i) / .62)); col.setXYZ(i, c.r, c.g, c.b) } col.needsUpdate = true } }
+  const pebbles = new THREE.Group(); scene.add(pebbles);
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + (i % 3) * .05, r = 4.5 + (i % 2) * .25, o = model(THREE, [{ s: 'rbox', z: [.32 + (i % 3) * .08, .14, .26], p: [0, .06, 0], c: i % 3 ? 0xc8c0b0 : 0xb0a898, r: [0, i, 0], k: .8 }], { shadow: 0 }); o.position.set(Math.cos(a) * r, 0, Math.sin(a) * r * .62 + .2); if (Math.sin(a) * r * .62 + .2 < 2.6) pebbles.add(o) }
   function setTheme(t) {
     t = ['k2', 'k3'].includes(t) ? t : 'k1'; if (t === theme) return; theme = t; edge.clear(); const wet = t === 'k2', forest = t === 'k3';
-    groundM.color.setHex(wet ? 0x6eb27a : forest ? 0x4a8a50 : 0x7abc4e); scene.background.setHex(wet ? 0xa8dcd8 : forest ? 0x7ab8a0 : 0x9ad6ea);
+    groundM.color.setHex(wet ? 0x6eb27a : forest ? 0x4a8a50 : 0x7abc4e); paintArena(wet ? 0x6eb27a : forest ? 0x4a8a50 : 0x7abc4e); scene.background.setHex(wet ? 0xa8dcd8 : forest ? 0x7ab8a0 : 0x9ad6ea);
     for (let i = 0; i < 14; i++) { const a = -Math.PI * .95 + i / 13 * Math.PI * .9, r = 7.5 + (i % 3) * .8, s = (.9 + (i * 7 % 5) * .15).toFixed(1), t = make(THREE, 'edgeTree' + s, () => EDGE_PARTS.edgeTree(+s), { shadow: 0 }); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - 1); if (!wet || i % 2) edge.add(t) }
     if (wet) { [[-4.2, -2.6, 1.6, 'puddle'], [3.8, -3, 1.3, 'lily'], [-3.4, 1.6, 1, 'lily'], [4.4, 1.2, 1.2, 'puddle'], [0, -4.4, 1.5, 'puddle']].forEach(([x, z, sc, k]) => { const o = make(THREE, 'bt_' + k, SWAMP_PARTS[k], { shadow: 0 }); o.position.set(x, 0, z); o.scale.setScalar(sc); edge.add(o) });
       [[-5.6, -1], [5.4, -.6], [-2.6, -4.6], [2.8, -4.8], [-5, 2.4], [5.2, 2.6]].forEach(([x, z]) => { const o = make(THREE, 'bt_reed', NODE_PARTS.reed[0], { shadow: 0 }); o.position.set(x, 0, z); edge.add(o) }) }

@@ -11,6 +11,11 @@ import { farmerRig, animFarmer, ease, makeDust } from '../art/rig.js';
 import { createFx } from '../art/fx.js';
 const SPEED = 3.2, R = .22, SZ = .8; // ความเร็ว (ช่อง/วิ) · รัศมีชน · ขนาดตัวละคร (เล็กลง 20%)
 const rnd = (() => { let s = 3; return () => (s = s * 16807 % 2147483647) / 2147483647 })();
+/* พื้นแบบ ข. (ผู้ออกแบบ 5 ธ.ค.): สีเรียบ + แต้มสว่างนุ่มๆ (value noise ความถี่ต่ำ) · ในรั้วสว่างกว่านอกรั้ว */
+const hsh = (x, z) => { const v = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return v - Math.floor(v) }, sm = t => t * t * (3 - 2 * t);
+const vnoise = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z), fx = sm(x - xi), fz = sm(z - zi), a = hsh(xi, zi), b = hsh(xi + 1, zi), c = hsh(xi, zi + 1), d = hsh(xi + 1, zi + 1); return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz };
+const GIN = new THREE.Color(0x86c656), GIN2 = new THREE.Color(0x9ad468), GOUT = new THREE.Color(0x6fae46), GOUT2 = new THREE.Color(0x7dbc50);
+const grassCol = (c, x, z, inside) => { const n = vnoise(x / 5.5, z / 5.5) * .7 + vnoise(x / 2.3 + 9, z / 2.3) * .3, k = Math.max(0, Math.min(1, (n - .45) * 2.6)); return c.copy(inside ? GIN : GOUT).lerp(inside ? GIN2 : GOUT2, k) };
 
 export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const S = () => getState();
@@ -36,12 +41,9 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const addPost = (x, z) => { const k = x + ',' + z; if (posts.has(k)) return; posts.add(k); const m = post.clone(); m.position.set(x, 0, z); world.add(m) };
     for (const [cx, cz] of s.chunks) {
       const [x0, z0] = F.chunkMin(cx, cz), mx = x0 + N / 2, mz = z0 + N / 2;
-      let g = new THREE.PlaneGeometry(N, N, N, N).toNonIndexed(); g.rotateX(-Math.PI / 2);
+      let g = new THREE.PlaneGeometry(N, N, N * 2, N * 2); g.rotateX(-Math.PI / 2);
       const p = g.attributes.position, col = [], c = new THREE.Color();
-      for (let i = 0; i < p.count; i += 3) {
-        const x = Math.floor((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 + N / 2), z = Math.floor((p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3 + N / 2);
-        c.setHex(0x7abc4e); for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
-      }
+      for (let i = 0; i < p.count; i++) { grassCol(c, mx + p.getX(i), mz + p.getZ(i), true); col.push(c.r, c.g, c.b) }
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(mx, 0, mz); world.add(m);
       // รั้ว 4 ด้าน (เฉพาะด้านที่ไม่มีแปลงติด)
@@ -56,7 +58,8 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
       }
       for (let i = 0; i <= N; i++) gl.push(x0 + i, .02, z0, x0 + i, .02, z0 + N, x0, .02, z0 + i, x0 + N, .02, z0 + i);
     }
-    const out = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ color: 0x7abc4e })); out.rotation.x = -Math.PI / 2; out.position.y = -.01; world.add(out);
+    { const og = new THREE.PlaneGeometry(220, 220, 220, 220); og.rotateX(-Math.PI / 2); const p = og.attributes.position, col = [], c = new THREE.Color(); for (let i = 0; i < p.count; i++) { grassCol(c, p.getX(i), p.getZ(i), false); col.push(c.r, c.g, c.b) }
+      og.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const out = new THREE.Mesh(og, new THREE.MeshLambertMaterial({ vertexColors: true })); out.position.y = -.01; world.add(out) }
     const sign = model(THREE, [{ s: 'box', z: [.1, .9, .1], p: [-1.1, .45, 0], c: 0x8a5a34, r: [0, 0, 0] }, { s: 'box', z: [.1, .9, .1], p: [1.1, .45, 0], c: 0x8a5a34, r: [0, 0, 0] }, { s: 'box', z: [2.3, .3, .08], p: [0, .95, 0], c: 0xc08c58, r: [0, 0, 0] }], { shadow: 0 });
     sign.position.set(0, 0, gz); world.add(sign);
     // ต้นไม้นอกรั้ว (ไม่ทับฟาร์ม ไม่บังทางออกประตู)
@@ -67,6 +70,9 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
       if (z > gz && Math.abs(x) < 2.5) continue;
       const s2 = .8 + rnd() * .7, t = make(THREE, 'tree' + Math.round(s2 * 4), () => SCENERY.tree(Math.round(s2 * 4) / 4, i % 3 ? 0x5aa84a : 0x4e9a42)); t.position.set(x, 0, z); t.rotation.y = rnd() * 6; world.add(t);
     }
+    /* ดอกไม้เล็กนอกรั้ว เป็นกอๆ (แบบ ข. · ไม่มีผลกับการเล่น) */
+    for (let i = 0; i < 60; i++) { const x = b.x0 - 8 + rnd() * (b.x1 - b.x0 + 16), z = b.z0 - 8 + rnd() * (b.z1 - b.z0 + 16); if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => F.inside(s, Math.floor(x + a), Math.floor(z + c))) || (z > gz && Math.abs(x) < 2.5)) continue;
+      const cs = [0xffffff, 0xffe066, 0xff9ab8, 0xc8a8ff][i % 4], f = make(THREE, 'flw' + (i % 4), () => [[-.12, -.05], [.1, -.1], [0, .1], [.18, .08]].flatMap(([fx, fz]) => [P('cyl', [.025, .14, .025], [fx, .07, fz], 0x4a8a3a), P('sphere', [.1, .07, .1], [fx, .15, fz], cs), P('sphere', [.04, .035, .04], [fx, .18, fz], 0xffd040)]), { shadow: 0 }); f.position.set(x, 0, z); f.rotation.y = rnd() * 6; world.add(f) }
     gridLines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gl, 3)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45 }));
     gridLines.visible = buildOn; world.add(gridLines);
   }
