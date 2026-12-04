@@ -690,22 +690,28 @@ function eggOpen(k) {
   hatchShow(r, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() });
 }
 // สัตว์เลี้ยง (ผู้ออกแบบ 4 ธ.ค.): กรอบสี = ขอบ (เพดานเลเวล) · ป้าย B/R/E/L = ระดับ · ดาว 3 ดวงต่อขอบ · อัปด้วยเศษชนิดเดียวกัน 40 ชิ้น · แลกน้องที่ยังไม่มี
-let petPage = 0, petF = { el: '', rar: '', up: 0 }; const PET_PG = 25; /* ตัวกรอง (ผู้ออกแบบ 4 ธ.ค.): ธาตุ · ระดับ · อัปได้ */ /* ผู้ออกแบบ 4 ธ.ค.: 5×5 ต่อหน้า */
+let petPage = 0, petDD = '', petF = { el: '', rar: '', up: 0 }; const PET_PG = 25; /* ตัวกรอง (ผู้ออกแบบ 4 ธ.ค.): ธาตุ · ระดับ · อัปได้ */ /* ผู้ออกแบบ 4 ธ.ค.: 5×5 ต่อหน้า */
 function petsPop(pg = petPage) { /* ผู้ออกแบบ 4 ธ.ค.: จัดเป็นการ์ดแบบหน้าแลกน้อง · แตะการ์ด = ดูรายละเอียด */
   PL.ensure(S); const all = S.pets, list0 = S.pets.slice().sort((a, b) => (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || b.lv - a.lv || a.sp - b.sp), sh = sp => S.shard[sp] || 0;
   const okF = p => (!petF.el || SPECIES[p.sp].el === petF.el) && (!petF.rar || SPECIES[p.sp].rar === petF.rar) && (!petF.up || (!isMaxUp(p) && sh(p.sp) >= UP_SHARD)), list = list0.filter(okF);
-  const chip = (k, v, t) => `<span class="fch${petF[k] === v ? ' on' : ''}" data-pf="${k}:${v}">${t}</span>`;
-  const filt = `<div class="pflt">${chip('el', '', 'ทั้งหมด')}${Object.keys(ELEM).map(e => chip('el', e, EL_INFO[e][0])).join('')}</div><div class="pflt">${chip('rar', '', 'ทุกระดับ')}${['B', 'R', 'E', 'L'].map(r => chip('rar', r, rtag0(r))).join('')}<span class="fch${petF.up ? ' on' : ''}" data-pf="up:${petF.up ? 0 : 1}">★ อัปได้</span></div>`;
+  const elT = v => v ? `${EL_INFO[v][0]} ${ELEM[v]}` : 'ทุกธาตุ', rarT = v => v ? `${rtag0(v)} ${RAR[v].name || v}` : 'ทุกระดับ';
+  const opts = petDD === 'el' ? ['', ...Object.keys(ELEM)].map(v => [v, elT(v)]) : petDD === 'rar' ? ['', 'B', 'R', 'E', 'L'].map(v => [v, rarT(v)]) : [];
+  const dd = (k, t) => `<div class="fdd${petDD === k ? ' open' : ''}${petF[k] ? ' on' : ''}" data-dd="${k}">${t} <i>▾</i></div>`;
+  const filt = `<div class="pflt">${dd('el', elT(petF.el))}${dd('rar', rarT(petF.rar))}<span class="fch${petF.up ? ' on' : ''}" data-pf="up:${petF.up ? 0 : 1}">★ อัปได้</span>
+    ${petDD ? `<div class="fdrop ${petDD}">${opts.map(([v, t]) => `<div class="${petF[petDD] === v ? 'on' : ''}" data-pf="${petDD}:${v}">${t}</div>`).join('')}</div>` : ''}</div>`;
   const pages = Math.max(1, Math.ceil(list.length / PET_PG)); petPage = Math.max(0, Math.min(pages - 1, pg));
   const cards = list.slice(petPage * PET_PG, petPage * PET_PG + PET_PG).map(p => { const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), canUp = !isMaxUp(p) && sh(p.sp) >= UP_SHARD;
     return `<div class="it pit${on ? ' on' : ''}" data-pi="${p.id}" style="border-color:${B.col}">${on ? '<em class="tm">✓ ทีม</em>' : ''}${canUp ? '<em class="new">อัปได้</em>' : ''}<b>${pic(p.sp, 40)}${rtag(p.sp)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${cap}</small><small>${starTxt(p)}</small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>` }).join('');
   pop(`<h2>🐾 สัตว์เลี้ยง <span class="s">ทีม ${S.team.length}/${TEAM} · มี ${all.length}/${SPECIES.length}</span></h2>${filt}${list.length ? `<div class="pgrid">${cards}</div><div class="pnav"><div class="btn ${petPage ? '' : 'off'}" data-pg="${petPage - 1}">◀</div><b>${petPage + 1} / ${pages}</b><div class="btn ${petPage < pages - 1 ? '' : 'off'}" data-pg="${petPage + 1}">▶</div></div>` : `<div class="s pempty">${all.length ? 'ไม่มีน้องที่ตรงตัวกรอง' : 'ยังไม่มีสัตว์'}</div>`}
     <div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
-    const f = e.target.closest('[data-pf]'); if (f) { const [k, v] = f.dataset.pf.split(':'); petF[k] = k === 'up' ? +v : v; return petsPop(0) }
+    const d = e.target.closest('[data-dd]'); if (d) { petDD = petDD === d.dataset.dd ? '' : d.dataset.dd; return petsPop() }
+    const f = e.target.closest('[data-pf]'); if (f) { const [k, v] = f.dataset.pf.split(':'); petF[k] = k === 'up' ? +v : v; petDD = ''; return petsPop(0) }
+    if (petDD) { petDD = ''; return petsPop() } /* แตะที่อื่น = ปิดลิ้นชัก */
     const g = e.target.closest('[data-pg]'); if (g) { const n = +g.dataset.pg; if (n >= 0 && n < pages && n !== petPage) petsPop(n); return }
     const c = e.target.closest('[data-pi]'); if (c) return petInfo(+c.dataset.pi) });
 }
 function petInfo(id) {
+  petDD = '';
   PL.ensure(S); const p = S.pets.find(q => q.id === id); if (!p) return petsPop(); const sh = sp => S.shard[sp] || 0;
   const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, nextB = (p.st || 0) >= STARS;
   pop(`<div class="pinfo" style="border-color:${B.col}">${pic(p.sp, 96)}<h2 style="margin:4px 0 2px">${petName(p)} ${rtag(p.sp)}</h2><div><b>Lv ${p.lv}/${cap}</b> ${starTxt(p)}</div>
