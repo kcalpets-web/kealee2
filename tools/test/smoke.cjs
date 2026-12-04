@@ -75,7 +75,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const pt = await ev(() => { const [x, z] = window.__pt; return __kf.view.toScreen(x + .5, 0, z + .5) }); await tap(pt[0], pt[1]); await p.waitForTimeout(2500);
   const onPath = await ev(() => { const [x, z] = window.__pt, [a, b] = __kf.view.farmerPos(); return Math.floor(a) === x && Math.floor(b) === z }); console.log('เดินบนทางหิน:', onPath); if (!onPath) errs.push('แตะทางหินแล้วไม่เดิน');
   // ✏️ จัดฟาร์ม (แนวโหมดแก้ไขหมู่บ้าน): ลากของย้าย · ลงแถบ · บันทึก · ลากจากแถบขึ้นวาง · ยกออกหมด/ยกเลิก · ช่องแบบ
-  await ev(() => __kf.view.teleport(-1.5, 1.5)); await p.waitForTimeout(900); await p.click('[data-a="lay"]'); await p.waitForTimeout(500);
+  await ev(() => __kf.view.teleport(-1.5, 1.5)); await p.waitForTimeout(900); await p.click('[data-tab="lay"]'); await p.waitForTimeout(500);
   const freeNear = `(o, k) => { const F = __kf.logic, S = __kf.S; for (const [dx, dz] of [[0, 2], [2, 0], [0, 3], [-2, 0], [3, 0], [0, -2], [-3, 0]]) if (F.canPlace(S, k, o.x + dx, o.z + dz, 0, o)) return [o.x + dx, o.z + dz] }`;
   const lp = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'plot' && !o.crop); window.__lp = o; return __kf.view.toScreen(o.x + .5, 0, o.z + .5) });
   const dst = await ev(f => { const d = eval(f)(window.__lp, 'plot'); window.__dst = d; return __kf.view.toScreen(d[0] + .5, 0, d[1] + .5) }, freeNear);
@@ -84,7 +84,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await tap(dst[0], dst[1]); await p.waitForTimeout(200); await p.click('[data-ly="st"]'); await p.waitForTimeout(200); await shot('9i-layout-bar');
   await p.click('[data-ly="save"]'); await p.waitForTimeout(300);
   if (!(await ev(() => (__kf.S.store || {}).plot === 1 && !document.querySelector('#layUi.on')))) errs.push('จัดฟาร์ม: ลงแถบ → บันทึก → เข้าคลังไม่ได้');
-  await p.click('[data-a="lay"]'); await p.waitForTimeout(400); const ub = await p.$eval('[data-un="plot"]', el => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] });
+  await p.click('[data-tab="lay"]'); await p.waitForTimeout(400); const ub = await p.$eval('[data-un="plot"]', el => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] });
   const free2 = await ev(f => { const d = eval(f)(window.__lp, 'plot'); return __kf.view.toScreen(d[0] + .5, 0, d[1] + .5) }, freeNear);
   await p.mouse.move(ub[0], ub[1]); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(ub[0] + (free2[0] - ub[0]) * i / 10, ub[1] + (free2[1] - ub[1]) * i / 10); await p.waitForTimeout(30) } await p.mouse.up(); await p.waitForTimeout(300);
   if (await ev(() => (__kf.S.store || {}).plot)) errs.push('จัดฟาร์ม: ลากจากแถบขึ้นวางไม่ได้');
@@ -92,7 +92,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (await ev(() => __kf.S.objs.some(o => !o.deb))) errs.push('จัดฟาร์ม: ยกออกหมดไม่ได้');
   await p.click('[data-ly="save"]'); await p.waitForTimeout(200); if (!(await ev(() => !!document.querySelector('#layUi.on')))) errs.push('จัดฟาร์ม: ยังไม่วางบ้านแต่บันทึกได้');
   await p.click('[data-ly="cancel"]'); await p.waitForTimeout(300); { const r = await ev(n => [__kf.S.objs.filter(o => !o.deb).length + ((__kf.S.store || {}).plot || 0), n, !!document.querySelector('#layUi.on')], ln0); if (r[0] !== r[1]) errs.push('จัดฟาร์ม: ยกเลิกแล้วไม่กลับเหมือนเดิม ' + r) }
-  await p.click('[data-a="lay"]'); await p.waitForTimeout(300); await ev(() => { __kf.S.inv.coin += 600 }); await p.click('[data-ly="buy"]'); await p.waitForTimeout(200); await p.click('[data-ls="1"]'); await p.waitForTimeout(300);
+  await p.click('[data-tab="lay"]'); await p.waitForTimeout(300); await ev(() => { __kf.S.inv.coin += 600 }); await p.click('[data-ly="buy"]'); await p.waitForTimeout(200); await p.click('[data-ls="1"]'); await p.waitForTimeout(300);
   await p.click('[data-ly="erase"]'); const lp3 = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'plot' && !o.crop); window.__lp3 = [o.x, o.z]; return __kf.view.toScreen(o.x + .5, 0, o.z + .5) }); await tap(lp3[0], lp3[1]); await p.waitForTimeout(200);
   await p.click('[data-ls="0"]'); await p.waitForTimeout(300);
   if (!(await ev(() => __kf.S.lay.list.length === 2 && __kf.S.lay.cur === 0 && __kf.S.objs.some(o => o.k === 'plot' && o.x === window.__lp3[0] && o.z === window.__lp3[1])))) errs.push('จัดฟาร์ม: สลับแบบไม่ได้');

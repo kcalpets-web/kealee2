@@ -401,13 +401,13 @@ function hudInit() {
   $('hud').innerHTML = `<div class="top"><div class="pill tap" data-a="me"><span id="hLv" class="lv"></span><div><div id="hNm" class="nm"></div><div class="bar"><i id="hXp"></i></div></div></div>
     <div class="res"><span class="pill">🪙 <b id="r_coin"></b></span><span class="pill">💎 <b id="r_gem"></b></span><span class="mat" id="mats"><span class="pill">🪵 <b id="r_wood"></b></span><span class="pill">🪨 <b id="r_stone"></b></span><span class="pill">🌿 <b id="r_fiber"></b></span></span></div></div>
     <div id="qCard" class="pill tap quest" data-a="quest"></div>
-    <div class="pill tap set" data-a="set">⚙️</div><div class="pill tap layb" data-a="lay">✏️ จัดฟาร์ม</div><div class="pill tap achb" data-a="ach">🏆<i class="nb" id="achN"></i></div>`;
+`; /* ⚙️ ✏️ 🏆 ย้ายไปอยู่ในเมนูล่างขวา (ผู้ออกแบบ 5 ธ.ค.) */
 }
 function hud() {
   if (!S) return; $('hLv').textContent = S.lv; $('hNm').textContent = S.name; $('hXp').style.width = S.xp / xpNeed(S.lv) * 100 + '%';
   for (const k of ['coin', 'gem', 'wood', 'stone', 'fiber']) $('r_' + k).textContent = fmt(S.inv[k] || 0);
-  $('mats').style.display = build ? 'contents' : 'none'; // วัสดุโชว์เฉพาะโหมดสร้าง · ปกติดูใน 🎒 คลัง
-  { const n = AC.readyCount(S), b = $('achN'); b.textContent = n; b.style.display = n ? '' : 'none' }
+  document.querySelector('#hud .res').style.display = build ? '' : 'none'; /* 🪙💎 + วัสดุ โชว์เฉพาะในร้าน (ผู้ออกแบบ 5 ธ.ค.) · ปกติดูใน 🎒 คลัง */
+  navBadge();
   const q = F.quest(S), done = q && q.ok(S); $('qCard').style.display = q && !build ? '' : 'none';
   if (q) { $('qCard').innerHTML = `📜 ${q.t}${done ? ' · <b>รับรางวัล 🎁</b>' : ''}`; $('qCard').classList.toggle('done', !!done) }
 }
@@ -420,11 +420,14 @@ document.addEventListener('click', e => {
   if (t.dataset.a === 'ach') achPop();
 });
 // ---------- เมนูล่าง ----------
-const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์'], ['build', '🛒', 'ร้าน'], ['bag', '🎒', 'คลัง']];
+const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์'], ['build', '🛒', 'ร้าน'], ['bag', '🎒', 'คลัง'], ['lay', '✏️', 'จัดฟาร์ม'], ['ach', '🏆', 'รางวัล'], ['set', '⚙️', 'ตั้งค่า']];
 let tab = 'farm', build = false;
 function nav(t) {
   const n = NAV.find(x => x[0] === t); if (n[3]) { toast(t === 'adv' ? '🗺️ ผจญภัยเปิดในขั้นถัดไป' : '🐾 สัตว์เลี้ยงมาในขั้นถัดไป'); return }
   if (t === 'bag') { bagPop(); return }
+  if (t === 'lay') { if (build) nav('farm'); openLayout(); return }
+  if (t === 'ach') { achPop(); return }
+  if (t === 'set') { settingsPop(); return }
   if (t === 'adv') { openStages(); return }
   if (t === 'pets') { petsPop(); return }
   tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join('') + '<div class="navBack" data-back><b>◀</b>กลับ</div><div class="navTog" data-tog><b class="o">✕</b><b class="c">☰</b><i class="nd"></i></div>'; $('nav').classList.toggle('hide', localStorage.getItem('kealeefarm_navmenu') === '0'); navBadge(); document.body.classList.toggle('navBar', build); /* เปิดร้าน = เต็มจอ + ปุ่ม ◀ กลับ ด้านล่าง · กลับฟาร์ม = ปุ่มกลมเล็ก (ผู้ออกแบบ 5 ธ.ค.) */
@@ -447,7 +450,8 @@ function seenInit() { if (!S.seen) S.seen = unlocked().map(q => q.key) } // ค�
 const isNew = key => !(S.seen || []).includes(key);
 const newList = cat => { seenInit(); return unlocked().filter(q => isNew(q.key) && (!cat || q.cat === cat)) };
 function markSeen(cat) { const n = newList(cat); if (n.length) { S.seen.push(...n.map(q => q.key)); save(S) } }
-function navBadge() { const n = newList().length, el = document.querySelector('#nav [data-tab="build"]'); if (!el) return; const tg = document.querySelector('#nav .navTog'); if (tg) tg.classList.toggle('dot', n > 0); let b = el.querySelector('.nb'); if (!n) { b && b.remove(); return } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = n }
+function navBadge() { if (!S) return; const n = newList().length, na = AC.readyCount(S), tg = document.querySelector('#nav .navTog'); if (tg) tg.classList.toggle('dot', n + na > 0);
+  for (const [id, c] of [['build', n], ['ach', na]]) { const el = document.querySelector(`#nav [data-tab="${id}"]`); if (!el) continue; let b = el.querySelector('.nb'); if (!c) { b && b.remove(); continue } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = c } }
 function catalog() {
   // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
   view.setBuild(bcat === 'farm' || bcat === 'deco');

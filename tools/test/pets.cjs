@@ -18,7 +18,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     await p.click('#hOk'); await p.waitForTimeout(400); if (!(await ev(() => document.querySelector('#buildBar [data-e1="egg"]')))) errs.push('เปิดไข่แล้วไม่กลับหน้าร้าน');
     /* 💎 10 ครั้ง */ const g0 = await ev(() => __kf.S.inv.gem); await p.click('[data-e10="egg"]'); await p.waitForTimeout(2500); await shot('p2b-ten');
     if (!(await ev(g => __kf.S.inv.gem === g - 90 && document.querySelectorAll('#modal.on .g10 .cell').length === 10, g0))) errs.push('สุ่ม 10 ครั้งไม่ทำงาน'); await p.click('#modal [data-x]'); await p.waitForTimeout(200);
-    /* 🏆 */ await ev(() => { __kf.nav('farm'); __kf.S.stg = { best: { 'k1-1': 3 }, v: 2 }; __kf.S.lv = 5; __kf.sync() }); await p.waitForTimeout(300); await ev(() => document.querySelector('[data-a="ach"]').click()); await p.waitForTimeout(400); await shot('p2c-ach');
+    /* 🏆 */ await ev(() => { __kf.nav('farm'); __kf.S.stg = { best: { 'k1-1': 3 }, v: 2 }; __kf.S.lv = 5; __kf.sync() }); await p.waitForTimeout(300); await ev(() => document.querySelector('[data-tab="ach"]').click()); await p.waitForTimeout(400); await shot('p2c-ach');
     { const g = await ev(() => __kf.S.inv.gem); await ev(() => document.querySelector('#modal [data-ac="s3-k1-1"]').click()); await p.waitForTimeout(300); if (!(await ev(g => __kf.S.inv.gem === g + 10 && __kf.S.ach.includes('s3-k1-1'), g))) errs.push('กดรับ 💎 ความสำเร็จไม่ได้') }
     await p.click('#modal [data-x]'); await p.waitForTimeout(200); await ev(() => __kf.nav('farm')) }
   // 3) หน้าสัตว์: เม็ดจุ๋มตันขอบเทา + เศษพอแลกถ่านแดง
