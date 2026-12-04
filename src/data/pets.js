@@ -6,7 +6,7 @@
 // แบบแปลน: Rare = k1a2 · Epic = k1a3 · Legendary = k1boss
 export const SPECIES = [
   { name: 'เม็ดจุ๋ม', el: 'leaf', ic: '🌱', rar: 'B' }, { name: 'ถ่านแดง', el: 'fire', ic: '🔥', rar: 'B' }, { name: 'หยดใส', el: 'water', ic: '💧', rar: 'B' },
-  { name: 'หินคริสตัล', el: 'earth', ic: '🪨', rar: 'R' }, { name: 'กังหันลม', el: 'wind', ic: '🌪️', rar: 'R' }, { name: 'หุ่นยนต์ฟาร์ม', el: 'bolt', ic: '⚡', rar: 'E' },
+  { name: 'หินคริสตัล', el: 'earth', ic: '⛰️', rar: 'R' }, { name: 'กังหันลม', el: 'wind', ic: '🌪️', rar: 'R' }, { name: 'หุ่นยนต์ฟาร์ม', el: 'bolt', ic: '⚡', rar: 'E' },
   { name: 'ถั่วงอก', el: 'leaf', ic: '🌱', rar: 'B' }, { name: 'แครอทจิ๊บ', el: 'leaf', ic: '🌱', rar: 'B' }, { name: 'เห็ดฟางน้อย', el: 'leaf', ic: '🌱', rar: 'B' },
   { name: 'กะหล่ำบอล', el: 'leaf', ic: '🌱', rar: 'R' }, { name: 'ฟักทองป่วน', el: 'leaf', ic: '🌱', rar: 'R' }, { name: 'กระบองเพชรตุ้ย', el: 'leaf', ic: '🌱', rar: 'R' },
   { name: 'ต้นกล้ายักษ์', el: 'leaf', ic: '🌱', rar: 'E' }, { name: 'ทานตะวันสาว', el: 'leaf', ic: '🌱', rar: 'E' }, { name: 'ราชาฟักทอง', el: 'leaf', ic: '🌱', rar: 'L' },
@@ -16,9 +16,9 @@ export const SPECIES = [
   { name: 'ฟองฟุ้ง', el: 'water', ic: '💧', rar: 'B' }, { name: 'เมฆฝนน้อย', el: 'water', ic: '💧', rar: 'B' }, { name: 'ถังจ๋อม', el: 'water', ic: '💧', rar: 'B' },
   { name: 'บัวรดน้ำ', el: 'water', ic: '💧', rar: 'R' }, { name: 'น้ำแข็งก้อน', el: 'water', ic: '💧', rar: 'R' }, { name: 'บ่อน้ำเดิน', el: 'water', ic: '💧', rar: 'R' },
   { name: 'งูสายยาง', el: 'water', ic: '💧', rar: 'E' }, { name: 'น้ำพุร่า', el: 'water', ic: '💧', rar: 'E' }, { name: 'ราชาโอ่ง', el: 'water', ic: '💧', rar: 'L' },
-  { name: 'กรวดกลิ้ง', el: 'earth', ic: '🪨', rar: 'B' }, { name: 'ดินปั้นป๊อก', el: 'earth', ic: '🪨', rar: 'B' }, { name: 'อิฐจิ๋ว', el: 'earth', ic: '🪨', rar: 'B' },
-  { name: 'มันฝรั่งซุ่ม', el: 'earth', ic: '🪨', rar: 'B' }, { name: 'กระถางน้อย', el: 'earth', ic: '🪨', rar: 'R' }, { name: 'พลั่วจอมขุด', el: 'earth', ic: '🪨', rar: 'R' },
-  { name: 'หุ่นอิฐ', el: 'earth', ic: '🪨', rar: 'E' }, { name: 'กองหินเรียง', el: 'earth', ic: '🪨', rar: 'E' }, { name: 'ราชาภูผา', el: 'earth', ic: '🪨', rar: 'L' },
+  { name: 'กรวดกลิ้ง', el: 'earth', ic: '⛰️', rar: 'B' }, { name: 'ดินปั้นป๊อก', el: 'earth', ic: '⛰️', rar: 'B' }, { name: 'อิฐจิ๋ว', el: 'earth', ic: '⛰️', rar: 'B' },
+  { name: 'มันฝรั่งซุ่ม', el: 'earth', ic: '⛰️', rar: 'B' }, { name: 'กระถางน้อย', el: 'earth', ic: '⛰️', rar: 'R' }, { name: 'พลั่วจอมขุด', el: 'earth', ic: '⛰️', rar: 'R' },
+  { name: 'หุ่นอิฐ', el: 'earth', ic: '⛰️', rar: 'E' }, { name: 'กองหินเรียง', el: 'earth', ic: '⛰️', rar: 'E' }, { name: 'ราชาภูผา', el: 'earth', ic: '⛰️', rar: 'L' },
   { name: 'กังหันจิ๋ว', el: 'wind', ic: '🌪️', rar: 'B' }, { name: 'ขนนกปลิว', el: 'wind', ic: '🌪️', rar: 'B' }, { name: 'ว่าวจุฬา', el: 'wind', ic: '🌪️', rar: 'B' },
   { name: 'เมฆปุย', el: 'wind', ic: '🌪️', rar: 'B' }, { name: 'หุ่นไล่กา', el: 'wind', ic: '🌪️', rar: 'R' }, { name: 'ถุงลมพลิ้ว', el: 'wind', ic: '🌪️', rar: 'R' },
   { name: 'พายุหมุน', el: 'wind', ic: '🌪️', rar: 'E' }, { name: 'ร่มเหินลม', el: 'wind', ic: '🌪️', rar: 'E' }, { name: 'ราชาเมฆา', el: 'wind', ic: '🌪️', rar: 'L' },
