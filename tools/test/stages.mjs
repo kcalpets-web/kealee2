@@ -18,11 +18,12 @@ ok(SL.next(s, 'k1') === 4 && STAR_MAX('k1') === 30, 'ด่านถัดไป
 s = { stat: {}, inv: {}, adv: { bag: {}, used: {}, open: ['k1a1', 'k1a2', 'k1a3'], cleared: ['k1a1', 'k1a2'] } }; ok(SL.best(s, 'k1', 4) === 1 && SL.isOpen(s, 'k1', 5) && !SL.best(s, 'k1', 5), 'ย้ายเซฟเก่า (ด่านเดิม 6 → ด่านใหม่ 4)');
 // แผนที่ไม่รู้จบ: 3 เควส = 3 ดาว · ต้องชนะหัวหน้าก่อน · หีบ/ขุด/น้องหลง/มอนสเตอร์/วัตถุดิบ นับเควส · หมดเวลา · ไม่ผ่านได้ 10%
 for (const [kid, L] of Object.entries(STAGES)) L.forEach((st, i) => { ok(st.q && st.q.length === 2 && st.q.every(([k, n]) => EL.QUEST[k] && n > 0 && k !== 'lead'), `${kid}-${i + 1} เควสรองต้องมี 2 ข้อ`); ok(LEAD_CAP(st) > 0, 'เพดานเทิร์น') });
-{ const r = EL.newRun('k1', 3, 1); ok(r.q.length === 3 && r.q[0].k === 'lead' && r.left === RUN_SEC, 'เริ่มรอบ');
-  EL.pick(r, { t: 'chest' }); EL.pick(r, { t: 'chest' }); ok(EL.done(r.q[1]) && EL.stars(r) === 0, 'ยังไม่ชนะหัวหน้า = 0 ดาว แม้เควสรองครบ');
-  EL.win(r, false, 10); ok(!EL.leadDone(r) && r.bag.coin > 10, 'ชนะมอนสเตอร์ไม่ใช่เควสหลัก'); EL.win(r, true, 30); ok(EL.stars(r) === 2, 'หัวหน้า + หีบ = 2 ดาว');
-  EL.pick(r, { t: 'lost', sp: 0 }); ok(EL.stars(r) === 3, 'ครบ 3 เควส = 3 ดาว'); r.over = 'done'; const res = EL.result(r); ok(res.ok && res.stars === 3 && res.got.coin === r.bag.coin && res.got.stone === r.bag.stone, 'ผ่าน = ได้ของครบ') }
-{ const r = EL.newRun('k1', 1, 1); for (let i = 0; i < 3; i++) EL.pick(r, { t: 'res', k: 'fiber' }); EL.pick(r, { t: 'res', k: 'wood' }); ok(EL.done(r.q[1]) && r.q[1].k === 'mat' && r.bag.fiber === 6 && r.bag.wood === 3, 'เก็บวัตถุดิบ (ไม้ 3 · หิน 2 · หญ้า 2 ต่อจุด) นับเควส ' + JSON.stringify(r.bag));
+{ const r = EL.newRun('k1', 3, 0); ok(r.q.length === 3 && r.q[0].k === 'lead' && r.q[1].k === 'safe' && EL.done(r.q[1]) && r.q[2].k === 'chest' && r.left === RUN_SEC, 'เริ่มรอบ: ⭐ หัวหน้า · ⭐ รอดทุกตัว · ⭐ เควสสุ่ม (seed 0 = ข้อแรก)');
+  ok(EL.newRun('k1', 3, 1).q[2].k === 'lost', 'seed 1 = เควสรองข้อสอง (สุ่มตาม seed)'); ok(EL.preview().map(q => q.k).join() === 'lead,safe,any', 'หน้าด่านบอกเงื่อนไขดาว');
+  EL.pick(r, { t: 'chest' }); EL.pick(r, { t: 'chest' }); ok(EL.done(r.q[2]) && EL.stars(r) === 0, 'ยังไม่ชนะหัวหน้า = 0 ดาว แม้เควสอื่นครบ');
+  EL.win(r, false, 10); ok(!EL.leadDone(r) && r.bag.coin > 10, 'ชนะมอนสเตอร์ไม่ใช่เควสหลัก'); EL.win(r, true, 30); ok(EL.stars(r) === 3, 'หัวหน้า + รอดทุกตัว + หีบ = 3 ดาว');
+  ok(EL.ko(r) && !EL.ko(r) && EL.stars(r) === 2 && !EL.done(r.q[1]), 'น้องล้ม = ดาวรอดทุกตัวหลุด (นับครั้งเดียว)'); r.over = 'done'; const res = EL.result(r); ok(res.ok && res.stars === 2 && res.got.coin === r.bag.coin, 'ผ่าน = ได้ของครบ') }
+{ const r = EL.newRun('k1', 1, 0); for (let i = 0; i < 3; i++) EL.pick(r, { t: 'res', k: 'fiber' }); EL.pick(r, { t: 'res', k: 'wood' }); ok(EL.done(r.q[2]) && r.q[2].k === 'mat' && r.bag.fiber === 6 && r.bag.wood === 3, 'เก็บวัตถุดิบ (ไม้ 3 · หิน 2 · หญ้า 2 ต่อจุด) นับเควส ' + JSON.stringify(r.bag));
   EL.pick(r, { t: 'dig' }); ok(r.bag.fiber === 9, 'ขุด = วัตถุดิบประจำด่าน');
   ok(r.left === 120, 'สำรวจ 2 นาที'); EL.tick(r, 70); ok(!EL.chase(r) && !r.over, 'ยังไม่ถึงช่วงท้าย'); EL.tick(r, 20); ok(EL.chase(r), 'ช่วงท้าย (40 วิ) มอนสเตอร์วิ่งเข้าหา'); EL.tick(r, 60); ok(!r.over && r.left === 0 && EL.bossTime(r), 'ครบเวลา = หัวหน้าโผล่ เข้าสู้ (ไม่จบรอบ)');
   r.over = 'lose';

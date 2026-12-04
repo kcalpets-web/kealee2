@@ -169,7 +169,7 @@ $('stgUi').addEventListener('click', e => {
   const nd = e.target.closest('[data-sn]'); if (!nd) return; const n = +nd.dataset.sn; if (!SL.isOpen(S, stg.kid, n)) { const K = KINGDOMS.find(k => k.id === stg.kid); return toast(n === 1 && K.need ? `🔒 ชนะบอสด่าน ${SL.gNum(...K.need)} ก่อน` : '🔒 ผ่านด่านก่อนหน้าก่อน') } stagePop(stg.kid, n);
 });
 function stagePop(kid, n) {
-  const st = STAGES[kid][n - 1], b = SL.best(S, kid, n), team = S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean), q0 = EL.newRun(kid, n, 0).q, M = ITEMS[st.mat[0]];
+  const st = STAGES[kid][n - 1], b = SL.best(S, kid, n), team = S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean), q0 = EL.preview(), M = ITEMS[st.mat[0]];
   const foes = SL.foes(kid, n).map(e => { const sp = e.wild != null ? SPECIES[e.wild] : FOES[e.k]; return `<div class="cell"><span>${sp.ic}</span><b>Lv ${e.lv}</b><small>${e.guardian ? (st.boss ? '👑 บอส' : '⚔️ ตัวคุม') : 'ธาตุ' + ELEM[sp.el]}</small></div>` }).join('');
   const cond = q0.map((q, i) => `<div class="scond ${b > i ? 'on' : ''}"><i>★</i>${EL.qText(q)}${i ? '' : ' <b style="color:#c0503a">(หลัก)</b>'}</div>`).join('');
   pop(`<h2>${st.boss ? '👑 ' : st.g ? '⚔️ ' : ''}ด่าน ${SL.gNum(kid, n)}</h2><div class="sstar big" style="text-align:center">${starRow(b)}</div>
@@ -213,7 +213,7 @@ function exHud() {
   const q = s2 => H.querySelector(s2); q('.exTime').textContent = `⏱️ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; q('.exTime').classList.toggle('red', EL.chase(run));
   q('.exAuto').classList.toggle('on', !!run.auto); q('.exTog').classList.toggle('on', !!run.auto);
   setH(q('.exNo'), `${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ด่าน ${SL.gNum(run.kid, run.n)}`);
-  setH(q('.exQ'), run.q.map((x, i) => `<div class="${EL.done(x) ? 'ok' : ''}"><i>★</i><span>${EL.qText(x)}${i ? '' : ' <b>(หลัก)</b>'}</span><span class="n">${Math.min(x.n, x.need)}/${x.need}</span></div>`).join(''));
+  setH(q('.exQ'), run.q.map((x, i) => `<div class="${EL.done(x) ? 'ok' : ''}"><i>★</i><span>${EL.qText(x)}${i ? '' : ' <b>(หลัก)</b>'}</span><span class="n">${x.k === 'safe' ? (x.n ? '✓' : '✗') : `${Math.min(x.n, x.need)}/${x.need}`}</span></div>`).join(''));
   setH(q('.exBag'), ({ k2: ['coin', 'clay', 'reed', 'wood'], k3: ['coin', 'hardwood', 'mushroom', 'wood'] }[run.kid] || ['coin', 'wood', 'stone', 'fiber']).map(k => `<span class="pill">${ITEMS[k].ic} ${run.bag[k] || 0}</span>`).join(''));
   setH(q('.exE'), EL.leadDone(run) ? '<div class="btn big exEnd" data-ex="end">🏁 จบด่าน</div>' : '');
 }
@@ -243,7 +243,7 @@ function exEnd() {
     extra += sh ? `<div class="row" style="background:#f4ecff"><span class="ic">${pic(sp)}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} +${sh.n}</b><div class="s">มี ${S.shard[sp]} ชิ้น · ${PL.has(S, sp) ? 'ใช้อัปดาวที่ 🐾' : `แลกน้องได้ที่ 🛒 → 🧩 (ต้องใช้ ${PL.tradeCost(sp)})`}</div></div></div>`
       : `<div class="s" style="text-align:center;margin-top:6px">🧩 เศษ${SPECIES[sp].name}ของด่านนี้รับแล้วสัปดาห์นี้ · รีเซ็ตวันจันทร์</div>` }
   for (const [k, v] of Object.entries(got)) S.inv[k] = (S.inv[k] || 0) + v; save(S);
-  const cond = run.q.map((q, i) => `<div class="scond ${res.ok && EL.done(q) ? 'on' : ''}"><i>★</i>${EL.qText(q)} <span class="s">${Math.min(q.n, q.need)}/${q.need}</span></div>`).join(''), cells = itemCells(got);
+  const cond = run.q.map((q, i) => `<div class="scond ${res.ok && EL.done(q) ? 'on' : ''}"><i>★</i>${EL.qText(q)} <span class="s">${q.k === 'safe' ? (q.n ? '✓' : '✗') : `${Math.min(q.n, q.need)}/${q.need}`}</span></div>`).join(''), cells = itemCells(got);
   let then = null;
   const html = res.ok ? `<h2>🏆 ผ่านด่าน ${SL.gNum(kid, n)}!</h2><div class="s" style="text-align:center">${why}</div><div class="sstar big" style="text-align:center">${starRow(res.stars)}</div>${cond}${rec.gain ? `<div class="s" style="text-align:center;margin:4px 0">⭐ +${rec.gain} ดาวใหม่</div>` : ''}
       <div class="s" style="margin:8px 2px 4px">ของที่ได้</div><div class="grid">${cells || '<div class="s">ไม่มี</div>'}</div>${extra}
@@ -327,6 +327,7 @@ function reviveAsk(capped) {
 }
 async function endBattle() {
   const r = bat.over, c = bctx, capped = bat.capped;
+  if (run && bat.units.some(u => u.side === 'a' && u.hp <= 0) && EL.ko(run)) toast('💔 มีน้องล้ม · ดาว 🛡️ รอดทุกตัว หลุดแล้ว');
   if (r === 'win') { const sp = spoils(), was = run.q.map(EL.done); EL.win(run, c.kind === 'lead', sp.coin); if (c.kind === 'lead') ex.leadDown(); else ex.remove(c.id); exQuestToast(was);
     toast(`🏆 ชนะ! +${sp.exp} EXP · +${sp.coin}🪙`); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')); save(S) }
   else if (r === 'flee') toast('🏃 หนีกลับมาแล้ว');
