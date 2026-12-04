@@ -45,7 +45,7 @@ export function roomSlots(s) { // ช่องที่ต่อได้ = ต�
   for (let rx = -HOME_R; rx <= HOME_R; rx++) for (let rz = -HOME_R; rz <= HOME_R; rz++) if (!hasRoom(s, rx, rz) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => hasRoom(s, rx + a, rz + b)) && !(rx === 0 && rz === 1)) out.push([rx, rz]); // ใต้ห้องแรก = หน้าบ้าน
   return out;
 }
-export function roomLock(s) { const n = nextRoom(s); if (!n) return { max: 1 }; const l = lockOf(s, { bp: n.bp }); return l }
+export function roomLock(s) { const n = nextRoom(s); if (!n) return { max: 1 }; return lockOf(s, { lv: n.lv }) }
 export function addRoom(s, rx, rz) {
   const n = nextRoom(s); if (!n || roomLock(s) || !roomSlots(s).some(r => r[0] === rx && r[1] === rz) || !canPay(s, n.cost)) return false;
   pay(s, n.cost); const h = ensure(s); h.rooms.push([rx, rz]);

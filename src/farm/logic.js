@@ -1,7 +1,7 @@
 // KEALEE FARM · ตรรกะฟาร์ม (ไม่มีภาพ · ทดสอบใน node ได้)
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
 import { RECIPES } from '../data/craft.js';
-import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, BLUEPRINTS, ITEMS, xpNeed } from '../data/farm.js';
+import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -62,9 +62,9 @@ export function gainXp(s, n) { s.xp += n; let up = 0; while (s.xp >= xpNeed(s.lv
 const stat = (s, k, n = 1) => s.stat[k] = (s.stat[k] || 0) + n;
 
 // ---------- ปลดล็อก: เลเวล + แบบแปลน ----------
-// คืน null = ใช้ได้ · หรือ {lv} / {bp} = ยังล็อก (บอกเหตุผล)
-export function lockOf(s, item) { if (item.bp && !(s.bp || []).includes(item.bp)) return { bp: item.bp, from: BLUEPRINTS[item.bp].from }; if (s.lv < (item.lv || 1)) return { lv: item.lv }; return null }
-export function grantBlueprint(s, id) { s.bp = s.bp || []; if (s.bp.includes(id) || !BLUEPRINTS[id]) return null; s.bp.push(id); return [...Object.entries(CROPS), ...Object.entries(BUILD)].filter(([, v]) => v.bp === id).map(([k]) => k) }
+// คืน null = ใช้ได้ · หรือ {lv} = ยังล็อก (บอกเหตุผล)
+// ผู้ออกแบบ 4 ธ.ค.: ปลดล็อกด้วยเลเวลผู้เล่นอย่างเดียว (เลิกใช้แบบแปลน 📜 · s.bp เก่าเก็บไว้เฉยๆ)
+export function lockOf(s, item) { if (s.lv < (item.lv || 1)) return { lv: item.lv }; return null }
 
 // ---------- สร้าง / ย้าย / เก็บ ----------
 export function canPlace(s, k, x, z, r, ignore) {

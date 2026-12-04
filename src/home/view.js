@@ -52,7 +52,7 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
   function slots() {
     slotG.clear(); slotEls.forEach(e => e.remove()); slotEls = []; if (!roomOn) return; const s = S(), lock = H.roomLock(s);
     for (const [rx, rz] of H.roomSlots(s)) { const m = new THREE.Mesh(new THREE.PlaneGeometry(ROOM - .3, ROOM - .3), new THREE.MeshBasicMaterial({ color: lock ? 0x8a7a6a : 0x7ad04a, transparent: true, opacity: .35 })); m.rotation.x = -Math.PI / 2; m.position.set(rx * ROOM + ROOM / 2, .02, rz * ROOM + ROOM / 2); slotG.add(m);
-      const e = document.createElement('div'); e.className = 'slotTag'; e.dataset.rx = rx; e.dataset.rz = rz; e.textContent = lock ? (lock.bp ? '📜 ต้องมีแบบแปลน' : '✔ ครบแล้ว') : '➕ ต่อห้อง'; overlay.appendChild(e); slotEls.push(e) }
+      const e = document.createElement('div'); e.className = 'slotTag'; e.dataset.rx = rx; e.dataset.rz = rz; e.textContent = lock ? (lock.lv ? `🔒 Lv ${lock.lv}` : '✔ ครบแล้ว') : '➕ ต่อห้อง'; overlay.appendChild(e); slotEls.push(e) }
   }
   // ---------- จอ ↔ พื้น ----------
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();

@@ -1,14 +1,22 @@
 // KEALEE FARM · ตรรกะด่านย่อย (ไม่มีภาพ · ทดสอบใน node ได้) · s.stg = { best: { 'k1-1': ดาวที่ดีที่สุด } }
 import { SPECIES } from '../data/pets.js';
-import { STAGES, KINGDOMS, STAGE_SHARD, SHARD_EVERY, SHARD_SP } from '../data/stages.js';
+import { STAGES, KINGDOMS, STAGE_SHARD, SHARD_EVERY, SHARD_SP, OLD_LEN } from '../data/stages.js';
 import { GUARD_MUL } from '../data/battle.js';
 
 export const sid = (kid, n) => kid + '-' + n;
 // เซฟเก่าที่ชนะตัวคุมพื้นที่สำรวจไปแล้ว → นับด่านถึงตัวคุมนั้นว่าผ่าน (⭐1)
 export function ensure(s) {
-  if (s.stg) return s.stg; s.stg = { best: {} }; const cl = (s.adv && s.adv.cleared) || [];
-  for (const [kid, list] of Object.entries(STAGES)) { let last = 0; list.forEach((st, i) => { const a = st.bp || st.mig; if (a && cl.includes(a)) last = i + 1 }); for (let n = 1; n <= last; n++) s.stg.best[sid(kid, n)] = 1 }
+  if (s.stg) { if (!s.stg.v) relen(s.stg); return s.stg }
+  s.stg = { best: {}, v: 2 }; const cl = (s.adv && s.adv.cleared) || [];
+  // เซฟเก่าสุด (พื้นที่สำรวจ k1a1…k1boss = ด่านเดิม 3 6 9 12 15) → นับด่านถึงตรงนั้นว่าผ่าน (⭐1)
+  for (const kid of Object.keys(STAGES)) { let last = 0; ['a1', 'a2', 'a3', 'a4', 'boss'].forEach((a, i) => { if (cl.includes(kid + a)) last = (i + 1) * 3 }); for (let n = 1; n <= Math.floor(last * STAGES[kid].length / OLD_LEN); n++) s.stg.best[sid(kid, n)] = 1 }
   return s.stg;
+}
+// อาณาจักรละ 15 → 10 ด่าน (ผู้ออกแบบ 4 ธ.ค.): ด่านใหม่ n = ดาวของด่านเดิม ceil(n × 1.5) · ด่านที่เหลือผู้เล่นกลับมาเล่นเอง
+function relen(g) {
+  const old = g.best, nb = {};
+  for (const [kid, L] of Object.entries(STAGES)) for (let n = 1; n <= L.length; n++) { const b = old[sid(kid, Math.ceil(n * OLD_LEN / L.length))]; if (b) nb[sid(kid, n)] = b }
+  g.best = nb; g.wk = {}; g.v = 2;
 }
 export const best = (s, kid, n) => ensure(s).best[sid(kid, n)] || 0;
 // อาณาจักรเปิดเมื่อผ่านด่าน need ของอาณาจักรก่อนหน้า (KINGDOMS[].need = [kid, n])

@@ -9,7 +9,7 @@ let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } e
 const s = F.newFarm('ทดสอบ', {}, Math.random);
 ok(!s.objs.some(o => o.k === 'nest'), 'ฟาร์มใหม่ไม่มีรังฟักไข่ (ไข่ = กาชา เปิดเลย)');
 const p0 = P.starter(s, 1); ok(p0 && p0.sp === 1 && p0.lv === 1 && p0.b === 0 && p0.st === 0 && s.team.includes(p0.id), 'เลือกถ่านแดงเป็นตัวแรก → Lv 1 ขอบเทา เข้าทีม'); ok(!P.starter(s, 0), 'เลือกตัวแรกซ้ำไม่ได้');
-s.inv.gem = 5000; ok(!P.openEgg(s, 'egg2') && s.inv.gem === 5000, 'ไข่ทองล็อกจนถึง Lv 5');
+s.inv.gem = 5000; ok(!F.lockOf(s, EGGS.egg2), 'ไข่ทองซื้อได้ตั้งแต่ Lv 1 (ทุกคนโอกาสเท่ากัน)');
 // สุ่ม: น้องไม่ต้องใช้แบบแปลน (ผู้ออกแบบ 4 ธ.ค.) → ได้ทุกระดับตามโอกาสตั้งแต่แรก
 { const got = new Set(), nB = SPECIES.filter(q => q.rar === 'B').length; for (let i = 0; i < 3000; i++) got.add(P.roll(s, 'egg', Math.random)); ok(SPECIES.length === 60 && nB === 24 && SPECIES.every(q => !q.bp) && [...got].some(sp => SPECIES[sp].rar === 'R') && [...got].some(sp => SPECIES[sp].rar === 'E'), `ไม่ต้องมีแบบแปลน → สุ่มได้ R/E ตั้งแต่แรก (${got.size} ชนิด)`) }
 { const t = { ...s, bp: ['k1a2', 'k1a3', 'k1boss'] }, n = {}; for (let i = 0; i < 4000; i++) { const sp = P.roll(t, 'egg', Math.random); n[sp] = (n[sp] || 0) + 1 }
@@ -63,9 +63,9 @@ ok(BORDER.map(b => b.cap).join() === '10,15,20,25,30', 'เพดาน เท�
   const u = F.newFarm('ข', {}, () => .5); u.lv = 9; ok(P.pityLeft(u, 'egg2') === EGGS.egg2.pity, 'pity นับตั้งแต่แรก (ไม่ต้องมีแบบแปลน)') }
 { const old = F.newFarm('ค', {}, () => .5); delete old.inv.gem; F.migrate(old); ok(old.inv.gem === 100, 'เซฟเก่าได้ 💎100'); F.migrate(old); ok(old.inv.gem === 100, 'ไม่ได้ซ้ำ') }
 // 🏆 ความสำเร็จ
-{ const t = F.newFarm('ง', {}, () => .5); ok(AC.readyCount(t) === 0, 'เริ่มเกมยังไม่มีความสำเร็จ'); t.stg = { best: { 'k1-1': 3, 'k1-2': 2 } }; t.lv = 5;
+{ const t = F.newFarm('ง', {}, () => .5); ok(AC.readyCount(t) === 0, 'เริ่มเกมยังไม่มีความสำเร็จ'); t.stg = { best: { 'k1-1': 3, 'k1-2': 2 }, v: 2 }; t.lv = 5;
   ok(AC.ready(t, AC.ACH.find(a => a.id === 's3-k1-1')) && !AC.ready(t, AC.ACH.find(a => a.id === 's3-k1-2')), 'ด่าน 1 ครบ 3 ดาว = รับได้ · 2 ดาว = ยัง');
   const g0 = t.inv.gem; ok(AC.claim(t, 's3-k1-1') === 10 && t.inv.gem === g0 + 10 && AC.claim(t, 's3-k1-1') === 0, 'รับ 💎10 ได้ครั้งเดียว');
   ok(AC.claim(t, 'lv5') === 20 && !AC.claim(t, 'lv10'), 'Lv 5 = 💎20 · Lv 10 ยังไม่ได้'); ok(AC.sorted(t)[0].id !== 's3-k1-1', 'รับแล้วไม่อยู่บนสุด');
-  ok(AC.ACH.reduce((a, q) => a + q.gem, 0) === 1565, `รวมเพชรทั้งหมด ${AC.ACH.reduce((a, q) => a + q.gem, 0)}`) }
+  ok(AC.ACH.reduce((a, q) => a + q.gem, 0) === 1440, `รวมเพชรทั้งหมด ${AC.ACH.reduce((a, q) => a + q.gem, 0)}`) }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

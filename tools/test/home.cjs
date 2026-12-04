@@ -29,7 +29,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await shot('h3-edit'); await p.click('[data-hv="done"]'); await p.waitForTimeout(300); await shot('h4-decorated');
   // ต่อห้อง: ไม่มีแบบแปลน → ล็อก · ได้แบบแปลน → ต่อได้
   await p.click('[data-hv="room"]'); await p.waitForTimeout(400); await shot('h5-room-locked');
-  await ev(() => { __kf.grant('k1a2'); const S = __kf.S; S.inv.wood = 100; S.inv.stone = 100; document.querySelector('#modal').classList.remove('on') }); await p.click('[data-hv="rdone"]'); await p.waitForTimeout(200); await p.click('[data-hv="room"]'); await p.waitForTimeout(400);
+  await ev(() => { const S = __kf.S; S.lv = Math.max(S.lv, 4); S.inv.wood = 100; S.inv.stone = 100; document.querySelector('#modal').classList.remove('on') }); await p.click('[data-hv="rdone"]'); await p.waitForTimeout(200); await p.click('[data-hv="room"]'); await p.waitForTimeout(400);
   const rs = await ev(() => __kf.home.toScreen(9, 0, 3)); await tap(rs[0], rs[1]); await p.waitForTimeout(300); await p.click('[data-r="1"]'); await p.waitForTimeout(400);
   if (!(await ev(() => __kf.S.home.rooms.length === 2))) errs.push('ต่อห้องไม่ได้'); await shot('h6-room-added'); await p.click('[data-hv="rdone"]'); await p.waitForTimeout(600);
   // เดินไปห้องใหม่ผ่านประตู

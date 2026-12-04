@@ -1,13 +1,15 @@
 // KEALEE FARM · ตรรกะสัตว์เลี้ยง (ไม่มีภาพ): ไข่ · ฟัก · ทีม · ให้อาหาร
 import { EGGS, OLD_EGG, FOODS, TEAM, SPECIES, RAR, BORDER, STARS, UP_SHARD, DUP_SHARD, petExpNeed, capOf, isMaxUp } from '../data/pets.js';
 import { BUILD } from '../data/farm.js';
-import { lockOf, pay } from '../farm/logic.js';
+import { lockOf, pay, gainXp } from '../farm/logic.js';
+// เลี้ยงน้อง = XP ผู้เล่น (ผู้ออกแบบ 4 ธ.ค.): ป้อนเอง 1 ชิ้น +FEED_XP · น้องในคอกกินเอง 1 ชิ้น +PEN_XP (pen/logic)
+export const FEED_XP = 2, PEN_XP = 1;
 
 export function ensure(s) { s.pets = s.pets || []; s.team = s.team || []; s.eggs = s.eggs || {}; s.food = s.food || {}; s.shard = s.shard || {}; return s }
 // น้อง 1 ตัว = { id, sp, lv, exp, b: ขอบ 0..4, st: ดาว 0..3 } · ชนิดละ 1 ตัว
 function addPet(s, sp) { ensure(s); const p = { id: ++s.seq, sp, lv: 1, exp: 0, b: 0, st: 0 }; s.pets.push(p); if (s.team.length < TEAM) s.team.push(p.id); return p }
 export const has = (s, sp) => ensure(s).pets.some(p => p.sp === sp);
-export const spOpen = (s, sp) => !SPECIES[sp].bp || (s.bp || []).includes(SPECIES[sp].bp);
+export const spOpen = () => true; /* ผู้ออกแบบ 4 ธ.ค.: น้องทุกตัวเปิดตั้งแต่เริ่ม */
 // ได้ชนิด sp (จากไข่): ยังไม่มี = ได้น้อง · มีแล้ว = เศษ DUP_SHARD · คืน { pet } | { sp, shard }
 export function gain(s, sp) { if (!has(s, sp)) return { pet: addPet(s, sp) }; s.shard[sp] = (s.shard[sp] || 0) + DUP_SHARD; return { sp, shard: DUP_SHARD } }
 // สัตว์ตัวแรก (ฟักทันที ไม่เสียเงิน)
@@ -71,6 +73,6 @@ export function setTeam(s, petId, on) {
 export function gainExp(s, petId, n) { const p = ensure(s).pets.find(q => q.id === petId); if (!p || isFull(p)) return 0; p.exp += n; return levelUp(p) }
 export function feed(s, petId, k) {
   ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k]; if (!p || !f || !(s.food[k] > 0) || isFull(p)) return null;
-  s.food[k]--; p.exp += f.exp; const up = levelUp(p); s.stat.feed = (s.stat.feed || 0) + 1; return { up, lv: p.lv };
+  s.food[k]--; p.exp += f.exp; const up = levelUp(p); s.stat.feed = (s.stat.feed || 0) + 1; return { up, lv: p.lv, pup: gainXp(s, FEED_XP) };
 }
 export { BUILD };

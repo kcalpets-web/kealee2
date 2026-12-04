@@ -2,7 +2,8 @@
 // ทุก 10 นาที (เวลาจริง ปิดเกมก็กิน) น้องในคอกกินตัวละ 1 ชิ้น → EXP เท่าป้อนเอง · ตัวที่เลเวลตันขอบไม่กิน · กินชิ้นถูกก่อน
 // ข้อมูลอยู่บนของในฟาร์ม: o.pets = [petId] · o.food = { kibble: n } · o.t = เวลาที่นับมื้อล่าสุด
 import { FOODS } from '../data/pets.js';
-import { ensure, isFull, gainExp } from '../pets/logic.js';
+import { ensure, isFull, gainExp, PEN_XP } from '../pets/logic.js';
+import { gainXp } from '../farm/logic.js';
 export const PEN_CAP = 5, MEAL_SEC = 600, TROUGH_MAX = 60;
 const ORDER = Object.keys(FOODS).sort((a, b) => FOODS[a].exp - FOODS[b].exp);
 export const pens = s => s.objs.filter(o => o.k === 'pen');
@@ -22,7 +23,7 @@ export function fill(s, penId, k, n = 1) {
   s.food[k] -= n; o.food[k] = (o.food[k] || 0) + n; return n;
 }
 export const nextMeal = (o, now = Date.now()) => Math.max(0, MEAL_SEC - ((now - (o.t || now)) / 1000) % MEAL_SEC);
-// นับมื้อที่ผ่านไป · คืน { ate, ups: [{id, lv}] }
+// นับมื้อที่ผ่านไป · คืน { ate, ups: [{id, lv}], pup: เลเวลผู้เล่นที่ขึ้น }
 export function tick(s, now = Date.now()) {
   ensure(s); const out = { ate: 0, ups: [] };
   for (const o of pens(s)) {
@@ -33,6 +34,7 @@ export function tick(s, now = Date.now()) {
     }
     if (!troughN(o)) o.t = now;
   }
+  out.pup = out.ate ? gainXp(s, out.ate * PEN_XP) : 0; /* XP ผู้เล่นจากการเลี้ยงน้อง */
   return out;
 }
 // เก็บ/รื้อคอก → อาหารในรางคืนกระเป๋า · น้องออกจากคอก

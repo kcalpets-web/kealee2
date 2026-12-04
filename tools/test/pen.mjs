@@ -19,4 +19,7 @@ r = PN.tick(s, t0 + 60 * 60e3); ok(PN.troughN(pen) === 0 && r.ate === 6, 'ปิ
 s.team = [team]; P.setTeam(s, others[1], true); ok(!pen.pets.includes(others[1]), 'เข้าทีม = ออกจากคอก');
 PN.fill(s, pen.id, 'kibble', 0); s.food.fruit = 3; PN.fill(s, pen.id, 'fruit', 3); ok(F.store(s, pen.id) && s.food.fruit === 3, 'เก็บคอกเข้าคลัง → อาหารคืนกระเป๋า');
 const pen2 = F.unstore(s, 'pen', ...spot); ok(pen2 && !(pen2.pets || []).length, 'วางคอกกลับ = คอกว่าง');
+// เลี้ยงน้อง = XP ผู้เล่น (ผู้ออกแบบ 4 ธ.ค.): ป้อนเอง +2 · คอก +1 ต่อชิ้น
+{ const t = F.newFarm('x', {}, () => .5); P.starter(t, 0); t.food = { kibble: 5 }; const x0 = t.xp, r = P.feed(t, t.pets[0].id, 'kibble'); ok(r && t.xp === x0 + P.FEED_XP, 'ป้อนอาหาร 1 ชิ้น → XP ผู้เล่น +2');
+  t.xp = 19; t.lv = 1; const r2 = P.feed(t, t.pets[0].id, 'kibble'); ok(r2.pup === 1 && t.lv === 2, 'ป้อนแล้วเลเวลผู้เล่นขึ้น') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

@@ -35,12 +35,11 @@ const old = { v: 1, seq: 9, size: 16, objs: [{ id: 1, k: 'plot', x: 7, z: 0, r: 
 ok(old.chunks.length === 5 && old.objs.filter(o => o.k === 'plot').length === 1, 'เซฟเก่าขนาด 16 → 5 แปลง (ของที่ตกมุมหายไป 1)');
 ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'หลังขยายไม่ซ้อน');
 ok(s.debris.every(d => F.inside(s, d.x, d.z)), 'สิ่งกีดขวางอยู่ในรั้ว');
-// แบบแปลน
-s.lv = 9; ok(!F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'Lv ถึงแต่ไม่มีแบบแปลน → ปลูกฟักทองไม่ได้');
-ok(F.lockOf(s, { bp: 'k1boss', lv: 1 }).bp === 'k1boss', 'บอกเหตุผลล็อก = แบบแปลน');
-const got = F.grantBlueprint(s, 'k1boss'); ok(got.includes('pumpkin') && !got.includes('statue'), 'ชนะบอส → ได้ฟักทอง (ของแต่งไม่ใช้แบบแปลนแล้ว)');
-{ const t = { lv: 6, bp: [] }; ok(!F.lockOf(t, BUILD.arch) && F.lockOf(t, BUILD.statue).lv === 7 && Object.values(BUILD).filter(b => b.cat === 'deco').every(b => !b.bp || b.bp.startsWith('k2')), 'ของแต่งปลดล็อกด้วยเลเวล (ยกเว้นของธีมน้ำ = รางวัลอาณาจักร 2)') }
-ok(F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'มีแบบแปลนแล้ว ปลูกได้'); ok(F.grantBlueprint(s, 'k1boss') === null, 'ได้ซ้ำไม่นับ');
+// ปลดล็อกด้วยเลเวลผู้เล่นอย่างเดียว (ผู้ออกแบบ 4 ธ.ค. · เลิกใช้แบบแปลน)
+s.lv = 4; ok(!F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0) && F.lockOf(s, CROPS.pumpkin).lv === 5, 'Lv 4 ปลูกฟักทองไม่ได้ (Lv 5)');
+s.lv = 5; ok(F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'Lv 5 ปลูกฟักทองได้');
+ok([...Object.values(CROPS), ...Object.values(BUILD)].every(v => !v.bp) && !F.lockOf({ lv: 1, bp: [] }, { bp: 'k1boss', lv: 1 }), 'ไม่มีแบบแปลนแล้ว');
+{ const t = { lv: 6, bp: [] }; ok(!F.lockOf(t, BUILD.arch) && F.lockOf(t, BUILD.statue).lv === 7, 'ของแต่งปลดล็อกด้วยเลเวล') }
 // ต้นไม้ตัดได้
 s.inv.fiber = 5; const tr = F.place(s, 'woodtree', 2, 2, 0) || F.place(s, 'woodtree', 3, 3, 0); ok(tr && tr.o.at, 'ปลูกต้นไม้ตัดได้');
 ok(!F.chop(s, tr.o.id, tr.o.at + 60e3), 'ยังไม่โต ตัดไม่ได้'); const w0 = s.inv.wood; ok(F.chop(s, tr.o.id, tr.o.at + 601e3) && s.inv.wood === w0 + 4, 'โตแล้วตัดได้ไม้ 4');
