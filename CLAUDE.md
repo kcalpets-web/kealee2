@@ -32,7 +32,7 @@ src/data/home.js      ในบ้าน: ขนาดห้อง · ราค�
 src/home/logic.js     ตรรกะในบ้าน: ห้อง · ต่อเติม (ติดขอบเท่านั้น) · ประตู · ของแต่ง ซื้อ/วาง/ย้าย/เก็บ · หาทาง
 src/home/view.js      ฉาก 3D ในบ้าน · โหมดจัดบ้าน · เลือกช่องต่อเติม
 src/art/home.js       โมเดลของแต่งบ้าน
-src/art/icons.js      ไอคอนชุด 1 แบบ ข. (เหรียญ ไม้ หิน หญ้าแห้ง เพชร) · main.js วาดตอนเปิดเกมแล้วแทนอีโมจิทุกที่
+src/art/icons.js      ไอคอนแบบ ข.: ชุด 1 เงิน/วัตถุดิบ · ชุด 2 ผัก · ชุด 4 เมนู/ปุ่ม (แทนอีโมจิทุกที่) · ชุด 3 สิ่งก่อสร้าง/ของแต่งบ้าน วาดจากโมเดลจริง (bic/fic บนการ์ด) · main.js วาดตอนเปิดเกม
 src/art/creatures.js  PETS (= ภูต 60 ตัวตามลำดับ SPECIES) + มอนสเตอร์ (MOBS)
 src/art/monsters.js   ภาพภูตจากฟาร์ม 60 ตัว (MON_ART ตามชื่อ) · ดูทั้งหมด tools/art/monsters60.html
 src/data/pets.js      สายพันธุ์ 60 ตัว (ระดับติดตัวชนิด · ต่อท้ายเท่านั้น ห้ามสลับลำดับ) · ธาตุ · ขอบ/ดาว/เศษ · ไข่สุ่ม · อาหาร · ทีม
@@ -52,7 +52,7 @@ tools/test/pets.cjs   สัตว์ในเบราว์เซอร์ (�
 tools/test/update.cjs ป๊อปอัปมีเวอร์ชันใหม่ (เทียบ VER ใน src/data/farm.js) + เซฟก่อนรีเฟรช
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
 ```
-- hook ทดสอบ: `window.__kf` (petsPop, eggOpen, eggOpen10, achPop, ach, lvUp, petLogic, S, ex, run, exploreLogic, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
+- hook ทดสอบ: `window.__kf` (petsPop, eggOpen, eggOpen10, achPop, ach, lvUp, ico, petLogic, S, ex, run, exploreLogic, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
 - ฟาร์ม ในบ้าน แผนที่ด่าน ต่อสู้ ใช้ canvas เดียวกัน (mode: game · home · explore · battle) · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
 - ระวัง: คอมเมนต์ `//` กลางบรรทัดกลืนโค้ดที่ตามมา (เคยทำให้ลากฉากพัง) · ใช้ `/* */` ถ้าต้องมีโค้ดต่อท้าย
 
