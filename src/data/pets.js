@@ -45,6 +45,8 @@ export const FOODS = {
   kibble: { name: 'ขนมเม็ด', ic: '🍪', coin: 30, exp: 20, lv: 1 },
   fruit: { name: 'ผลไม้รวม', ic: '🍓', coin: 80, exp: 60, lv: 2 },
   cake: { name: 'เค้กพลัง', ic: '🍰', coin: 250, exp: 200, lv: 4 },
+  salad: { name: 'สลัดผักบุ้ง', ic: '🥙', coin: 450, exp: 380, lv: 12 }, /* Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.) */
+  soup: { name: 'ซุปมะเขือเทศ', ic: '🥣', coin: 800, exp: 700, lv: 16 },
 };
 export const TEAM = 3, PET_MAX_LV = 30;
 // EXP ต่อเลเวล: ถึง Lv 20 โต 35%/เลเวล · หลังจากนั้นโต 15%/เลเวล (เกมยาว แต่ไม่พุ่งเกินไป)

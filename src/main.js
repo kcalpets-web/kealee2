@@ -25,7 +25,7 @@ import { PETS } from './art/creatures.js';
 import { model, farmerParts, BUILD_PARTS, WOODTREE_PARTS } from './art/models.js';
 import { FURN_PARTS } from './art/home.js';
 import { setLineRes } from './art/kit.js';
-import { ICONS, ICONS2, ICONS4, ICONS5, ICONS1B, ICONS_K2, ICON_ALIAS } from './art/icons.js';
+import { ICONS, ICONS2, ICONS4, ICONS5, ICONS1B, ICONS_K2, ICONS_LATE, ICON_ALIAS } from './art/icons.js';
 
 // รูปทรงที่ไม่มี index อยู่แล้ว → คืนตัวเดิม (กัน warning เต็ม console)
 const _tni = THREE.BufferGeometry.prototype.toNonIndexed; THREE.BufferGeometry.prototype.toNonIndexed = function () { return this.index ? _tni.call(this) : this };
@@ -622,7 +622,7 @@ function makeIcons() {
     /* ชุด 1 เงิน/วัตถุดิบ · ชุด 2 ผัก · ชุด 4 เมนู/ปุ่ม = แทนอีโมจิ · ชุด 3 สิ่งก่อสร้าง/ของแต่งบ้าน = โมเดลจริง ใช้บนการ์ด (bic/fic) */
     const set3 = [...Object.keys(BUILD).filter(k => k !== 'house' && BUILD_PARTS[k] || k === 'woodtree').map(k => ['b:' + k, 'b:' + k, '', k === 'woodtree' ? WOODTREE_PARTS[2] : BUILD_PARTS[k], 0, {}, .86]),
       ...Object.keys(FURN).filter(k => FURN_PARTS[k]).map(k => ['f:' + k, 'f:' + k, '', FURN_PARTS[k], 0, {}, .86])];
-    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
+    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
       const m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0, ...opt })); if (flat) { m.quaternion.copy(cam.quaternion); m.rotateY(.3) }
       m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar((fit || (flat ? 1.18 : 1)) / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0));
       sc.add(m); r.render(sc, cam); ICO[e] = r.domElement.toDataURL(); sc.remove(m) }
@@ -630,7 +630,7 @@ function makeIcons() {
   } catch (e) { }
   resize(); /* คืนความหนาเส้นขอบของฉากหลัก */
 }
-const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
+const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
 const ICO_RE = new RegExp(`(?:${ICO_SRC})\uFE0F?`, 'u'), ICO_RE_G = new RegExp(`((?:${ICO_SRC})\uFE0F?)`, 'u');
 const bic = k => ICO['b:' + k] ? `<img class="ico icb" src="${ICO['b:' + k]}" alt="">` : BUILD[k].ic, fic = k => ICO['f:' + k] ? `<img class="ico icb" src="${ICO['f:' + k]}" alt="">` : FURN[k].ic;
 function icoText(n) {
@@ -768,7 +768,7 @@ function wbPop(id) {
     const R = CR.RECIPES[j.r], k = Object.keys(R.out)[0], left = (j.end - now) / 1000, start = j.end - R.sec * 1000, run = start <= now;
     return `<div class="wq ${left <= 0 ? 'done' : run ? 'run' : ''}"><b>${icOf(k)}</b><small>${left <= 0 ? '✓ เสร็จ' : run ? mmss(left) : 'รอคิว'}</small>${run && left > 0 ? `<i class="tbar"><i style="width:${Math.min(100, (1 - left / R.sec) * 100)}%"></i></i>` : ''}</div>` }).join('');
   const rows = Object.entries(CR.RECIPES).filter(([, R]) => R.cat === wbTab).map(([r, R]) => { const lock = CR.recipeLock(S, r), [ok, okIn] = [F.canPay(S, R.in), Object.entries(R.in).map(([k, v]) => `<span class="${(S.inv[k] || 0) >= v ? '' : 'bad'}">${icOf(k)}${v}</span>`).join(' ')], [k, n] = Object.entries(R.out)[0];
-    return `<div class="wrow ${lock ? 'lock' : ''}"><b class="wic">${lock ? '🔒' : icOf(k)}</b><div style="flex:1;text-align:left"><b>${nmOf(k)} ×${n}</b><div class="s">${lock ? `ปลูก${CROPS[lock.crop].name}ได้ก่อน` : `${okIn} · ⏱ ${R.sec / 60} นาที`}</div></div><div class="btn ${!lock && ok && o.q.length < CR.WB_Q ? '' : 'off'}" data-wr="${r}">ทำ</div></div>` }).join('');
+    return `<div class="wrow ${lock ? 'lock' : ''}"><b class="wic">${lock ? '🔒' : icOf(k)}</b><div style="flex:1;text-align:left"><b>${nmOf(k)} ×${n}</b><div class="s">${lock ? (lock.crop ? `ปลูก${CROPS[lock.crop].name}ได้ก่อน` : `ปลดล็อกที่ Lv ${lock.lv}`) : `${okIn} · ⏱ ${R.sec / 60} นาที`}</div></div><div class="btn ${!lock && ok && o.q.length < CR.WB_Q ? '' : 'off'}" data-wr="${r}">ทำ</div></div>` }).join('');
   pop(`<h2>🔨 โต๊ะช่าง <span class="s">คิว ${o.q.length}/${CR.WB_Q}</span></h2><div class="wqs">${q}</div>
     <div style="display:flex;gap:6px;margin-top:6px"><div class="btn ${rd ? 'gold' : 'off'}" data-wget style="flex:1">${rd ? `เก็บของที่เสร็จ (${rd})` : 'ยังไม่มีของเสร็จ'}</div>${o.q.length > rd ? '<div class="btn sec" data-wcancel style="flex:none">ยกเลิกชิ้นท้าย</div>' : ''}</div>
     <div class="seg wseg"><div class="${wbTab === 'mat' ? 'on' : ''}" data-wt="mat">🪵 วัตถุดิบ</div><div class="${wbTab === 'food' ? 'on' : ''}" data-wt="food">🍪 อาหารน้อง</div></div><div class="wrows">${rows}</div>
@@ -777,7 +777,7 @@ function wbPop(id) {
     if (e.target.closest('[data-wget]')) { const g = CR.collect(S, id); if (!g || !Object.keys(g).length) return; toast(Object.entries(g).map(([k, v]) => `+${v}${icOf(k)}`).join(' ')); after(); hud(); return wbPop(id) }
     if (e.target.closest('[data-wcancel]')) { if (CR.cancelLast(S, id)) { toast('ยกเลิกแล้ว คืนวัตถุดิบ'); after() } return wbPop(id) }
     const w = e.target.closest('[data-wr]'); if (!w) return; const r = w.dataset.wr, R = CR.RECIPES[r], l = CR.recipeLock(S, r);
-    if (l) return toast(`🔒 ต้องปลูก${CROPS[l.crop].name}ได้ก่อน`); if (o.q.length >= CR.WB_Q) return toast(`คิวเต็ม (${CR.WB_Q} ชิ้น)`); if (!F.canPay(S, R.in)) return toast('ของไม่พอ: ' + cost(R.in));
+    if (l) return toast(l.crop ? `🔒 ต้องปลูก${CROPS[l.crop].name}ได้ก่อน` : `🔒 ปลดล็อกที่ Lv ${l.lv}`); if (o.q.length >= CR.WB_Q) return toast(`คิวเต็ม (${CR.WB_Q} ชิ้น)`); if (!F.canPay(S, R.in)) return toast('ของไม่พอ: ' + cost(R.in));
     CR.enqueue(S, id, r); after(); hud(); wbPop(id);
   });
   clearTimeout(wbPop.t); wbPop.t = setTimeout(() => { if (modal.classList.contains('on') && modal.querySelector('.wqs')) wbPop(id) }, 1000); /* นับเวลาถอยหลัง */

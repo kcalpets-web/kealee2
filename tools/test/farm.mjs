@@ -40,6 +40,7 @@ ok(s.debris.every(d => F.inside(s, d.x, d.z)), 'สิ่งกีดขวา�
 s.lv = 4; ok(!F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0) && F.lockOf(s, CROPS.pumpkin).lv === 5, 'Lv 4 ปลูกฟักทองไม่ได้ (Lv 5)');
 s.lv = 5; ok(F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'Lv 5 ปลูกฟักทองได้');
 ok([...Object.values(CROPS), ...Object.values(BUILD)].every(v => !v.bp) && !F.lockOf({ lv: 1, bp: [] }, { bp: 'k1boss', lv: 1 }), 'ไม่มีแบบแปลนแล้ว');
+{ const t = { lv: 19 }; ok(['swing', 'greenhouse', 'clock', 'fountain'].every(k => !F.lockOf(t, BUILD[k])) && F.lockOf(t, BUILD.goldStatue).lv === 20 && F.lockOf(t, CROPS.sunflower) === null && F.lockOf({ lv: 11 }, CROPS.corn).lv === 12, 'ของ Lv 12–20 ปลดล็อกตามเลเวล') }
 { const t = { lv: 6, bp: [] }; ok(!F.lockOf(t, BUILD.arch) && F.lockOf(t, BUILD.statue).lv === 7, 'ของแต่งปลดล็อกด้วยเลเวล') }
 // ต้นไม้ตัดได้
 s.inv.fiber = 5; const tr = F.place(s, 'woodtree', 2, 2, 0) || F.place(s, 'woodtree', 3, 3, 0); ok(tr && tr.o.at, 'ปลูกต้นไม้ตัดได้');

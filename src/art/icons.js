@@ -26,7 +26,7 @@ export const ICONS_K2 = [
   ['morning', '🥗', 'ผักบุ้ง', () => [P('box', [.18, .14, .3], [0, .3, 0], 0xd8b878), ...[-.18, -.06, .06, .18].map((x, i) => P('drop', [.18, .5, .08], [x, .55, (i % 2) * .06], i % 2 ? 0x5ab84a : 0x6ac84a, { r: [0, 0, -x * 1.6] })), ...[-.1, .1].map(x => P('cyl', [.04, .5, .04], [x, .15, 0], 0x8ad06a))]],
   ['tomato', '🍅', 'มะเขือเทศ', () => [P('sphere', [.7, .6, .7], [0, .3, 0], 0xe8403a), ...[0, 1, 2, 3, 4].map(i => P('drop', [.1, .2, .05], [Math.cos(i * 1.257) * .1, .62, Math.sin(i * 1.257) * .1], 0x4a9a3a, { r: [Math.sin(i * 1.257) * 1.4, 0, -Math.cos(i * 1.257) * 1.4] })), P('sphere', [.12, .08, .06], [-.16, .44, .28], 0xff9a8a)]],
 ];
-// ของปลดล็อก Lv 12–20 (ผู้ออกแบบ 4 ธ.ค. · รอดูภาพ): ผัก 3 · อาหารน้อง 2
+// ของปลดล็อก Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.): ผัก 3 · อาหารน้อง 2
 export const ICONS_LATE = [
   ['corn', '🌽', 'ข้าวโพด', () => [P('rbox', [.34, .8, .34], [0, .45, 0], 0xf6d04a, { k: .8, r: [0, 0, -.5] }), ...[-1, 1].map(sd => P('drop', [.26, .8, .08], [sd * .14, .3, .08], 0x6ab84a, { r: [0, 0, -.5 + sd * .35] }))]],
   ['melon', '🍉', 'แตงโม', () => [P('cyl', [.9, .3, .9], [0, .3, 0], 0x3a8a3a, { r: [1.571, 0, 0] }), P('cyl', [.78, .32, .78], [0, .3, .02], 0xf8f0d0, { r: [1.571, 0, 0] }), P('cyl', [.7, .34, .7], [0, .3, .03], 0xf05a5a, { r: [1.571, 0, 0] }),
@@ -119,5 +119,5 @@ export const ICONS5 = [
     ...[-.24, .24].map(x => P('cone', [.14, .3, .14], [x * 1.1, .4, 0], 0x7a4ab8, { r: [0, 0, x * -1.6] })), ...[-.15, .15].flatMap(x => [P('sphere', [.22, .24, .08], [x, .02, .3], 0xfffdf5), P('sphere', [.1, .12, .04], [x, .0, .35], DARK)]), P('box', [.2, .04, .04], [0, -.18, .36], DARK)], 1],
 ];
 // อีโมจิที่ใช้ภาพสิ่งก่อสร้าง/ของแต่งบ้าน (ชุด 3) แทน · 🪨 ทางเดินหิน = หินชุด 1 ไม่ซ้ำ
-export const ICON_ALIAS = { '🏠': '🏡', '📦': 'b:sellbox', '🛋': 'f:sofa', '🌸': 'b:flowers', '🌳': 'b:sapling', '🪑': 'f:chair', '🔨': 'b:workbench', '🏮': 'b:lamp', '🗿': 'b:statue', '🟫': 'b:plot', '🌺': 'b:arch', '🟠': 'f:rug', '🍵': 'f:table', '🪴': 'f:plant', '💡': 'f:lamp', '📚': 'f:shelf', '🛏': 'f:bed', '🍳': 'f:stove', '🎹': 'f:piano', '🎡': 'b:windmill', '⛲': 'b:well', '⛺': 'b:gazebo', '🌉': 'b:bridge', '🪷': 'b:lotus', '⛵': 'b:boat' };
+export const ICON_ALIAS = { '🏠': '🏡', '📦': 'b:sellbox', '🛋': 'f:sofa', '🌸': 'b:flowers', '🌳': 'b:sapling', '🪑': 'f:chair', '🔨': 'b:workbench', '🏮': 'b:lamp', '🗿': 'b:statue', '🟫': 'b:plot', '🌺': 'b:arch', '🟠': 'f:rug', '🍵': 'f:table', '🪴': 'f:plant', '💡': 'f:lamp', '📚': 'f:shelf', '🛏': 'f:bed', '🍳': 'f:stove', '🎹': 'f:piano', '🎡': 'b:windmill', '⛲': 'b:well', '⛺': 'b:gazebo', '🌉': 'b:bridge', '🪷': 'b:lotus', '⛵': 'b:boat', '🎠': 'b:swing', '🌼': 'b:greenhouse', '🕰': 'b:clock', '🏛': 'b:fountain', '🗽': 'b:goldStatue' };
 

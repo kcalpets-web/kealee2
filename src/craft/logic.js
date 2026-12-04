@@ -5,8 +5,8 @@ import { FOODS } from '../data/pets.js';
 import { lockOf, canPay, pay } from '../farm/logic.js';
 export { RECIPES, WB_Q };
 export const isFood = k => !!FOODS[k];
-// สูตรล็อกถ้าผักที่ใช้ยังไม่ปลดล็อก
-export const recipeLock = (s, r) => { for (const k of Object.keys(RECIPES[r].in)) if (CROPS[k]) { const l = lockOf(s, CROPS[k]); if (l) return { ...l, crop: k } } return null };
+// สูตรล็อกถ้าอาหารที่ได้หรือผักที่ใช้ยังไม่ปลดล็อก
+export const recipeLock = (s, r) => { for (const k of Object.keys(RECIPES[r].out)) if (FOODS[k]) { const l = lockOf(s, FOODS[k]); if (l) return l } for (const k of Object.keys(RECIPES[r].in)) if (CROPS[k]) { const l = lockOf(s, CROPS[k]); if (l) return { ...l, crop: k } } return null };
 const wb = (s, id) => { const o = s.objs.find(q => q.id === id && q.k === 'workbench'); if (o) o.q = o.q || []; return o };
 export function enqueue(s, id, r, now = Date.now()) {
   const o = wb(s, id), R = RECIPES[r]; if (!o || !R || recipeLock(s, r) || o.q.length >= WB_Q || !canPay(s, R.in)) return null;

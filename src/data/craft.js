@@ -10,4 +10,6 @@ export const RECIPES = {
   kibble: { cat: 'food', in: { wheat: 1, carrot: 1 }, out: { kibble: 3 }, sec: 180 },
   fruit: { cat: 'food', in: { carrot: 2, cabbage: 1 }, out: { fruit: 2 }, sec: 300 },
   cake: { cat: 'food', in: { pumpkin: 1, wheat: 2 }, out: { cake: 2 }, sec: 600 },
+  salad: { cat: 'food', in: { morning: 1, carrot: 2 }, out: { salad: 2 }, sec: 480 },
+  soup: { cat: 'food', in: { tomato: 1, corn: 1 }, out: { soup: 2 }, sec: 900 },
 };

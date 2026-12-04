@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.22.0';
+export const VER = '0.23.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -21,6 +21,9 @@ export const CROPS = {
   pumpkin: { name: 'ฟักทอง', ic: '🎃', sec: 1800, seed: 300, xp: 16, lv: 5 },
   morning: { name: 'ผักบุ้ง', ic: '🥗', sec: 900, seed: 120, xp: 10, lv: 8 }, /* ผักอาณาจักร 2 (ผู้ออกแบบ 4 ธ.ค.) */
   tomato: { name: 'มะเขือเทศ', ic: '🍅', sec: 2700, seed: 450, xp: 20, lv: 10 },
+  corn: { name: 'ข้าวโพด', ic: '🌽', sec: 3600, seed: 600, xp: 24, lv: 12 }, /* Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.) */
+  melon: { name: 'แตงโม', ic: '🍉', sec: 5400, seed: 900, xp: 30, lv: 14 },
+  sunflower: { name: 'ทานตะวัน', ic: '🌻', sec: 7200, seed: 1200, xp: 36, lv: 18 },
 };
 // ราคาขาย = ราคาเมล็ด +20% เป็นมาตรฐาน (ผู้ออกแบบ 4 ธ.ค.) · ผักใหม่ใส่แค่ seed ก็พอ
 export const SELL_MARGIN = 1.2;
@@ -50,6 +53,11 @@ export const BUILD = {
   bridge: { name: 'สะพานไม้', ic: '🌉', w: 2, d: 1, cost: { plank: 6, rope: 2, coin: 150 }, lv: 8, cat: 'deco' }, /* ธีมน้ำ อาณาจักร 2 */
   lotus: { name: 'กอบัว', ic: '🪷', w: 1, d: 1, cost: { clay: 4, reed: 2, coin: 80 }, lv: 9, cat: 'deco' },
   boat: { name: 'เรือน้อย', ic: '⛵', w: 2, d: 1, cost: { plank: 10, rope: 6, reed: 6, coin: 400 }, lv: 11, cat: 'deco' },
+  swing: { name: 'ชิงช้าไม้', ic: '🎠', w: 2, d: 1, cost: { plank: 8, rope: 4, coin: 500 }, lv: 13, cat: 'deco' }, /* Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.) */
+  greenhouse: { name: 'เรือนกระจก', ic: '🌼', w: 2, d: 2, cost: { plank: 12, brick: 10, coin: 800 }, lv: 15, cat: 'deco' },
+  clock: { name: 'หอนาฬิกา', ic: '🕰️', w: 2, d: 2, cost: { brick: 20, plank: 6, coin: 1200 }, lv: 17, cat: 'deco' },
+  fountain: { name: 'น้ำพุ', ic: '🏛️', w: 2, d: 2, cost: { stone: 40, brick: 12, clay: 10, coin: 1600 }, lv: 19, cat: 'deco' },
+  goldStatue: { name: 'รูปปั้นทอง', ic: '🗽', w: 1, d: 1, cost: { stone: 30, coin: 3000 }, lv: 20, cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 300 }, lv: 7, cat: 'deco' },
   workbench: { name: 'โต๊ะช่าง', ic: '🔨', w: 2, d: 1, cost: { wood: 12, stone: 6 }, lv: 4, cat: 'farm' },
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 4, cat: 'farm' },

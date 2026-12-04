@@ -5,6 +5,8 @@ export const ROOM_COST = [
   { lv: 4, cost: { coin: 400, wood: 30, stone: 10 } },
   { lv: 7, cost: { coin: 900, wood: 60, stone: 40 } },
   { lv: 10, cost: { coin: 1800, wood: 100, stone: 80 } },
+  { lv: 13, cost: { coin: 3000, wood: 150, stone: 120 } },
+  { lv: 16, cost: { coin: 4500, wood: 200, stone: 160 } },
 ];
 // ของแต่งบ้าน: w×d ช่อง · walk = เดินทับได้ (พรม) · ซื้อด้วยเหรียญ เก็บเข้าคลังบ้าน แล้ววางฟรี
 export const FURN = {

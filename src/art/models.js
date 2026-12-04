@@ -95,7 +95,7 @@ export const CROP_PARTS = {
   pumpkin: () => [P('sphere', [.56, .4, .52], [0, .3, 0], 0xf08a2a, { k: .85 }), P('cyl', [.06, .12, .06], [0, .55, 0], 0x6a8a3a), P('sphere', [.2, .04, .14], [.12, .52, .06], 0x5aa84a)],
 };
 Object.assign(CROP_PARTS, NEW_CROP_PARTS);
-// ของปลดล็อก Lv 12–20 (ผู้ออกแบบ 4 ธ.ค. · รอดูภาพ tools/art/late.html): ผัก 3 · ของแต่ง 5
+// ของปลดล็อก Lv 12–20 (ผู้ออกแบบ 4 ธ.ค. · ดูภาพ tools/art/late.html): ผัก 3 · ของแต่ง 5
 export const LATE_CROP_PARTS = {
   corn: () => rows((x, z) => [P('cyl', [.04, .5, .04], [x, .35, z], 0x6aa840), P('drop', [.1, .5, .06], [x + .07, .4, z], 0x5a9a3a, { r: [0, 0, -.6] }), P('drop', [.1, .45, .06], [x - .07, .36, z], 0x6ab84a, { r: [0, 0, .6] }),
     P('rbox', [.1, .22, .1], [x + .05, .5, z + .04], 0xf6d04a, { k: .8 }), P('cone', [.11, .12, .11], [x + .05, .38, z + .04], 0x8ac05a, { r: [Math.PI, 0, 0] })]),
@@ -119,6 +119,7 @@ export const LATE_PARTS = {
     ...pair([P('cone', [.12, .2, .1], [.13, 1.2, 0], 0xf6c43a, { r: [0, 0, -.35] })]), ...pair([P('sphere', [.05, .05, .03], [.08, 1.02, .17], 0x5a3000)]), P('sphere', [.12, .08, .08], [0, .94, .17], 0xffd870),
     ...pair([P('pyr', [.08, .1, .04], [.2, 1.34, .02], 0xfff0a0)]), P('pyr', [.08, .14, .04], [0, 1.37, .02], 0xfff0a0)],
 };
+Object.assign(CROP_PARTS, LATE_CROP_PARTS); Object.assign(BUILD_PARTS, LATE_PARTS);
 // ต้นไม้ตัดได้ 3 ระยะ: 0 ต้นกล้า · 1 ต้นอ่อน · 2 โตเต็มที่ (ตัดได้)
 export const WOODTREE_PARTS = [
   () => [P('disc', [.5, .06, .5], [0, .03, 0], 0x7a5232), P('cyl', [.04, .2, .04], [0, .12, 0], 0x6a8a3a), P('sphere', [.2, .06, .12], [.06, .22, 0], 0x6ac84a, { r: [0, 0, .4] }), P('sphere', [.2, .06, .12], [-.06, .22, 0], 0x5ab83a, { r: [0, 0, -.4] })],
