@@ -209,9 +209,9 @@ function exToBattle(enc, ctx, msg) { ex.setActive(false); $('exHud').classList.r
 const setH = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h } };
 function exHud() {
   if (!run) return; const H = $('exHud'), t = Math.ceil(run.left), st = EL.stage(run);
-  if (!H.firstChild || H._run !== run) { H._run = run; H.innerHTML = '<div class="atop exTop"><span class="pill exTime"></span><span class="pill exNo"></span></div><div class="exQ"></div><div class="exBag"></div><div class="exE"></div><div class="exNav"><div class="tap" data-ex="quit"><b>🏳️</b>ออก</div><div class="tap exAuto" data-ex="auto"><b>🤖</b>ออโต้</div></div>' }
+  if (!H.firstChild || H._run !== run) { H._run = run; H.innerHTML = `<div class="atop exTop"><span class="pill exTime"></span><span class="pill exNo"></span></div><div class="exQ"></div><div class="exBag"></div><div class="exE"></div><div class="exNav ${localStorage.getItem('kealeefarm_exmenu') === '0' ? 'hide' : ''}"><div class="exMore"><div class="tap" data-ex="quit"><b>🏳️</b>ออก</div><div class="tap exAuto" data-ex="auto"><b>🤖</b>ออโต้</div></div><div class="tap exTog" data-ex="menu"><b class="o">✕</b><b class="c">☰</b><i></i></div></div>` }
   const q = s2 => H.querySelector(s2); q('.exTime').textContent = `⏱️ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; q('.exTime').classList.toggle('red', EL.chase(run));
-  q('.exAuto').classList.toggle('on', !!run.auto);
+  q('.exAuto').classList.toggle('on', !!run.auto); q('.exTog').classList.toggle('on', !!run.auto);
   setH(q('.exNo'), `${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ด่าน ${SL.gNum(run.kid, run.n)}`);
   setH(q('.exQ'), run.q.map((x, i) => `<div class="${EL.done(x) ? 'ok' : ''}"><i>★</i><span>${EL.qText(x)}${i ? '' : ' <b>(หลัก)</b>'}</span><span class="n">${Math.min(x.n, x.need)}/${x.need}</span></div>`).join(''));
   setH(q('.exBag'), (run.kid === 'k2' ? ['coin', 'clay', 'reed', 'wood'] : ['coin', 'wood', 'stone', 'fiber']).map(k => `<span class="pill">${ITEMS[k].ic} ${run.bag[k] || 0}</span>`).join(''));
@@ -227,6 +227,7 @@ function exTick(dt) {
 $('exHud').addEventListener('click', e => {
   const a = e.target.closest('[data-ex]'); if (!a || !run || mode !== 'explore') return;
   if (a.dataset.ex === 'end') { run.over = 'done'; return exEnd() }
+  if (a.dataset.ex === 'menu') { const n = $('exHud').querySelector('.exNav'), h = n.classList.toggle('hide'); localStorage.setItem('kealeefarm_exmenu', h ? '0' : '1'); return }
   if (a.dataset.ex === 'auto') { run.auto = !run.auto; localStorage.setItem('kealeefarm_exauto', run.auto ? '1' : '0'); ex.setAuto(run.auto); toast(run.auto ? '🤖 ออโต้: เก็บของ/ตีมอนสเตอร์เอง · ครบเวลาหัวหน้ามาเอง' : '🕹️ เล่นเอง: แตะพื้นเพื่อเดิน · ครบเวลาหัวหน้ามาเอง'); return exHud() }
   if (a.dataset.ex === 'quit') pop(`<h2>🏳️ ออกจากด่าน?</h2><div class="s" style="text-align:center;margin:8px 0">${EL.leadDone(run) ? 'ผ่านเควสหลักแล้ว · ได้ของที่เก็บมาครบ' : `ยังไม่ชนะหัวหน้าด่าน · ได้ของแค่ ${FAIL_PART * 100}% ของที่เก็บมา`}</div><div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">สำรวจต่อ</div><div class="btn big" data-q style="flex:1">ออก</div></div>`,
     e2 => { if (e2.target.closest('[data-q]')) { close(); run.over = EL.leadDone(run) ? 'done' : 'quit'; exEnd() } });

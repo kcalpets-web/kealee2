@@ -66,6 +66,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { __kf.closeStages(); __kf.startStage('k1', 4) }); await p.waitForTimeout(500);
   if (await ev(() => __kf.run.left > 119 && document.querySelector('.exNav [data-ex="quit"]') && document.querySelector('.exNav [data-ex="auto"]'))) {} else errs.push('ด่านไม่ใช่ 2 นาที / ไม่มีแถบเมนูล่าง');
   if (await ev(() => { const L = __kf.ex.lead; __kf.ex.tp(L.x - 1, L.z); return true })) { await p.waitForTimeout(1500); if (await ev(() => !!__kf.bat)) errs.push('หัวหน้ายังอยู่บนแผนที่ (เดินชนแล้วเข้าสู้)') }
+  await p.click('.exNav [data-ex="menu"]'); await p.waitForTimeout(200); await shot('b8a-menu-hidden'); if (!(await ev(() => document.querySelector('.exNav.hide') && !document.querySelector('.exNav [data-ex="quit"]').offsetParent && localStorage.getItem('kealeefarm_exmenu') === '0'))) errs.push('กดซ่อนเมนูไม่ได้');
+  await p.click('.exNav [data-ex="menu"]'); await p.waitForTimeout(200); if (!(await ev(() => !document.querySelector('.exNav.hide') && document.querySelector('.exNav [data-ex="quit"]').offsetParent))) errs.push('กดเปิดเมนูไม่ได้');
   const w0 = await ev(() => { __kf.run.bag = { wood: 30 }; return __kf.S.inv.wood || 0 }); await p.click('.exNav [data-ex="quit"]'); await p.waitForTimeout(300); await p.click('#modal [data-q]'); await p.waitForTimeout(800); await shot('b8-timeout');
   if (!(await ev(w => document.querySelector('#modal.on') && __kf.S.inv.wood - w === 3 && !__kf.stageLogic.best(__kf.S, 'k1', 4), w0))) errs.push('ออกก่อนชนะหัวหน้าแล้วไม่ได้ของ 10% / ได้ดาว');
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(500);
