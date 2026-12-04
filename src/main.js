@@ -10,7 +10,7 @@ import * as H from './home/logic.js';
 import { createBattleView } from './battle/view.js';
 import * as BL from './battle/logic.js';
 import { FOES, expFor, elemMul } from './data/battle.js';
-import { FURN, ROOM } from './data/home.js';
+import { FURN, ROOM, ROOM_COST } from './data/home.js';
 import * as PL from './pets/logic.js';
 import * as SL from './stage/logic.js';
 import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, STAGE_SHARD, RUN_SEC, GRACE, BAT_SEC, FAIL_PART, mobOf, mobKinds } from './data/stages.js';
@@ -229,7 +229,7 @@ function exEnd() {
   const { kid, n } = run, st = EL.stage(run), res = EL.result(run), rec = SL.record(S, kid, n, res.stars), hasNext = n < STAGES[kid].length, why = { time: '⏰ หมดเวลา', lose: '😵 แพ้', quit: '🏳️ ออกจากด่าน', done: '⚔️ ชนะหัวหน้าด่าน' }[run.over] || '';
   const got = { ...res.got }; let extra = '';
   if (rec.first) { const bonus = FIRST_COIN(n, st); got.coin = (got.coin || 0) + bonus; extra += `<div class="s" style="text-align:center">🪙 รวมโบนัสผ่านครั้งแรก +${bonus}</div>`;
-    if (st.bp) { const keys = F.grantBlueprint(S, st.bp); navBadge(); extra += `<div class="row" style="background:#fff3c8"><span class="ic">📜</span><div style="flex:1"><b>ได้แบบแปลน!</b><div class="s">${keys && keys.length ? 'ปลดล็อก: ' + shopItems().filter(q => q.it.bp === st.bp).map(q => q.ic + ' ' + q.nm).join(' · ') + ' (ดูที่ 🛒 ร้าน)' : 'บันทึกแล้ว'}</div></div></div>` } }
+    if (st.bp) { const keys = F.grantBlueprint(S, st.bp); navBadge(); extra += `<div class="row" style="background:#fff3c8"><span class="ic">📜</span><div style="flex:1"><b>ได้แบบแปลน!</b><div class="s">${keys ? 'ปลดล็อก: ' + bpUnlocks(st.bp) : 'บันทึกแล้ว'}</div></div></div>` } }
   if (res.ok && SL.shardSp(kid, n) != null) { const sh = SL.claimShard(S, kid, n), sp = SL.shardSp(kid, n);
     extra += sh ? `<div class="row" style="background:#f4ecff"><span class="ic">${pic(sp)}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} +${sh.n}</b><div class="s">มี ${S.shard[sp]} ชิ้น · ${PL.has(S, sp) ? 'ใช้อัปดาวที่ 🐾' : `แลกน้องได้ที่ 🛒 → 🧩 (ต้องใช้ ${PL.tradeCost(sp)})`}</div></div></div>`
       : `<div class="s" style="text-align:center;margin-top:6px">🧩 เศษ${SPECIES[sp].name}ของด่านนี้รับแล้วสัปดาห์นี้ · รีเซ็ตวันจันทร์</div>` }
@@ -321,7 +321,17 @@ async function endBattle() {
   if (r === 'win' && c.kind === 'lead') { run.over = 'done'; mode = 'explore'; ex.update(0, false); return exEnd() } /* ผู้ออกแบบ 6 ธ.ค.: ชนะหัวหน้า = จบด่านอัตโนมัติ */
   exResume(GRACE);
 }
-function lvUp(n) { if (n) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); hud(); const k = newList().length; if (k) { toast(`🛒 ของใหม่ในร้าน ${k} ชิ้น`); navBadge() } } }
+// เลเวลอัป → ป๊อปอัปบอกของที่ปลดล็อกให้ซื้อในร้าน (ไม่ได้แจก · ผู้ออกแบบ 4 ธ.ค.)
+function lvUp(n) {
+  if (!n) return; hud(); const got = newList(), furn = Object.values(FURN).filter(f => f.lv > S.lv - n && f.lv <= S.lv && !F.lockOf(S, f)); navBadge();
+  if (!got.length && !furn.length || modal.classList.contains('on')) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); if (got.length) toast(`🛒 ของใหม่ในร้าน ${got.length} ชิ้น`); return }
+  const cell = (ic, nm, sub) => `<div class="cell"><span>${ic}</span><small>${nm}</small><small class="s">${sub}</small></div>`;
+  pop(`<h2>⭐ ชาวสวน Lv ${S.lv}!</h2><div class="s" style="text-align:center;margin-bottom:8px">ปลดล็อกให้ซื้อในร้านแล้ว</div>
+    <div class="grid">${got.map(q => cell(q.ic, q.nm, q.it.cost ? cost(q.it.cost) : q.it.seed ? '🪙' + q.it.seed : q.it.coin ? '🪙' + q.it.coin : '')).join('')}${furn.map(f => cell(f.ic, f.name, '🪙' + f.coin + ' · ร้านในบ้าน')).join('')}</div>
+    ${got.length ? '<div class="btn big" data-go style="margin-top:12px">🛒 ไปดูที่ร้าน</div>' : ''}<div class="btn big off" data-x style="margin-top:8px">${got.length ? 'ไว้ทีหลัง' : 'ตกลง'}</div>`, e => {
+    if (!e.target.closest('[data-go]')) return; close(); bcat = got[0].cat; nav('build');
+  });
+}
 function onUse(o) {
   if (o.deb) { const D = DEBRIS[o.k]; view.work(o, D.sec, () => { const r = F.clearDebris(S, o.id); if (r) { view.pop(o, Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); bagBump(); view.sync(); lvUp(r.up); after() } }); return }
   if (o.k === 'plot') {
@@ -413,13 +423,16 @@ const isNew = key => !(S.seen || []).includes(key);
 const newList = cat => { seenInit(); return unlocked().filter(q => isNew(q.key) && (!cat || q.cat === cat)) };
 function markSeen(cat) { const n = newList(cat); if (n.length) { S.seen.push(...n.map(q => q.key)); save(S) } }
 function navBadge() { const n = newList().length, el = document.querySelector('#nav [data-tab="build"]'); if (!el) return; let b = el.querySelector('.nb'); if (!n) { b && b.remove(); return } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = n }
+// ของที่แบบแปลนปลดล็อก: ของในร้าน · น้องใหม่ในไข่ · ต่อเติมบ้าน
+function bpUnlocks(id) { const sh = shopItems().filter(q => q.it.bp === id).map(q => q.ic + ' ' + q.nm), np = SPECIES.filter(q => q.bp === id).length, rm = ROOM_COST.some(r => r.bp === id);
+  return [...sh, ...(np ? [`🥚 น้องใหม่ในไข่ ${np} ตัว`] : []), ...(rm ? ['🏠 ต่อเติมบ้าน'] : [])].join(' · ') }
 // ได้แบบแปลน → ป๊อปอัปบอกของที่ปลดล็อก + ไปดูที่ร้าน
 function onBlueprint(id) {
   const keys = F.grantBlueprint(S, id); if (!keys) return null; after(); navBadge();
   const got = shopItems().filter(q => q.it.bp === id);
   pop(`<h2>📜 ได้แบบแปลน!</h2><div class="s" style="text-align:center;margin-bottom:8px">${BLUEPRINTS[id].from}</div>
     <div class="grid">${got.map(q => `<div class="cell"><span>${q.ic}</span><small>${q.nm}</small>${F.lockOf(S, q.it) ? `<small style="color:#c0503a">${lockTxt(F.lockOf(S, q.it))}</small>` : ''}</div>`).join('')}</div>
-    <div class="btn big" data-go style="margin-top:12px">🛒 ไปดูที่ร้าน</div><div class="btn big off" data-x style="margin-top:8px">ไว้ทีหลัง</div>`, e => {
+    ${got.length ? '' : `<div class="s" style="text-align:center">ปลดล็อก: ${bpUnlocks(id)}</div>`}${got.length ? '<div class="btn big" data-go style="margin-top:12px">🛒 ไปดูที่ร้าน</div>' : ''}<div class="btn big off" data-x style="margin-top:8px">${got.length ? 'ไว้ทีหลัง' : 'ตกลง'}</div>`, e => {
     if (!e.target.closest('[data-go]')) return; close(); bcat = (got.find(q => !F.lockOf(S, q.it)) || got[0]).cat; nav('build');
   });
   return keys;
@@ -793,7 +806,7 @@ function loop(now) {
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore')) { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { petsPop, eggOpen, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { petsPop, eggOpen, lvUp, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop);
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

@@ -7,7 +7,7 @@ export const STAGES = {
   k1: [
     { foes: [['shroom', 1]], mat: ['fiber', 3], turns: 4, q: [['mat', 5], ['chest', 1]] },
     { foes: [['shroom', 1], ['stump', 1]], mat: ['wood', 3], turns: 6, q: [['mob', 2], ['dig', 1]] },
-    { foes: [['stump', 2]], mat: ['stone', 4], g: {}, bp: 'k1a1', turns: 8, q: [['chest', 2], ['lost', 1]] },
+    { foes: [['stump', 2]], mat: ['stone', 4], g: {}, mig: 'k1a1', turns: 8, q: [['chest', 2], ['lost', 1]] },
     { foes: [['stump', 3], ['shroom', 2]], mat: ['stone', 3], turns: 7, q: [['mob', 3], ['mat', 8]] },
     { foes: [['pet', 3, 0], ['shroom', 3]], mat: ['fiber', 4], turns: 7, q: [['lost', 1], ['dig', 2]] },
     { foes: [['shroom', 5], ['stump', 4]], mat: ['wood', 6], g: { hp: 3.6, pow: 1.3 }, bp: 'k1a2', turns: 10, q: [['chest', 2], ['mob', 3]] },

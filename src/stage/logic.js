@@ -6,7 +6,7 @@ export const sid = (kid, n) => kid + '-' + n;
 // เซฟเก่าที่ชนะตัวคุมพื้นที่สำรวจไปแล้ว → นับด่านถึงตัวคุมนั้นว่าผ่าน (⭐1)
 export function ensure(s) {
   if (s.stg) return s.stg; s.stg = { best: {} }; const cl = (s.adv && s.adv.cleared) || [];
-  for (const [kid, list] of Object.entries(STAGES)) { let last = 0; list.forEach((st, i) => { if (st.bp && cl.includes(st.bp)) last = i + 1 }); for (let n = 1; n <= last; n++) s.stg.best[sid(kid, n)] = 1 }
+  for (const [kid, list] of Object.entries(STAGES)) { let last = 0; list.forEach((st, i) => { const a = st.bp || st.mig; if (a && cl.includes(a)) last = i + 1 }); for (let n = 1; n <= last; n++) s.stg.best[sid(kid, n)] = 1 }
   return s.stg;
 }
 export const best = (s, kid, n) => ensure(s).best[sid(kid, n)] || 0;

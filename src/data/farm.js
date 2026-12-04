@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.13.3';
+export const VER = '0.14.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -32,20 +32,21 @@ export const BUILD = {
   path: { name: 'ทางเดินหิน', ic: '🪨', w: 1, d: 1, walk: 1, cost: { stone: 1 }, lv: 1, cat: 'deco' },
   flowers: { name: 'แปลงดอกไม้', ic: '🌸', w: 1, d: 1, cost: { coin: 15, fiber: 2 }, lv: 1, cat: 'deco' },
   fence: { name: 'รั้วไม้', ic: '🪵', w: 1, d: 1, cost: { wood: 2 }, lv: 1, cat: 'deco' },
-  sapling: { name: 'ต้นไม้ประดับ', ic: '🌳', w: 1, d: 1, cost: { wood: 3, fiber: 1 }, lv: 2, cat: 'deco', bp: 'k1a1' },
+  sapling: { name: 'ต้นไม้ประดับ', ic: '🌳', w: 1, d: 1, cost: { wood: 3, fiber: 1 }, lv: 2, cat: 'deco' },
   // ต้นไม้ปลูกเอง: โตตามเวลาจริง → ตัดได้ไม้ → เหลือตอแล้วงอกใหม่เอง (ผู้ออกแบบ 3 ธ.ค.)
   woodtree: { name: 'ต้นไม้ตัดได้', ic: '🌱', w: 1, d: 1, cost: { coin: 20, fiber: 1 }, lv: 1, cat: 'farm', grow: 600, give: { wood: 4 }, chop: 2, xp: 2 },
-  lamp: { name: 'โคมไฟ', ic: '🏮', w: 1, d: 1, cost: { wood: 2, stone: 2 }, lv: 2, cat: 'deco', bp: 'k1a2' },
-  bench: { name: 'ม้านั่ง', ic: '🪑', w: 2, d: 1, cost: { wood: 6 }, lv: 3, cat: 'deco', bp: 'k1a3' },
-  pond: { name: 'บ่อน้ำ', ic: '💧', w: 2, d: 2, cost: { stone: 10, coin: 50 }, lv: 3, cat: 'deco', bp: 'k1a4' },
-  arch: { name: 'ซุ้มดอกไม้', ic: '🌺', w: 2, d: 1, cost: { wood: 10, fiber: 6, coin: 80 }, lv: 4, cat: 'deco', bp: 'k1boss' },
-  statue: { name: 'รูปปั้นบอส', ic: '🗿', w: 1, d: 1, cost: { stone: 15 }, lv: 4, cat: 'deco', bp: 'k1boss' },
+  lamp: { name: 'โคมไฟ', ic: '🏮', w: 1, d: 1, cost: { wood: 2, stone: 2 }, lv: 3, cat: 'deco' },
+  bench: { name: 'ม้านั่ง', ic: '🪑', w: 2, d: 1, cost: { wood: 6 }, lv: 4, cat: 'deco' },
+  pond: { name: 'บ่อน้ำ', ic: '💧', w: 2, d: 2, cost: { stone: 10, coin: 50 }, lv: 5, cat: 'deco' },
+  arch: { name: 'ซุ้มดอกไม้', ic: '🌺', w: 2, d: 1, cost: { wood: 10, fiber: 6, coin: 80 }, lv: 6, cat: 'deco' },
+  statue: { name: 'รูปปั้นหิน', ic: '🗿', w: 1, d: 1, cost: { stone: 15 }, lv: 7, cat: 'deco' },
   workbench: { name: 'โต๊ะช่าง', ic: '🔨', w: 2, d: 1, cost: { wood: 12, stone: 6 }, lv: 4, cat: 'farm', soon: 'ทำบ่วง/ยา (ขั้นถัดไป)' },
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 4, cat: 'farm', soon: 'สัตว์มาอยู่ (ขั้นถัดไป)' },
   house: { name: 'บ้าน', ic: '🏡', w: 3, d: 3, fixed: 1, cat: 'farm' },
   sellbox: { name: 'กล่องขายของ', ic: '📦', w: 1, d: 1, fixed: 1, cat: 'farm' },
 };
-// 📜 แบบแปลน: ได้จากผ่านพื้นที่/ชนะบอสในผจญภัย · ของที่มี bp ต้องมีทั้งเลเวลถึง + แบบแปลน
+// 📜 แบบแปลน: ได้จากผ่านพื้นที่/ชนะบอสในผจญภัย · ของที่มี bp ต้องมีทั้งเลเวลถึง + แบบแปลน (พืช · น้องในไข่ · ต่อเติมบ้าน)
+// ของแต่ง (ฟาร์ม + บ้าน) ปลดล็อกด้วยเลเวลชาวสวนอย่างเดียว แล้วซื้อในร้าน (ผู้ออกแบบ 4 ธ.ค.)
 // อาณาจักรใหม่ = เพิ่มแบบแปลนชุดใหม่ (พืช สิ่งก่อสร้าง ของตกแต่ง)
 export const BLUEPRINTS = {
   k1a1: { from: 'ผ่านด่าน 3 ⚔️ · อาณาจักรแรก' }, k1a2: { from: 'ผ่านด่าน 6 ⚔️ · อาณาจักรแรก' },

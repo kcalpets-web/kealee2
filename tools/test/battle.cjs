@@ -57,7 +57,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.click('[data-sn="2"]', { force: true }); await p.waitForTimeout(300); if (await ev(() => document.querySelector('#modal.on'))) errs.push('เปิดด่านที่ยังล็อกได้');
   await ev(() => { __kf.S.stg.best['k1-1'] = 1; __kf.S.stg.best['k1-2'] = 1; __kf.S.pets.forEach(q => q.lv = 5); __kf.closeStages(); __kf.startStage('k1', 3) }); await p.waitForTimeout(600);
   const c0 = await ev(() => __kf.S.inv.coin); await toLead(); await p.waitForTimeout(900); await autoFight(); await p.waitForTimeout(600); await shot('b7-guard-win');
-  if (!(await ev(c => __kf.S.bp.includes('k1a1') && __kf.S.inv.coin - c >= 132 && document.querySelector('#modal').innerText.includes('แบบแปลน'), c0))) errs.push('ชนะด่านตัวคุมครั้งแรกแล้วไม่ได้แบบแปลน/โบนัส');
+  if (!(await ev(c => __kf.S.inv.coin - c >= 132 && document.querySelector('#modal.on'), c0))) errs.push('ชนะด่านตัวคุมครั้งแรกแล้วไม่ได้โบนัส');
   await ev(() => document.querySelector('#modal [data-x], #modal [data-rs]').click()); await p.waitForTimeout(600); await ev(() => document.querySelector('#modal.on [data-x]') && document.querySelector('#modal [data-x]').click());
   // 5) หมดเวลาโดยยังไม่ชนะหัวหน้า → ไม่ผ่าน · ได้ของ 10%
   await ev(() => { __kf.closeStages(); __kf.startStage('k1', 4) }); await p.waitForTimeout(500);

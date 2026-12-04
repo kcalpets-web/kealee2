@@ -1,6 +1,6 @@
 // ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
 import * as F from '../../src/farm/logic.js';
-import { CROPS, QUESTS } from '../../src/data/farm.js';
+import { CROPS, QUESTS, BUILD } from '../../src/data/farm.js';
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
@@ -38,7 +38,8 @@ ok(s.debris.every(d => F.inside(s, d.x, d.z)), 'สิ่งกีดขวา�
 // แบบแปลน
 s.lv = 9; ok(!F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'Lv ถึงแต่ไม่มีแบบแปลน → ปลูกฟักทองไม่ได้');
 ok(F.lockOf(s, { bp: 'k1boss', lv: 1 }).bp === 'k1boss', 'บอกเหตุผลล็อก = แบบแปลน');
-const got = F.grantBlueprint(s, 'k1boss'); ok(got.includes('pumpkin') && got.includes('statue'), 'ชนะบอส → ได้ฟักทอง + รูปปั้น');
+const got = F.grantBlueprint(s, 'k1boss'); ok(got.includes('pumpkin') && !got.includes('statue'), 'ชนะบอส → ได้ฟักทอง (ของแต่งไม่ใช้แบบแปลนแล้ว)');
+{ const t = { lv: 6, bp: [] }; ok(!F.lockOf(t, BUILD.arch) && F.lockOf(t, BUILD.statue).lv === 7 && Object.values(BUILD).filter(b => b.cat === 'deco').every(b => !b.bp), 'ของแต่งปลดล็อกด้วยเลเวลอย่างเดียว') }
 ok(F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'มีแบบแปลนแล้ว ปลูกได้'); ok(F.grantBlueprint(s, 'k1boss') === null, 'ได้ซ้ำไม่นับ');
 // ต้นไม้ตัดได้
 s.inv.fiber = 5; const tr = F.place(s, 'woodtree', 2, 2, 0) || F.place(s, 'woodtree', 3, 3, 0); ok(tr && tr.o.at, 'ปลูกต้นไม้ตัดได้');

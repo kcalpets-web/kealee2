@@ -16,6 +16,6 @@ export const FURN = {
   lamp: { name: 'โคมไฟตั้งพื้น', ic: '💡', w: 1, d: 1, coin: 60, lv: 2 },
   shelf: { name: 'ชั้นหนังสือ', ic: '📚', w: 1, d: 1, coin: 80, lv: 3 },
   bed: { name: 'เตียง', ic: '🛏️', w: 1, d: 2, coin: 150, lv: 3 },
-  stove: { name: 'เตาอบ', ic: '🍳', w: 1, d: 1, coin: 140, lv: 4, bp: 'k1a3' },
-  piano: { name: 'เปียโน', ic: '🎹', w: 2, d: 1, coin: 400, lv: 5, bp: 'k1boss' },
+  stove: { name: 'เตาอบ', ic: '🍳', w: 1, d: 1, coin: 140, lv: 4 },
+  piano: { name: 'เปียโน', ic: '🎹', w: 2, d: 1, coin: 400, lv: 6 },
 };
