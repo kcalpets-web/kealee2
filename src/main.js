@@ -178,10 +178,10 @@ function startStage(kid, n, seed) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
   const st = STAGES[kid][n - 1], L = st.foes[0];
   if (!ex) ex = createExploreView({ renderer: R, canvas: cv, overlay: ov, hooks: { onPick: exPick, onMob: exMob, onLead: exLead } });
-  run = EL.newRun(kid, n, seed); exEnding = false;
+  run = EL.newRun(kid, n, seed); exEnding = false; run.auto = localStorage.getItem('kealeefarm_exauto') === '1';
   ex.start({ seed: run.seed, look: S.look, mat: st.mat[0], mobs: mobKinds(st), lead: { k: L[0], wild: L[0] === 'pet' ? L[2] : undefined, big: !!st.g, ic: st.boss ? '👑' : st.g ? '⚔️' : '⭐', label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน' } });
   stg = null; $('stgUi').classList.remove('on'); if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
-  exResume(); toast(`🗺️ ด่าน ${n} · ตามลูกศร ${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ไปหาหัวหน้าด่าน`);
+  ex.setAuto(run.auto); exResume(); toast(run.auto ? `🤖 ออโต้ · เก็บของ ${RUN_SEC / 60} นาที แล้ว${st.boss ? 'บอส' : 'หัวหน้า'}จะมาเอง` : `🗺️ ด่าน ${n} · ตามลูกศร ${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ไปหาหัวหน้าด่าน`);
 }
 function exResume(g = 0) { mode = 'explore'; ex.setActive(true); ex.grace(g); resize(); $('exHud').classList.add('on'); exHud() }
 const exItems = got => Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ');
@@ -200,8 +200,9 @@ function exToBattle(enc, ctx, msg) { ex.setActive(false); $('exHud').classList.r
 const setH = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h } };
 function exHud() {
   if (!run) return; const H = $('exHud'), t = Math.ceil(run.left), st = EL.stage(run);
-  if (!H.firstChild || H._run !== run) { H._run = run; H.innerHTML = '<div class="atop"><span class="pill tap" data-ex="quit">🏳️ ออก</span><span class="pill exTime"></span><span class="pill exNo"></span></div><div class="exQ"></div><div class="exBag"></div><div class="exE"></div>' }
+  if (!H.firstChild || H._run !== run) { H._run = run; H.innerHTML = '<div class="atop"><span class="pill tap" data-ex="quit">🏳️ ออก</span><span class="pill exTime"></span><span class="pill tap exAuto" data-ex="auto">🤖 ออโต้</span><span class="pill exNo"></span></div><div class="exQ"></div><div class="exBag"></div><div class="exE"></div>' }
   const q = s2 => H.querySelector(s2); q('.exTime').textContent = `⏱️ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; q('.exTime').classList.toggle('red', EL.chase(run));
+  q('.exAuto').classList.toggle('on', !!run.auto);
   setH(q('.exNo'), `${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ด่าน ${run.n}`);
   setH(q('.exQ'), run.q.map((x, i) => `<div class="${EL.done(x) ? 'ok' : ''}"><i>★</i><span>${EL.qText(x)}${i ? '' : ' <b>(หลัก)</b>'}</span><span class="n">${Math.min(x.n, x.need)}/${x.need}</span></div>`).join(''));
   setH(q('.exBag'), ['coin', 'wood', 'stone', 'fiber'].map(k => `<span class="pill">${ITEMS[k].ic} ${run.bag[k] || 0}</span>`).join(''));
@@ -211,11 +212,13 @@ let exWarned = false;
 function exTick(dt) {
   const red0 = EL.chase(run); EL.tick(run, dt); ex.update(dt, EL.chase(run));
   if (!red0 && EL.chase(run) && !EL.leadDone(run)) { const w = document.createElement('div'); w.className = 'exWarn'; w.textContent = '⚠️ มอนสเตอร์ตื่นแล้ว!'; $('exHud').appendChild(w); setTimeout(() => w.remove(), 2200) }
+  if (run && EL.bossTime(run) && mode === 'explore') { const st = EL.stage(run); toast(`⏰ ครบ ${RUN_SEC / 60} นาที! ${st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน'}มาแล้ว`); return exLead() }
   if (run && run.over === 'time') exEnd();
 }
 $('exHud').addEventListener('click', e => {
   const a = e.target.closest('[data-ex]'); if (!a || !run || mode !== 'explore') return;
   if (a.dataset.ex === 'end') { run.over = 'done'; return exEnd() }
+  if (a.dataset.ex === 'auto') { run.auto = !run.auto; localStorage.setItem('kealeefarm_exauto', run.auto ? '1' : '0'); ex.setAuto(run.auto); toast(run.auto ? '🤖 ออโต้: เก็บของ/ตีมอนสเตอร์เอง · ครบเวลาหัวหน้ามาเอง' : '🕹️ เล่นเอง: ตามลูกศรไปหาหัวหน้า'); return exHud() }
   if (a.dataset.ex === 'quit') pop(`<h2>🏳️ ออกจากด่าน?</h2><div class="s" style="text-align:center;margin:8px 0">${EL.leadDone(run) ? 'ผ่านเควสหลักแล้ว · ได้ของที่เก็บมาครบ' : `ยังไม่ชนะหัวหน้าด่าน · ได้ของแค่ ${FAIL_PART * 100}% ของที่เก็บมา`}</div><div style="display:flex;gap:8px"><div class="btn big off" data-x style="flex:1">สำรวจต่อ</div><div class="btn big" data-q style="flex:1">ออก</div></div>`,
     e2 => { if (e2.target.closest('[data-q]')) { close(); run.over = EL.leadDone(run) ? 'done' : 'quit'; exEnd() } });
 });
@@ -250,6 +253,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function startBattle(enc, ctx, msg) {
   const team = S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean); if (!team.length) return toast('ยังไม่มีสัตว์ในทีม'); if (bat) return;
   if (!bv) bv = createBattleView({ renderer: R, canvas: cv, overlay: ov, hooks: {} });
+  if (run && run.auto) bauto = true; /* ออโต้ทั้งด่าน = สู้ออโต้ด้วย */
   bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm })), { cap: 0 });
   bctx = ctx; ctx.left = BAT_SEC; bbusy = false; bbag = false;
   mode = 'battle'; bv.start(bat); bv.setActive(true); resize(); $('batHud').classList.add('on');

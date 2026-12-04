@@ -75,6 +75,18 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { __kf.bctx.left = .3 }); await p.waitForTimeout(2500); await shot('b9b-battle-time');
   if (!(await ev(() => !__kf.bat && document.querySelector('#modal.on') && /แพ้|ไม่ผ่าน/.test(document.querySelector('#modal').innerText)))) errs.push('ต่อสู้หมดเวลาแล้วไม่แพ้');
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(600);
+  // 6c) 🤖 ออโต้ทั้งด่าน: เดินเก็บของ/ตีมอนสเตอร์เอง · หัวหน้าซ่อน · ครบเวลา → ดึงเข้าสู้หัวหน้าทันที → ชนะ = ผ่าน
+  await ev(() => { __kf.closeStages(); __kf.S.pets.forEach(q => q.lv = 20); __kf.startStage('k1', 2) }); await p.waitForTimeout(600);
+  await ev(() => document.querySelector('[data-ex="auto"]').click()); await p.waitForTimeout(300);
+  if (!(await ev(() => __kf.run.auto && __kf.ex.auto && localStorage.getItem('kealeefarm_exauto') === '1'))) errs.push('ปุ่ม 🤖 ออโต้ด่านไม่ทำงาน');
+  { const t0 = Date.now(); let fights = 0; while (Date.now() - t0 < 25000) { if (await ev(() => !!__kf.bat)) { fights++; await autoFight(60) } else await p.waitForTimeout(400) }
+    const r = await ev(() => ({ bag: Object.values(__kf.run.bag).reduce((a, v) => a + v, 0), walked: __kf.ex.walked, wins: __kf.run.wins, q: __kf.run.q.map(q => q.n), lead: __kf.ex.lead.alive }));
+    await shot('b10-auto'); if (!(r.bag > 0 && r.walked > 8 && r.lead)) errs.push('ออโต้ด่านไม่เดินเก็บของ ' + JSON.stringify(r)) }
+  await ev(() => { __kf.run.left = .3 }); for (let i = 0; i < 20 && !(await ev(() => !!__kf.bat)); i++) await p.waitForTimeout(200);
+  if (!(await ev(() => !!__kf.bat && __kf.bctx.kind === 'lead' && __kf.bauto))) errs.push('ครบเวลาออโต้แล้วไม่ดึงเข้าสู้หัวหน้า');
+  await autoFight(120); await p.waitForTimeout(600); await shot('b10b-auto-win');
+  if (!(await ev(() => document.querySelector('#modal.on') && document.querySelector('#modal').innerText.includes('ผ่านด่าน')))) errs.push('ออโต้ชนะหัวหน้าแล้วไม่ผ่านด่าน');
+  await ev(() => { localStorage.setItem('kealeefarm_exauto', '0'); document.getElementById('modal').classList.remove('on') }); await p.waitForTimeout(600);
   // 7) ไม่มีโหมดสำรวจแบบเก่า + เซฟเก่าที่มีกระเป๋า/เบอร์รี่ ย้ายเข้าคลัง
   if (await ev(() => !!document.querySelector('#advHud') || !!document.querySelector('[data-sg="explore"]'))) errs.push('ยังมีโหมดสำรวจ');
   { const r = await ev(() => { const S = __kf.S; __kf.closeStages(); delete S.stg; S.adv = { bag: { wood: 4, berry: 3 }, used: {}, open: ['k1a1', 'k1a2'], cleared: ['k1a1'] }; S.inv.berry = 1; const w = S.inv.wood || 0, c = S.inv.coin; __kf.startGame();
