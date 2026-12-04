@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>monsters60</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:10px;width:460px}h3{margin:6px 0;font-size:17px}.sec{padding:6px 0 10px}.g{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.c{background:#fffdf5;border-radius:12px;padding:4px 2px 5px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12);border:3px solid #9aa4ae;position:relative}.c img{width:72px;height:72px;display:block;margin:0 auto}.c b{display:block;font-size:11.5px;line-height:1.2}.c small{display:block;font-size:9.5px;opacity:.7;line-height:1.15}
+.t{position:absolute;top:3px;left:4px;font-size:10px;font-weight:800;color:#fff;border-radius:6px;padding:0 4px}</style></head><body>
+<!-- ตัวอย่างภูตจากฟาร์ม 60 ตัว (ผู้ออกแบบ 4 ธ.ค.) · แบบ ข. · ยังไม่ขึ้นเกม · ?el=leaf แสดงเฉพาะธาตุ -->
+<div id="out"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { MONSTERS, EL_INFO } from './monsters60.js';
+const RC = { B: ['Basic', '#8a949e'], R: ['Rare', '#3aa0e8'], E: ['Epic', '#9a5ae0'], L: ['Legendary', '#f0a010'] };
+const SZ = 192, R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(SZ, SZ); R.setClearColor(0, 0);
+setLineRes(SZ * .6, SZ * .6);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.OrthographicCamera(-.6, .6, .6, -.6, .1, 20); cam.position.set(1.2, 1.5, 3.2); cam.lookAt(0, .5, 0);
+const box = new THREE.Box3(), v = new THREE.Vector3(), only = new URLSearchParams(location.search).get('el');
+const out = document.getElementById('out'), errs = [];
+for (const el of Object.keys(EL_INFO)) {
+  if (only && only !== el) continue;
+  const list = MONSTERS.filter(m => m.el === el); let html = '';
+  for (const m of list) {
+    let url = '';
+    try { const g = new THREE.Group(); g.add(model(THREE, m.f(), { shadow: 0 })); g.rotation.y = -.25; g.updateMatrixWorld(true); box.setFromObject(g); box.getSize(v);
+      g.scale.setScalar(1 / Math.max(v.x, v.y, v.z)); g.updateMatrixWorld(true); box.setFromObject(g); box.getCenter(v); g.position.sub(v).add(new THREE.Vector3(0, .5, 0));
+      sc.add(g); R.render(sc, cam); url = R.domElement.toDataURL(); sc.remove(g) } catch (e) { errs.push(m.n + ': ' + e.message) }
+    const [rn, rc] = RC[m.r];
+    html += `<div class="c" style="border-color:${rc}"><span class="t" style="background:${rc}">${m.r}</span><img src="${url}"><b>${m.n}</b><small>${m.c}</small></div>` }
+  out.insertAdjacentHTML('beforeend', `<div class="sec" id="s-${el}"><h3>${EL_INFO[el][0]} ${EL_INFO[el][1]} · ${list.length} ตัว</h3><div class="g">${html}</div></div>`) }
+window.errs = errs; document.title = 'ready';
+</script></body></html>
