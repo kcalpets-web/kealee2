@@ -183,7 +183,14 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
       const [ta, tb] = scr(lead.x, 2.8, lead.z); Object.assign(tag.style, { left: ta + 'px', top: tb + 'px', display: inside ? '' : 'none' });
       if (inside) arrow.style.display = 'none'; else { const cx = W / 2, cy = H / 2, ang = Math.atan2(b - cy, a - cx), rx = cx - m, ry = cy - 150, k = Math.min(rx / Math.abs(Math.cos(ang) || 1e-6), ry / Math.abs(Math.sin(ang) || 1e-6));
         Object.assign(arrow.style, { display: 'flex', left: cx + Math.cos(ang) * k + 'px', top: cy + Math.sin(ang) * k + 'px' }); arrow.firstChild.style.transform = `rotate(${ang + Math.PI / 2}rad)`; arrow.children[1].textContent = cfg.lead.ic; arrow.lastChild.textContent = d + ' ม.' } }
-    else { arrow.style.display = 'none'; tag.style.display = 'none' }
+    else { /* ลูกศรชี้ของเควสสุ่ม ⭐3 ที่ใกล้ที่สุด (ผู้ออกแบบ 5 ธ.ค.) · อยู่ในจอ = ป้ายเหนือของ · นอกจอ = ลูกศรขอบจอ */
+      const tg = hooks.target && hooks.target(); let best = null, bd = 1e9;
+      if (tg) for (const c of chunks.values()) for (const it of c.items) { if (done.has(it.id) || it.t !== tg.t || (tg.k && it.k !== tg.k)) continue; const d = Math.hypot(it.x - pos.x, it.z - pos.y); if (d < bd) { bd = d; best = it } }
+      if (!best) { arrow.style.display = 'none'; tag.style.display = 'none' }
+      else { const [a, b] = scr(best.x, 0, best.z), m = 34, inside = a > m && a < W - m && b > 175 && b < H - 130, [ta, tb] = scr(best.x, 1.6, best.z);
+        Object.assign(tag.style, { left: ta + 'px', top: tb + Math.sin(performance.now() / 180) * 3 + 'px', display: inside ? '' : 'none' }); tag.textContent = tg.ic + ' ⬇';
+        if (inside) arrow.style.display = 'none'; else { const cx = W / 2, cy = H / 2, ang = Math.atan2(b - cy, a - cx), rx = cx - m, ry = cy - 175, k = Math.min(rx / Math.abs(Math.cos(ang) || 1e-6), ry / Math.abs(Math.sin(ang) || 1e-6));
+          Object.assign(arrow.style, { display: 'flex', left: cx + Math.cos(ang) * k + 'px', top: cy + Math.sin(ang) * k + 'px' }); arrow.firstChild.style.transform = `rotate(${ang + Math.PI / 2}rad)`; arrow.children[1].textContent = tg.ic; arrow.lastChild.textContent = Math.round(bd) + ' ม.' } } }
     // เรดาร์ 14 ม.: หีบ เหลือง · น้องหลง ชมพู · จุดขุด ขาว · มอนสเตอร์ แดง
     radar.querySelectorAll('.d').forEach(e => e.remove());
     for (const c of near()) for (const it of c.items) { if (done.has(it.id) || !['chest', 'lost', 'dig', 'mob'].includes(it.t)) continue; const dx = it.x - pos.x, dz = it.z - pos.y; if (Math.hypot(dx, dz) > 14) continue;

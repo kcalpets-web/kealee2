@@ -186,7 +186,7 @@ let ex = null, run = null, exEnding = false;
 function startStage(kid, n, seed) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
   const st = STAGES[kid][n - 1], L = st.foes[0];
-  if (!ex) ex = createExploreView({ renderer: R, canvas: cv, overlay: ov, hooks: { onPick: exPick, onMob: exMob, onLead: exLead } });
+  if (!ex) ex = createExploreView({ renderer: R, canvas: cv, overlay: ov, hooks: { onPick: exPick, onMob: exMob, onLead: exLead, target: exTarget } });
   run = EL.newRun(kid, n, seed); exEnding = false; run.auto = localStorage.getItem('kealeefarm_exauto') === '1';
   ex.start({ seed: run.seed, look: S.look, theme: kid, mat: st.mat[0], mobs: mobKinds(st), lead: { k: L[0], wild: L[0] === 'pet' ? L[2] : undefined, big: !!st.g, ic: st.boss ? '👑' : st.g ? '⚔️' : '⭐', label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน' } });
   stg = null; $('stgUi').className = ''; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
@@ -199,6 +199,9 @@ function exPick(it) {
   if (it.t === 'chest') return '🎁 ' + exItems(got); if (it.t === 'dig') return '✨ ขุดเจอ! ' + exItems(got);
   if (it.t === 'lost') return `🐾 ${SPECIES[it.sp].name} กลับบ้านแล้ว ` + exItems(got); return exItems(got);
 }
+/* เป้าของเควสสุ่ม ⭐3 → ลูกศรชี้ (ผู้ออกแบบ 5 ธ.ค.) */
+function exTarget() { if (!run || run.over) return null; const q = run.q[2]; if (!q || EL.done(q)) return null; const ic = EL.QUEST[q.k].ic;
+  if (q.k === 'mat') return { t: 'res', k: EL.stage(run).mat[0], ic }; return ['chest', 'lost', 'dig', 'mob'].includes(q.k) ? { t: q.k, ic } : null }
 function exQuestToast(was) { run.q.forEach((q, i) => { if (!was[i] && EL.done(q)) i && toast(`★ เควสสำเร็จ: ${EL.qText(q)}`) }) }
 function exMob(it) {
   exToBattle([mobOf(EL.stage(run), it.k)], { kind: 'mob', id: it.id, label: `👾 ${FOES[it.k].name}` }, `👾 เจอ ${FOES[it.k].name}! ชนะภายใน ${BAT_SEC / 60} นาที`);
