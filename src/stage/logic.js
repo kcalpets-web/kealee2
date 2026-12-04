@@ -1,5 +1,5 @@
 // KEALEE FARM · ตรรกะด่านย่อย (ไม่มีภาพ · ทดสอบใน node ได้) · s.stg = { best: { 'k1-1': ดาวที่ดีที่สุด } }
-import { STAGES } from '../data/stages.js';
+import { STAGES, KINGDOMS, STAGE_SHARD, SHARD_EVERY, SHARD_SP } from '../data/stages.js';
 import { GUARD_MUL } from '../data/battle.js';
 
 export const sid = (kid, n) => kid + '-' + n;
@@ -13,6 +13,14 @@ export const best = (s, kid, n) => ensure(s).best[sid(kid, n)] || 0;
 export const isOpen = (s, kid, n) => n === 1 || best(s, kid, n - 1) > 0;
 export const stars = (s, kid) => STAGES[kid].reduce((a, _, i) => a + best(s, kid, i + 1), 0);
 export const next = (s, kid) => { const L = STAGES[kid]; for (let n = 1; n <= L.length; n++) if (!best(s, kid, n)) return n; return L.length };
+// ---------- เศษน้องจากด่าน (สัปดาห์ละครั้งต่อด่าน) ----------
+// สัปดาห์ = วันจันทร์ของสัปดาห์นั้น (เวลาเครื่อง) เป็นตัวเลข yyyymmdd
+export const weekKey = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() };
+export const gNum = (kid, n) => { let g = 0; for (const k of KINGDOMS) { if (k.id === kid) return g + n; g += (STAGES[k.id] || []).length } return n };
+export const shardSp = (kid, n) => SHARD_SP[Math.floor((gNum(kid, n) - 1) / SHARD_EVERY) % SHARD_SP.length];
+export const shardReady = (s, kid, n, t = Date.now()) => (ensure(s).wk || {})[sid(kid, n)] !== weekKey(t);
+// ชนะหัวหน้าด่าน → { sp, n } (ได้เศษ) | null (สัปดาห์นี้รับแล้ว)
+export function claimShard(s, kid, n, t = Date.now()) { if (!shardReady(s, kid, n, t)) return null; const g = ensure(s); g.wk = g.wk || {}; g.wk[sid(kid, n)] = weekKey(t); const sp = shardSp(kid, n); s.shard = s.shard || {}; s.shard[sp] = (s.shard[sp] || 0) + STAGE_SHARD; return { sp, n: STAGE_SHARD } }
 // ศัตรูของด่าน → รายการที่ใช้กับ battle foeUnit
 export function foes(kid, n) {
   const st = STAGES[kid][n - 1];

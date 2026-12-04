@@ -13,7 +13,7 @@ import { FOES, expFor, elemMul } from './data/battle.js';
 import { FURN, ROOM } from './data/home.js';
 import * as PL from './pets/logic.js';
 import * as SL from './stage/logic.js';
-import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, RUN_SEC, GRACE, MOB_CAP, LEAD_CAP, FAIL_PART, mobOf, mobKinds } from './data/stages.js';
+import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, STAGE_SHARD, RUN_SEC, GRACE, MOB_CAP, LEAD_CAP, FAIL_PART, mobOf, mobKinds } from './data/stages.js';
 import * as EL from './explore/logic.js';
 import { createExploreView } from './explore/view.js';
 import { SPECIES, ELEM, RAR, BORDER, STARS, UP_SHARD, STARTERS, EGGS, FOODS, TEAM, petExpNeed, eggName, capOf, isMaxUp } from './data/pets.js';
@@ -167,7 +167,7 @@ function stagePop(kid, n) {
     <div class="s" style="text-align:center;margin:2px 0 6px">🗺️ แผนที่สุ่มใหม่ทุกครั้ง · สำรวจ ${RUN_SEC / 60} นาที · นาทีสุดท้ายมอนสเตอร์วิ่งเข้าหา<br>ชนะหัวหน้า = จบด่านทันที · ทำเควสรองก่อนไปหาหัวหน้า</div>
     <div class="s" style="margin:6px 2px 4px">เควส = ดาว (ต้องทำเควสหลักถึงผ่าน)</div>${cond}
     <div class="s" style="margin:8px 2px 4px">${st.g ? (st.boss ? 'บอส' : 'ตัวคุม') : 'หัวหน้าด่าน'} (ออกมาทีละตัว · ภายใน ${LEAD_CAP(st)} เทิร์น)</div><div class="grid">${foes}</div>
-    <div class="s" style="margin:8px 2px 4px">รางวัล</div><div class="row" style="background:#fff3c8"><span class="ic">🎒</span><div><b>ของที่เก็บได้ในด่าน</b><div class="s">วัตถุดิบเด่น ${M.ic} ${M.name}${b ? '' : ` · ผ่านครั้งแรก 🪙 +${FIRST_COIN(n, st)}${st.bp ? ' · 📜 แบบแปลน' : ''}`}</div></div></div>
+    <div class="s" style="margin:8px 2px 4px">รางวัล</div><div class="row" style="background:#fff3c8"><span class="ic">🎒</span><div><b>ของที่เก็บได้ในด่าน</b><div class="s">วัตถุดิบเด่น ${M.ic} ${M.name}${b ? '' : ` · ผ่านครั้งแรก 🪙 +${FIRST_COIN(n, st)}${st.bp ? ' · 📜 แบบแปลน' : ''}`}</div></div></div>${(() => { const sp = SL.shardSp(kid, n), ok = SL.shardReady(S, kid, n); return `<div class="row" style="background:#f4ecff"><span class="ic">${SPECIES[sp].ic}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} ×${STAGE_SHARD}</b><div class="s">ชนะหัวหน้าด่าน · ด่านละครั้งต่อสัปดาห์ · ${ok ? 'สัปดาห์นี้ยังไม่ได้รับ' : '✓ รับแล้ว · รีเซ็ตวันจันทร์'}</div></div></div>` })()}
     <div class="s" style="margin:8px 2px 4px">ทีม</div><div style="display:flex;gap:6px">${team.map(p => `<span class="pill">${SPECIES[p.sp].ic} Lv ${p.lv}</span>`).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big off" data-x style="flex:1">ปิด</div><div class="btn big" data-go style="flex:2">🗺️ ออกสำรวจ</div></div>`,
     e => { if (e.target.closest('[data-go]')) { close(); startStage(kid, n) } });
@@ -226,6 +226,9 @@ function exEnd() {
   const got = { ...res.got }; let extra = '';
   if (rec.first) { const bonus = FIRST_COIN(n, st); got.coin = (got.coin || 0) + bonus; extra += `<div class="s" style="text-align:center">🪙 รวมโบนัสผ่านครั้งแรก +${bonus}</div>`;
     if (st.bp) { const keys = F.grantBlueprint(S, st.bp); navBadge(); extra += `<div class="row" style="background:#fff3c8"><span class="ic">📜</span><div style="flex:1"><b>ได้แบบแปลน!</b><div class="s">${keys && keys.length ? 'ปลดล็อก: ' + shopItems().filter(q => q.it.bp === st.bp).map(q => q.ic + ' ' + q.nm).join(' · ') + ' (ดูที่ 🛒 ร้าน)' : 'บันทึกแล้ว'}</div></div></div>` } }
+  if (res.ok) { const sh = SL.claimShard(S, kid, n), sp = SL.shardSp(kid, n);
+    extra += sh ? `<div class="row" style="background:#f4ecff"><span class="ic">${SPECIES[sp].ic}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} +${sh.n}</b><div class="s">มี ${S.shard[sp]} ชิ้น · ${PL.has(S, sp) ? 'ใช้อัปดาวที่ 🐾' : `แลกน้องได้ที่ 🛒 → 🧩 (ต้องใช้ ${PL.tradeCost(sp)})`}</div></div></div>`
+      : `<div class="s" style="text-align:center;margin-top:6px">🧩 เศษ${SPECIES[sp].name}ของด่านนี้รับแล้วสัปดาห์นี้ · รีเซ็ตวันจันทร์</div>` }
   for (const [k, v] of Object.entries(got)) S.inv[k] = (S.inv[k] || 0) + v; save(S);
   const cond = run.q.map((q, i) => `<div class="scond ${res.ok && EL.done(q) ? 'on' : ''}"><i>★</i>${EL.qText(q)} <span class="s">${Math.min(q.n, q.need)}/${q.need}</span></div>`).join(''), cells = itemCells(got);
   let then = null;
