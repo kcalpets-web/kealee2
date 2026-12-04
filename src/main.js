@@ -13,6 +13,7 @@ import { FOES, expFor, elemMul } from './data/battle.js';
 import { FURN, ROOM, ROOM_COST } from './data/home.js';
 import * as AC from './ach/logic.js';
 import * as PL from './pets/logic.js';
+import * as PN from './pen/logic.js';
 import * as SL from './stage/logic.js';
 import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, STAGE_SHARD, RUN_SEC, GRACE, BAT_SEC, FAIL_PART, mobOf, mobKinds } from './data/stages.js';
 import * as EL from './explore/logic.js';
@@ -129,6 +130,7 @@ function startGame() {
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
+  penTick(1);
   seenInit();   PL.ensure(S); if (!S.pets.length) { save(S); return starterPick() } // เซฟเก่าที่ยังไม่มีสัตว์ → เลือกตัวแรก
   view.setActive(true); migrateAdv();
 }
@@ -348,6 +350,7 @@ function onUse(o) {
   }
   if (o.k === 'sellbox') return sellPop();
   if (o.k === 'house') return enterHome();
+  if (o.k === 'pen') return penPop(o.id);
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
 function after() { save(S); hud() }
@@ -727,6 +730,37 @@ function petInfo(id) {
       const r = PL.upgrade(S, p.id); if (!r) return toast(`🧩 เศษ${petName(p)}ไม่พอ (ต้องใช้ ${UP_SHARD})`); after(); toast(r === 'border' ? `🎉 ${petName(p)} เลื่อนเป็นขอบ${BORDER[p.b].name}! เลเวลสูงสุด ${capOf(p)}` : `★ ${petName(p)} ได้ดาว ${p.st}/${STARS} · พลัง +5%`); return petInfo(id) }
   });
 }
+// ---------- 🐾 คอกสัตว์ (ผู้ออกแบบ 4 ธ.ค.): คอกละ 5 ตัว · รางอาหาร · ทุก 10 นาทีกินตัวละ 1 ชิ้น (src/pen/logic.js) ----------
+function penTick(boot) {
+  if (!S || !S.objs.some(o => o.k === 'pen')) return; const r = PN.tick(S); if (!r.ate) return;
+  view && view.sync(); if (boot) toast(`🐾 น้องในคอกกินอาหารไป ${r.ate} ชิ้น`); for (const u of r.ups) { const p = S.pets.find(q => q.id === u.id); p && toast(`⭐ ${petName(p)} Lv ${u.lv}!`) } after();
+}
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+function penPop(id) {
+  PN.clean(S); PN.tick(S); const o = S.objs.find(q => q.id === id); if (!o) return close(); PN.prep(o); view.sync();
+  const n = PN.troughN(o), slots = Array.from({ length: PN.PEN_CAP }, (_, i) => o.pets[i]).map(pid => { const p = pid != null && S.pets.find(q => q.id === pid);
+    return p ? `<div class="it pit" data-pout="${p.id}" style="border-color:${BORDER[p.b || 0].col}"><em class="new">✕</em><b>${pic(p.sp, 40)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${capOf(p)}</small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>`
+      : `<div class="it pit empty" data-padd>＋<small>ใส่น้อง</small></div>` }).join('');
+  const foods = Object.entries(FOODS).map(([k, f]) => { const have = S.food[k] || 0, inT = o.food[k] || 0;
+    return `<div class="pfood"><span class="ic">${f.ic}</span><div style="flex:1;text-align:left"><b>${f.name}</b><div class="s">ในราง ${inT} · กระเป๋า ${have} · +${f.exp} EXP</div></div><div class="btn ${have && n < PN.TROUGH_MAX ? '' : 'off'}" data-pf1="${k}">＋1</div><div class="btn ${have && n < PN.TROUGH_MAX ? 'gold' : 'off'}" data-pfa="${k}">ทั้งหมด</div></div>` }).join('');
+  pop(`<h2>🐾 คอกสัตว์ <span class="s">${o.pets.length}/${PN.PEN_CAP} ตัว</span></h2><div class="pgrid pen">${slots}</div>
+    <div class="trough"><b>🥕 รางอาหาร ${n}/${PN.TROUGH_MAX}</b><div class="s">${n && o.pets.length ? `มื้อถัดไปอีก ${mmss(PN.nextMeal(o))} · กินตัวละ 1 ชิ้นทุก 10 นาที (ปิดเกมก็กิน)` : n ? 'ใส่น้องเข้าคอกแล้วน้องจะมากินเอง' : 'เติมอาหาร แล้วน้องในคอกจะกินเองทุก 10 นาที'}</div>${foods}</div>
+    <div class="s" style="text-align:center;margin-top:6px">น้องในทีมเข้าคอกไม่ได้ · ซื้ออาหารที่ 🛒 ร้าน → 🍪 อาหาร</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+    const out = e.target.closest('[data-pout]'); if (out) { PN.removePet(S, +out.dataset.pout); after(); view.sync(); return penPop(id) }
+    if (e.target.closest('[data-padd]')) return penPick(id);
+    const f1 = e.target.closest('[data-pf1]'), fa = e.target.closest('[data-pfa]'), fk = (f1 || fa) && (f1 || fa).dataset[f1 ? 'pf1' : 'pfa'];
+    if (fk) { if (!(S.food[fk] > 0)) return toast(`ไม่มี${FOODS[fk].name}ในกระเป๋า · ซื้อได้ที่ 🛒 ร้าน → 🍪 อาหาร`); if (!PN.fill(S, id, fk, f1 ? 1 : 999)) return toast('รางเต็มแล้ว'); after(); view.sync(); return penPop(id) }
+  });
+}
+function penPick(id) {
+  const o = S.objs.find(q => q.id === id), list = S.pets.filter(p => !S.team.includes(p.id) && !(o.pets || []).includes(p.id)).sort((a, b) => !!PN.penOf(S, a.id) - !!PN.penOf(S, b.id) || a.lv - b.lv || a.sp - b.sp);
+  pop(`<h2>＋ เลือกน้องเข้าคอก</h2>${list.length ? `<div class="pgrid">${list.slice(0, 25).map(p => { const other = PN.penOf(S, p.id);
+    return `<div class="it pit" data-pin="${p.id}" style="border-color:${BORDER[p.b || 0].col}">${other ? '<em class="tm" style="background:#a08050">คอกอื่น</em>' : ''}<b>${pic(p.sp, 40)}${rtag(p.sp)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${capOf(p)}</small><small>${PL.isFull(p) ? 'เลเวลตัน' : starTxt(p)}</small></div>` }).join('')}</div>`
+    : '<div class="s pempty">ไม่มีน้องว่าง · น้องในทีมเข้าคอกไม่ได้</div>'}<div class="btn big sec" data-back style="margin-top:8px">กลับ</div>`, e => {
+    if (e.target.closest('[data-back]')) return penPop(id);
+    const c = e.target.closest('[data-pin]'); if (!c) return; if (!PN.addPet(S, id, +c.dataset.pin)) return toast(`คอกเต็มแล้ว (${PN.PEN_CAP} ตัว)`); after(); view.sync(); penPop(id);
+  });
+}
 function feedPop(id) {
   const p = S.pets.find(q => q.id === id), have = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0);
   pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2>${have.length ? `<div class="list">${have.map(([k, f]) => `<div class="row" data-food="${k}"><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${S.food[k]}</b><div class="s">+${f.exp} EXP</div></div><div class="btn">ป้อน</div></div>`).join('')}</div>`
@@ -861,13 +895,13 @@ function loop(now) {
   if (mode === 'battle' && bv) { bv.update(dt); bv.render(); batTick(dt) }
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
   else if (mode === 'home' && home) { home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
-  else if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
+  else if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); penTick(); save(S) } }
   else if (mini) mini.render(dt);
 }
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore')) { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { petsPop, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { petsPop, penPop, penLogic: PN, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop);
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

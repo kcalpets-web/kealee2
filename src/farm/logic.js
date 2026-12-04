@@ -82,17 +82,19 @@ export function move(s, id, x, z, r) {
   const o = s.objs.find(q => q.id === id); if (!o || !canPlace(s, o.k, x, z, r, o)) return false;
   Object.assign(o, { x, z, r }); return true;
 }
+// คอกสัตว์ถูกเก็บ/รื้อ → อาหารในรางคืนกระเป๋า · น้องออกจากคอก (ดู src/pen/logic.js)
+function unpen(s, o) { if (o.k !== 'pen') return; s.food = s.food || {}; for (const [k, v] of Object.entries(o.food || {})) s.food[k] = (s.food[k] || 0) + v; delete o.food; delete o.pets; delete o.t }
 export function remove(s, id) {
   const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!o || BUILD[o.k].fixed) return false;
   if (o.crop) return false; // ต้องเก็บผักก่อน
-  s.objs.splice(i, 1); give(s, BUILD[o.k].cost); return true;
+  unpen(s, o); s.objs.splice(i, 1); give(s, BUILD[o.k].cost); return true;
 }
 // ---------- จัดฟาร์ม: เก็บเข้าคลังของตกแต่ง (ไม่คืนเงิน) แล้ววางกลับได้ฟรี ----------
 // s.store = { kind: จำนวน } · แปลงที่มีผัก/รังที่มีไข่ เก็บไม่ได้ · ของ fixed (บ้าน กล่องขาย) ย้ายได้แต่เก็บไม่ได้
 export function canStore(o) { return o && !o.deb && !BUILD[o.k].fixed && !o.crop && !o.egg }
 export function store(s, id) {
   const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!canStore(o)) return false;
-  s.objs.splice(i, 1); s.store = s.store || {}; s.store[o.k] = (s.store[o.k] || 0) + 1; return true;
+  unpen(s, o); s.objs.splice(i, 1); s.store = s.store || {}; s.store[o.k] = (s.store[o.k] || 0) + 1; return true;
 }
 export function unstore(s, k, x, z, r = 0) {
   if (!((s.store || {})[k] > 0) || !canPlace(s, k, x, z, r)) return null;
@@ -119,7 +121,7 @@ export function useLay(s, n, extra = []) { /* extra = ของที่ยก�
     if (s.store[e.k] > 0 && canPlace(s, e.k, e.x, e.z, e.r)) { s.store[e.k]--; if (!s.store[e.k]) delete s.store[e.k]; const q = add(s, e.k, e.x, e.z, e.r); if (BUILD[e.k].grow) q.at = Date.now() }
   }
   for (const o of pool) if (!used.has(o)) {
-    if (canStore(o)) { s.store[o.k] = (s.store[o.k] || 0) + 1; continue }
+    if (canStore(o)) { unpen(s, o); s.store[o.k] = (s.store[o.k] || 0) + 1; continue }
     const f = canPlace(s, o.k, o.x, o.z, o.r || 0) ? [o.x, o.z] : nearFree(s, o.k, o.x, o.z, o.r || 0) || [o.x, o.z]; o.x = f[0]; o.z = f[1]; s.objs.push(o);
   }
   L.cur = n; L.list[n] = snap(s); return true;

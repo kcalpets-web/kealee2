@@ -63,7 +63,7 @@ export function openEgg10(s, id, rnd = Math.random) {
 }
 export function setTeam(s, petId, on) {
   ensure(s); const i = s.team.indexOf(petId);
-  if (on && i < 0) { if (s.team.length >= TEAM) return false; s.team.push(petId); return true }
+  if (on && i < 0) { if (s.team.length >= TEAM) return false; s.team.push(petId); for (const o of (s.objs || [])) if (o.k === 'pen' && o.pets) o.pets = o.pets.filter(q => q !== petId); return true } /* เข้าทีม = ออกจากคอก */
   if (!on && i >= 0) { if (s.team.length <= 1) return false; s.team.splice(i, 1); return true } // ทีมต้องมีอย่างน้อย 1 ตัว
   return false;
 }

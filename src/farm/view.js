@@ -5,6 +5,7 @@ import { BUILD, DEBRIS } from '../data/farm.js';
 import { EGGS, SPECIES } from '../data/pets.js';
 import { PETS } from '../art/creatures.js';
 import * as F from './logic.js';
+import { part as P } from '../art/kit.js';
 
 import { farmerRig, animFarmer, ease, makeDust } from '../art/rig.js';
 const SPEED = 3.2, R = .22, SZ = .8; // ความเร็ว (ช่อง/วิ) · รัศมีชน · ขนาดตัวละคร (เล็กลง 20%)
@@ -77,6 +78,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (o.deb) return make(THREE, 'deb_' + o.k, DEBRIS_PARTS[o.k], { shadow: .32 });
     if (BUILD[o.k].grow) { const st = treeKey(o, now); return make(THREE, 'wt' + st, WOODTREE_PARTS[st], { shadow: st ? .35 : 0 }) }
     const g = make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: o.k === 'plot' || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
+    if (o.k === 'pen' && Object.values(o.food || {}).some(v => v > 0)) g.add(make(THREE, 'penFood', () => [P('box', [.6, .08, .26], [.7, .21, -.9], 0xd89a50), ...[[.5, 0xe8403a], [.68, 0xf0a030], [.86, 0x8ad04a]].map(([x, c]) => P('sphere', [.12, .1, .12], [x, .27, -.9], c))], { shadow: 0 }));
     if (o.k === 'plot' && o.crop) { const [c, st] = cropKey(o, now).split(':'); const m = make(THREE, 'crop_' + c + st, () => st === '0' ? CROP_PARTS.sprout() : st === '1' ? CROP_PARTS.grow(c) : CROP_PARTS[c](), { shadow: 0 }); g.add(m) }
     return g;
   }
@@ -84,7 +86,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const s = S(), now = Date.now(); if (JSON.stringify(s.chunks) !== builtSize) buildWorld();
     const live = new Set();
     for (const o of [...s.objs, ...s.debris]) {
-      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (o.k === 'plot' ? cropKey(o, now) : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : '');
+      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (o.k === 'plot' ? cropKey(o, now) : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : o.k === 'pen' ? 'f' + +Object.values(o.food || {}).some(v => v > 0) : '');
       let n = nodes.get(o.id); if (n && n.key === key) continue;
       if (n) objs.remove(n.g); const g = nodeFor(o, now), [cx, cz] = center(o); g.position.set(cx, 0, cz); g.rotation.y = -(o.r || 0) * Math.PI / 2;
       objs.add(g); nodes.set(o.id, { g, key, o });
@@ -95,19 +97,33 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (fk !== farmerKey) { const y = farmer ? farmer.yaw : 0; if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, s.look, { scale: SZ }); farmer.yaw = farmer.yawT = y; scene.add(farmer.root); farmerKey = fk }
   }
 
-  // ---------- สัตว์เลี้ยงเดินเล่นในฟาร์ม (สูงสุด 8 ตัว · ทีมก่อน) ----------
+  // ---------- สัตว์เลี้ยงในฟาร์ม: ทีม (≤3) เดินตามชาวสวน · น้องในคอกเดินเล่นในคอก แล้วไปกินที่ราง (ผู้ออกแบบ 4 ธ.ค.) ----------
   let petKey = '', petObjs = [];
+  const troughAt = (o, cx, cz) => { const a = -(o.r || 0) * Math.PI / 2, lx = .7, lz = -.62; return [cx + lx * Math.cos(a) + lz * Math.sin(a), cz - lx * Math.sin(a) + lz * Math.cos(a)] };
   function syncPets() {
-    const s = S(), list = (s.pets || []).slice().sort((a, b) => (s.team.includes(b.id) ? 1 : 0) - (s.team.includes(a.id) ? 1 : 0)).slice(0, 8), k = list.map(p => p.id + p.sp).join();
+    const s = S(), team = (s.pets || []).filter(p => s.team.includes(p.id)).map(p => ({ p })), pens = s.objs.filter(o => o.k === 'pen');
+    const inPen = pens.flatMap(o => (o.pets || []).map(id => ({ p: (s.pets || []).find(q => q.id === id), pen: o }))).filter(q => q.p);
+    const list = [...team, ...inPen], k = list.map(q => q.p.id + ':' + q.p.sp + (q.pen ? '@' + q.pen.id + ',' + q.pen.x + ',' + q.pen.z + ',' + (q.pen.r || 0) : '')).join();
     if (k === petKey) return; petKey = k; petObjs.forEach(p => scene.remove(p.o)); petObjs = [];
-    list.forEach((p, i) => { const o = make(THREE, 'pet' + p.sp, PETS[p.sp][2], { shadow: .24 }); o.scale.setScalar(SZ); const a = i * 1.3; const ps = new THREE.Vector2(pos.x + Math.cos(a) * 1.5, pos.y + Math.sin(a) * 1.5); o.position.set(ps.x, 0, ps.y); scene.add(o); petObjs.push({ o, p: ps, tgt: null, wait: Math.random() * 2, i }) });
+    list.forEach(({ p, pen }, i) => {
+      const o = make(THREE, 'pet' + p.sp, PETS[p.sp][2], { shadow: .24 }); o.scale.setScalar(SZ);
+      let ps, box = null;
+      if (pen) { const [cx, cz] = center(pen); box = { cx, cz, o: pen, tr: troughAt(pen, cx, cz) }; ps = new THREE.Vector2(cx + (Math.random() - .5) * 2, cz + (Math.random() - .5) * 2) }
+      else { const a = i * 1.3; ps = new THREE.Vector2(pos.x + Math.cos(a) * 1.5, pos.y + Math.sin(a) * 1.5) }
+      o.position.set(ps.x, 0, ps.y); scene.add(o); petObjs.push({ o, p: ps, tgt: null, wait: Math.random() * 2, i, box });
+    });
   }
   function updPets(dt, T) {
     for (const q of petObjs) {
-      if (q.wait > 0) { q.wait -= dt; q.o.position.y = 0; continue }
-      if (!q.tgt) { const near = Math.hypot(q.p.x - pos.x, q.p.y - pos.y) > 5, bx = near ? pos.x : q.p.x, bz = near ? pos.y : q.p.y, x = Math.floor(bx + (Math.random() - .5) * 5), z = Math.floor(bz + (Math.random() - .5) * 5); if (F.walkable(S(), x, z)) q.tgt = [x + .5, z + .5]; else q.wait = .4; continue }
-      const dx = q.tgt[0] - q.p.x, dz = q.tgt[1] - q.p.y, L = Math.hypot(dx, dz), st = dt * 1.6;
-      if (L <= st) { q.p.set(...q.tgt); q.tgt = null; q.wait = 1.5 + Math.random() * 3 } else { q.p.x += dx / L * st; q.p.y += dz / L * st; q.o.rotation.y = Math.atan2(dx, dz); q.o.position.y = Math.abs(Math.sin(T * 10 + q.i)) * .05 }
+      if (q.wait > 0) { q.wait -= dt; q.o.position.y = q.eat ? Math.abs(Math.sin(T * 8 + q.i)) * .04 : 0; continue }
+      q.eat = 0;
+      if (!q.tgt) {
+        if (q.box) { const b = q.box, food = Object.values(b.o.food || {}).some(v => v > 0);
+          if (food && Math.random() < .35) { q.tgt = [b.tr[0] + (Math.random() - .5) * .5, b.tr[1] + .05]; q.toEat = 1 } else { q.tgt = [b.cx + (Math.random() - .5) * 2.1, b.cz + (Math.random() - .5) * 2.1]; q.toEat = 0 }
+          continue }
+        const near = Math.hypot(q.p.x - pos.x, q.p.y - pos.y) > 5, bx = near ? pos.x : q.p.x, bz = near ? pos.y : q.p.y, x = Math.floor(bx + (Math.random() - .5) * 5), z = Math.floor(bz + (Math.random() - .5) * 5); if (F.walkable(S(), x, z)) q.tgt = [x + .5, z + .5]; else q.wait = .4; continue }
+      const dx = q.tgt[0] - q.p.x, dz = q.tgt[1] - q.p.y, L = Math.hypot(dx, dz), st = dt * (q.box ? 1.1 : 1.6);
+      if (L <= st) { q.p.set(...q.tgt); q.tgt = null; q.wait = 1.5 + Math.random() * 3; if (q.toEat) { q.eat = 1; q.wait = 2.5; const b = q.box; q.o.rotation.y = Math.atan2(b.tr[0] - b.cx, b.tr[1] - b.cz) } } else { q.p.x += dx / L * st; q.p.y += dz / L * st; q.o.rotation.y = Math.atan2(dx, dz); q.o.position.y = Math.abs(Math.sin(T * 10 + q.i)) * .05 }
       q.o.position.x = q.p.x; q.o.position.z = q.p.y;
     }
   }
@@ -304,7 +320,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   return {
     setActive: b => { active = b; if (!b) { hideTools(); for (const b2 of badges.values()) b2.style.display = 'none' } }, get zoom() { return zoom }, get camTarget() { return [camT.x, camT.z] }, scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo, showTools, hideTools, setExpand,
     setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile, tileAt: (x, y) => groundAt(x, y),
-    toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], teleport: (x, z) => { pos.set(x, z); path = null },
+    toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], farmerTile: () => [Math.floor(pos.x), Math.floor(pos.y)], petCount: () => petObjs.length, teleport: (x, z) => { pos.set(x, z); path = null },
     pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },
     clearOverlay: () => { for (const b of badges.values()) b.remove(); badges.clear() },
   };
