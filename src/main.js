@@ -20,6 +20,7 @@ import { SPECIES, ELEM, RAR, BORDER, STARS, UP_SHARD, STARTERS, EGGS, FOODS, TEA
 import { PETS } from './art/creatures.js';
 import { model, farmerParts } from './art/models.js';
 import { setLineRes } from './art/kit.js';
+import { ICONS } from './art/icons.js';
 
 // รูปทรงที่ไม่มี index อยู่แล้ว → คืนตัวเดิม (กัน warning เต็ม console)
 const _tni = THREE.BufferGeometry.prototype.toNonIndexed; THREE.BufferGeometry.prototype.toNonIndexed = function () { return this.index ? _tni.call(this) : this };
@@ -579,6 +580,32 @@ function picUrl(sp) {
   } catch (e) { return '' }
   return PIC[sp];
 }
+// ไอคอนชุด 1 แบบ ข. (ผู้ออกแบบ 4 ธ.ค.): วาดจากโมเดลครั้งเดียวตอนเปิดเกม → แทนอีโมจิ 🪙🪵🪨🌿💎 ในหน้าจอทุกที่ (ตัวเฝ้า DOM) · วาดไม่ได้ = ใช้อีโมจิเดิม
+const ICO = {};
+function makeIcons() {
+  try {
+    const SZ = 96, r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(SZ, SZ); r.setClearColor(0, 0); setLineRes(SZ * .55, SZ * .55);
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+    const cam = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam.position.set(1.6, 1.9, 3); cam.lookAt(0, .32, 0); const box = new THREE.Box3(), v = new THREE.Vector3();
+    for (const [k, e, , fn, flat, opt] of ICONS) {
+      const m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0, ...opt })); if (flat) { m.quaternion.copy(cam.quaternion); m.rotateY(.3) }
+      m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar((flat ? 1.18 : 1) / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0));
+      sc.add(m); r.render(sc, cam); ICO[e] = r.domElement.toDataURL(); sc.remove(m) }
+    r.dispose(); r.forceContextLoss();
+  } catch (e) { }
+  resize(); /* คืนความหนาเส้นขอบของฉากหลัก */
+}
+const ICO_RE = /🪙|🪵|🪨|🌿|💎/u, ICO_RE_G = /(🪙|🪵|🪨|🌿|💎)/u;
+function icoText(n) {
+  if (!ICO_RE.test(n.data) || !n.parentNode || /^(SCRIPT|STYLE|TEXTAREA|INPUT|TITLE)$/.test(n.parentNode.nodeName)) return;
+  const f = document.createDocumentFragment(); for (const part of n.data.split(ICO_RE_G)) { if (!part) continue; if (ICO[part]) { const i = document.createElement('img'); i.className = 'ico'; i.src = ICO[part]; i.alt = ''; f.appendChild(i) } else f.appendChild(document.createTextNode(part)) }
+  n.parentNode.replaceChild(f, n);
+}
+function icoIn(el) { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), list = []; while (w.nextNode()) if (ICO_RE.test(w.currentNode.data)) list.push(w.currentNode); list.forEach(icoText) }
+function icoWatch() {
+  makeIcons(); if (!Object.keys(ICO).length) return; icoIn(document.body);
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') icoText(m.target); else m.addedNodes.forEach(n => n.nodeType === 3 ? icoText(n) : n.nodeType === 1 && icoIn(n)) } }).observe(document.body, { childList: true, subtree: true, characterData: true });
+}
 const pic = (sp, px = 34) => { const u = picUrl(sp); return u ? `<img class="pic" src="${u}" style="width:${px}px;height:${px}px">` : SPECIES[sp].ic };
 const rtag = sp => { const r = RAR[SPECIES[sp].rar]; return `<span class="rtag" style="background:${r.col}">${r.tag}</span>` };
 const starTxt = p => `<span class="pstar" style="color:${BORDER[p.b || 0].col}">${'★'.repeat(p.st || 0)}${'☆'.repeat(STARS - (p.st || 0))}</span>`;
@@ -770,7 +797,7 @@ addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore')) { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
 window.__kf = { petsPop, nestUse, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, grant: id => { const r = onBlueprint(id); if (build) catalog(); return r }, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
-toTitle(); requestAnimationFrame(loop);
+icoWatch(); toTitle(); requestAnimationFrame(loop);
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)
 let updShown = false;

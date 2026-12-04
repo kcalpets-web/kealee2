@@ -7,18 +7,9 @@
 <h3>บนแถบบนของเกม (ขนาดจริง)</h3><div class="bar" id="h"></div>
 <script type="module">
 import * as THREE from '../../lib/three.module.min.js';
-import { part as P, model, setLineRes } from '../../src/art/kit.js';
-const GOLD = 0xf6c43a, GOLD2 = 0xd89a1e;
-// [key, อีโมจิ, ชื่อ, ชิ้น, หันหน้าเข้ากล้อง]
-const ICONS = [
-  ['coin', '🪙', 'เหรียญ', () => [P('cyl', [.8, .16, .8], [0, 0, 0], GOLD2, { r: [1.57, 0, 0] }), P('cyl', [.64, .2, .64], [0, 0, 0], GOLD, { r: [1.57, 0, 0] }), P('cyl', [.46, .22, .46], [0, 0, 0], 0xfad468, { r: [1.57, 0, 0] }),
-    ...Array.from({ length: 5 }, (_, i) => { const a = i / 5 * Math.PI * 2; return P('pyr', [.13, .17, .05], [Math.sin(a) * .08, Math.cos(a) * .08, .12], GOLD2, { r: [0, 0, -a] }) }), P('sphere', [.07, .07, .03], [-.2, .2, .11], 0xfff6c8)], 1, { lo: false }],
-  ['wood', '🪵', 'ไม้', () => [P('cyl', [.28, .82, .28], [0, .15, .15], 0x8a5a34, { r: [0, 0, 1.57] }), P('cyl', [.28, .82, .28], [0, .15, -.16], 0x9a6a3c, { r: [0, 0, 1.57] }), P('cyl', [.28, .82, .28], [0, .4, 0], 0x8a5a34, { r: [0, 0, 1.57] }),
-    P('disc', [.22, .03, .22], [.42, .4, 0], 0xe8c090, { r: [0, 0, 1.57] }), P('disc', [.22, .03, .22], [.42, .15, .15], 0xe8c090, { r: [0, 0, 1.57] }), P('disc', [.22, .03, .22], [.42, .15, -.16], 0xe8c090, { r: [0, 0, 1.57] }), P('cone', [.1, .18, .1], [-.1, .58, .05], 0x6ab84a, { r: [0, 0, .5] })]],
-  ['stone', '🪨', 'หิน', () => [P('rbox', [.62, .44, .52], [-.06, .22, 0], 0x9e9c98, { k: .4, r: [0, .4, 0] }), P('rbox', [.38, .32, .34], [.26, .16, .22], 0xb8b6b0, { k: .4, r: [0, -.3, 0] }), P('rbox', [.2, .14, .2], [-.32, .07, .3], 0xaaa8a2, { k: .4 })]],
-  ['fiber', '🌿', 'หญ้าแห้ง', () => [...[-.12, -.04, .04, .12, -.08, .08].map((x, i) => P('cone', [.12, .74, .12], [x * 1.3, .37 + (i > 3 ? -.04 : 0), i > 3 ? -.07 : .04], [0xb0d05a, 0x8ac04a, 0xa0c850, 0x8ac04a, 0x7ab040, 0x9ac84a][i], { r: [0, 0, -x * 1.6] })), P('cyl', [.42, .1, .3], [0, .2, 0], 0xc8964a)], 0, { lo: false }],
-  ['gem', '💎', 'เพชร', () => [P('cone', [.56, .26, .56], [0, .52, 0], 0x9ae4ff, { r: [0, .3, 0] }), P('cone', [.56, .52, .56], [0, .2, 0], 0x4aaef0, { r: [Math.PI, .3, 0] }), P('pyr', [.12, .1, .06], [-.12, .58, .2], 0xffffff)]],
-];
+import { model, setLineRes } from '../../src/art/kit.js';
+import { ICONS } from '../../src/art/icons.js';
+/* ชิ้นไอคอนอยู่ที่ src/art/icons.js */
 const SZ = 128, R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(SZ, SZ); R.setClearColor(0, 0);
 setLineRes(SZ * .55, SZ * .55); // เส้นขอบหนา ~6px บนภาพ 128 → ~1.6px ตอนย่อเหลือ 22px (เท่าเส้นในฉาก)
 const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
