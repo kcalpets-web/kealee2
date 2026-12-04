@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>fx</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:12px;width:440px}h3{margin:10px 0 4px;font-size:15px}.r{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.c{background:#7abc4e;border-radius:10px;overflow:hidden;text-align:center}.c img{width:100%;display:block}.c small{display:block;background:#fff8e8;font-size:11px;font-weight:700}</style></head><body>
+<!-- เอฟเฟกต์ (ผู้ออกแบบ 5 ธ.ค.): รอดูภาพก่อนขึ้นเกม · แต่ละแถว = เฟรมตามเวลา -->
+<div id="out"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { MOBS, PETS } from '../../src/art/creatures.js';
+import { farmerParts } from '../../src/art/models.js';
+import { makeFx } from '../../src/art/fx.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); const W = 200, H = 200; R.setSize(W, H); setLineRes(W * .55, H * .55);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x7abc4e); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.PerspectiveCamera(40, 1, .1, 50); cam.position.set(0, 1.5, 4.2); cam.lookAt(0, .7, 0);
+const F = makeFx(THREE), out = document.getElementById('out');
+function row(title, who, mk, at, ts) { out.insertAdjacentHTML('beforeend', `<h3>${title}</h3><div class="r"></div>`); const r = out.lastElementChild;
+  const m = model(THREE, who, { shadow: .3 }); sc.add(m);
+  for (const t of ts) { const e = mk(); e.g.position.set(...at); sc.add(e.g); e.step(t); for (const c of e.g.children) if (c.geometry.type === 'ShapeGeometry') c.quaternion.copy(cam.quaternion);
+    R.render(sc, cam); r.insertAdjacentHTML('beforeend', `<div class="c"><img src="${R.domElement.toDataURL()}"><small>${t.toFixed(2)} วิ</small></div>`); sc.remove(e.g) }
+  sc.remove(m) }
+const sc1 = p => p.map(q => ({ ...q, p: q.p.map(v => v * 1.6), z: q.z.map(v => v * 1.6) }));
+const owl = sc1(MOBS.owl()), pet = sc1(PETS[0][2]());
+const T = [.05, .15, .3, .5];
+for (const [el, n] of [['leaf', '🍃 พืช'], ['fire', '🔥 ไฟ'], ['water', '💧 น้ำ'], ['earth', '🪨 ดิน'], ['wind', '🌪️ ลม'], ['bolt', '⚡ สายฟ้า']]) row(`ตีโดน ${n}`, owl, () => F.hit(el), [0, .55, .3], T);
+row('ตีโดน ชนะทาง ×1.5 (ใหญ่ + ดาวทอง)', owl, () => F.hit('fire', true), [0, .55, .3], T);
+row('ล้ม (ควัน + ดาววน)', owl, () => F.ko(), [0, .1, .2], [.1, .3, .6, .9]);
+row('น้องเลเวลอัป', pet, () => F.levelUp(1), [0, 0, 0], [.15, .4, .7, 1.2]);
+row('ชาวสวนเลเวลอัป (ในฟาร์ม)', farmerParts({}), () => F.levelUp(1.3), [0, 0, 0], [.15, .4, .7, 1.2]);
+document.title = 'ready';
+</script></body></html>
