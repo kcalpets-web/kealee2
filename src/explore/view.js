@@ -15,10 +15,10 @@ const PROTO = {
   flowers: c => [[-.15, .1], [.12, -.05], [0, .15], [.18, .14]].flatMap(([x, z], i) => [P('cyl', [.03, .16, .03], [x, .08, z], 0x5a9a3a), P('sphere', [.1, .07, .1], [x, .17, z], [c, 0xfff2a0, c, 0xffffff][i])]),
   meadow: () => [-.3, -.1, .1, .3].flatMap((x, i) => [P('cone', [.12, .34, .12], [x, .17, (i % 2) * .2 - .1], 0x6ab84a), P('cone', [.1, .26, .1], [x + .1, .13, (i % 2) * -.2 + .1], 0x7ac85a)]),
 };
-const GROUND = [0xa6d873, 0x9ccf68, 0xb6e284], DIRT = 0xe6d29c, NODE_OF = { wood: 'tree', stone: 'rock', fiber: 'grass' };
+const NODE_OF = { wood: 'tree', stone: 'rock', fiber: 'grass' };
 
 export function createExploreView({ renderer, canvas, overlay, hooks }) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa6d873); scene.fog = new THREE.Fog(0xa6d873, 26, 44);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x75ae46); scene.fog = new THREE.Fog(0x75ae46, 26, 44);
   scene.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(45, 1, .1, 200), groundMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const RING = new THREE.RingGeometry(.55, .68, 20), RINGM = new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: .75 });
@@ -36,18 +36,11 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647 + seed * 1274126177) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
   const rngOf = (cx, cz) => { let s = Math.floor(hash(cx, cz) * 2147483646) + 1; return () => (s = s * 16807 % 2147483647) / 2147483647 };
 
-  const smo = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
-  const G0 = new THREE.Color(GROUND[0]), G1 = new THREE.Color(GROUND[1]), G2 = new THREE.Color(GROUND[2]), GM = new THREE.Color(0xbce47e), DC = new THREE.Color(DIRT);
-  function groundAt(wx, wz, c) {
-    const nz = Math.sin(wx * .23 + seed) * Math.cos(wz * .19 - seed) + Math.sin((wx + wz) * .11) * .6; c.copy(G0).lerp(nz > 0 ? G2 : G1, smo(.15, .9, Math.abs(nz)));
-    c.lerp(GM, smo(.25, .75, Math.sin(wx * .05 + seed * .3) * Math.sin(wz * .06 - seed * .2)) * .6); /* ทุ่งสว่าง ไล่เข้ม-อ่อนกว้างๆ */
-    const f = Math.sin(wx * .09 + seed) + Math.sin(wz * .11 - seed * 1.3) + Math.sin((wx - wz) * .06 + seed * .7) * .8; c.lerp(DC, 1 - smo(.13, .26, Math.abs(f))); /* ทางดิน = เส้นศูนย์ของ f */
-  }
+  function groundAt(wx, wz, c) { c.setHex(0x7abc4e) } /* พื้นสีเรียบสีเดียว = สีหญ้าฟาร์ม (ผู้ออกแบบ 4 ธ.ค.) */
   function buildChunk(cx, cz) {
     const r = rngOf(cx, cz), g = new THREE.Group(), x0 = cx * CH, z0 = cz * CH, items = [], solid = [], key = cx + ',' + cz;
-    const geo = new THREE.PlaneGeometry(CH, CH, CH * 2, CH * 2); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, col = [], c = new THREE.Color();
+    const geo = new THREE.PlaneGeometry(CH, CH, 1, 1); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, col = [], c = new THREE.Color();
     const path = r() < .45, pa = r() * Math.PI, meadow = r() < .3; /* path/pa เหลือไว้ให้ลำดับสุ่มของในก้อนเหมือนเดิม */
-    // สีพื้นต่อจุด = ฟังก์ชันของตำแหน่งในโลก (ผู้ออกแบบ 4 ธ.ค.: เดิมเหมือนกระดานต่อกัน) → ต่อกันเนียนข้ามก้อน · ทางดินคดเคี้ยวยาวต่อเนื่อง
     for (let i = 0; i < p.count; i++) groundAt(x0 + CH / 2 + p.getX(i), z0 + CH / 2 + p.getZ(i), c), col.push(c.r, c.g, c.b);
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
     const gm = new THREE.Mesh(geo, groundMat); gm.position.set(x0 + CH / 2, 0, z0 + CH / 2); g.add(gm);

@@ -82,8 +82,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   { const t0 = Date.now(); let fights = 0; while (Date.now() - t0 < 25000) { if (await ev(() => !!__kf.bat)) { fights++; await autoFight(60) } else await p.waitForTimeout(400) }
     const r = await ev(() => ({ bag: Object.values(__kf.run.bag).reduce((a, v) => a + v, 0), walked: __kf.ex.walked, wins: __kf.run.wins, q: __kf.run.q.map(q => q.n), lead: __kf.ex.lead.alive }));
     await shot('b10-auto'); if (!(r.bag > 0 && r.walked > 8 && r.lead)) errs.push('ออโต้ด่านไม่เดินเก็บของ ' + JSON.stringify(r)) }
-  await ev(() => { __kf.run.left = .3 }); for (let i = 0; i < 20 && !(await ev(() => !!__kf.bat)); i++) await p.waitForTimeout(200);
-  if (!(await ev(() => !!__kf.bat && __kf.bctx.kind === 'lead' && __kf.bauto))) errs.push('ครบเวลาออโต้แล้วไม่ดึงเข้าสู้หัวหน้า');
+  await ev(() => { __kf.run.left = .3 }); for (let i = 0; i < 40 && !(await ev(() => !!__kf.bat && __kf.bctx.kind === 'lead')); i++) { if (await ev(() => !!__kf.bat)) await autoFight(60); else await p.waitForTimeout(200) } /* ถ้ากำลังสู้มอนสเตอร์อยู่ตอนครบเวลา ให้จบก่อน */
+  if (!(await ev(() => !!__kf.bat && __kf.bctx.kind === 'lead' && __kf.bauto))) errs.push('ครบเวลาออโต้แล้วไม่ดึงเข้าสู้หัวหน้า ' + JSON.stringify(await ev(() => ({ bat: !!__kf.bat, kind: __kf.bctx && __kf.bctx.kind, bauto: __kf.bauto, left: __kf.run && __kf.run.left, over: __kf.run && __kf.run.over, modal: document.querySelector('#modal.on') && document.querySelector('#modal').innerText.slice(0, 80) }))));
   await autoFight(120); await p.waitForTimeout(600); await shot('b10b-auto-win');
   if (!(await ev(() => document.querySelector('#modal.on') && document.querySelector('#modal').innerText.includes('ผ่านด่าน')))) errs.push('ออโต้ชนะหัวหน้าแล้วไม่ผ่านด่าน');
   await ev(() => { localStorage.setItem('kealeefarm_exauto', '0'); document.getElementById('modal').classList.remove('on') }); await p.waitForTimeout(600);
