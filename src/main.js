@@ -413,14 +413,16 @@ function onBlueprint(id) {
 function catalog() {
   // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
   view.setBuild(bcat === 'farm' || bcat === 'deco');
-  const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['food', '🍪 อาหาร'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
+  const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['food', '🍪 อาหาร'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
   const NEW = '<em class="new">ใหม่!</em>', fresh = new Set(newList(bcat).map(q => q.key)); setTimeout(() => { markSeen(bcat); navBadge() }, 0); // เห็นแล้วรอบนี้ → รอบหน้าไม่ขึ้น
+  if (bcat === 'trade') { const cards = tradeCards();
+    $('buildBar').innerHTML = seg + `<div class="cat">${cards || '<div class="s" style="padding:14px 6px">มีน้องครบทุกชนิดแล้ว 🎉</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ได้น้องซ้ำจากไข่ = 🧩 เศษชนิดนั้น 40 · เศษครบแลกน้อง (B 40 · R 80 · E 120 · L 160) · เศษของน้องที่มีแล้วใช้อัปดาวที่ 🐾</div>`; return }
   if (bcat === 'egg' || bcat === 'food') {
     const items = (bcat === 'egg' ? Object.entries(EGGS).map(([k, e]) => ({ k, e, ic: e.ic, nm: e.name, sub: oddsTxt(e), have: (S.eggs || {})[k] || 0 }))
       : Object.entries(FOODS).map(([k, e]) => ({ k, e, ic: e.ic, nm: e.name, sub: `+${e.exp} EXP`, have: (S.food || {})[k] || 0 }))).filter(q => !F.lockOf(S, q.e)); // แสดงเฉพาะของที่ปลดล็อกแล้ว (ผู้ออกแบบ 4 ธ.ค.)
     $('buildBar').innerHTML = seg + `<div class="cat">${items.map(({ k, e, ic, nm, sub, have, col }) => { const lock = F.lockOf(S, e), ok = S.inv.coin >= e.coin;
-      return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'} ${lock && lock.bp ? 'bp' : ''}" data-buy="${bcat}:${k}" style="${col ? 'border-color:' + col : ''}">${fresh.has((bcat === 'egg' ? 'e:' : 'f:') + k) ? NEW : ''}<b>${lock ? (lock.bp ? '📜' : '🔒') : ic}</b><div>${nm}</div><small>${lock ? lockTxt(lock) : sub}</small><small>${lock ? '' : '🪙' + e.coin}${have ? ' · มี ' + have : ''}</small></div>` }).join('')}${bcat === 'egg' ? tradeCards() : ''}</div>
-      <div class="s" style="text-align:center;margin-top:4px">${bcat === 'egg' ? 'ไข่สุ่มน้อง (B R E = ระดับ) · แตะ 🪺 รังฟักไข่เพื่อฟัก · ได้ตัวที่มีแล้ว = 🧩 เศษ 40 · เศษครบแลกน้องได้' : 'ซื้ออาหาร → ให้อาหารที่ 🐾 สัตว์'}</div>`;
+      return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'} ${lock && lock.bp ? 'bp' : ''}" data-buy="${bcat}:${k}" style="${col ? 'border-color:' + col : ''}">${fresh.has((bcat === 'egg' ? 'e:' : 'f:') + k) ? NEW : ''}<b>${lock ? (lock.bp ? '📜' : '🔒') : ic}</b><div>${nm}</div><small>${lock ? lockTxt(lock) : sub}</small><small>${lock ? '' : '🪙' + e.coin}${have ? ' · มี ' + have : ''}</small></div>` }).join('')}</div>
+      <div class="s" style="text-align:center;margin-top:4px">${bcat === 'egg' ? 'ไข่สุ่มน้อง (B R E = ระดับ) · แตะ 🪺 รังฟักไข่เพื่อฟัก · ได้ตัวที่มีแล้ว = 🧩 เศษ 40 → แลกน้องที่ 🧩' : 'ซื้ออาหาร → ให้อาหารที่ 🐾 สัตว์'}</div>`;
     return;
   }
   const list = Object.entries(BUILD).filter(([, b]) => !b.fixed && b.cat === bcat && !F.lockOf(S, b)); // แสดงเฉพาะของที่ปลดล็อกแล้ว
@@ -430,7 +432,7 @@ function catalog() {
 }
 $('buildBar').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); bcat = c.dataset.cat; view.setGhost(null); catalog(); return }
-  const tr = e.target.closest('[data-tr]'); if (tr) { const sp = +tr.dataset.tr; if (!PL.spOpen(S, sp)) return toast('ยังแลกไม่ได้ · ต้องมีแบบแปลนจากด่านก่อน'); const p = PL.trade(S, sp); if (!p) return toast(`🧩 เศษ${SPECIES[sp].name}ไม่พอ (ต้องใช้ ${PL.tradeCost(sp)})`); after(); view.sync(); return hatchShow({ pet: p }, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() }) }
+  const tr = e.target.closest('[data-tr]'); if (tr) { const sp = +tr.dataset.tr; if (!PL.spOpen(S, sp)) return toast(`📜 ต้องมีแบบแปลนก่อน: ${BLUEPRINTS[SPECIES[sp].bp].from}`); const p = PL.trade(S, sp); if (!p) return toast(`🧩 เศษ${SPECIES[sp].name}ไม่พอ (ต้องใช้ ${PL.tradeCost(sp)})`); after(); view.sync(); return hatchShow({ pet: p }, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() }) }
   const by = e.target.closest('[data-buy]'); if (by) { const [cat, k] = by.dataset.buy.split(':'), it = cat === 'egg' ? EGGS[k] : FOODS[k]; const l = F.lockOf(S, it); if (l) return toast(lockMsg(l));
     if (!(cat === 'egg' ? PL.buyEgg(S, k) : PL.buyFood(S, k))) return toast('🪙 เหรียญไม่พอ'); toast(`🛒 ซื้อ${cat === 'egg' ? eggName(k) : it.name}แล้ว`); after(); catalog(); return }
   const sd = e.target.closest('[data-seed]'); if (sd) { const c = CROPS[sd.dataset.seed], l = F.lockOf(S, c); return toast(l ? lockMsg(l) : `${c.ic} เมล็ด${c.name} · แตะแปลงผักว่างแล้วเลือกเมล็ดเพื่อปลูก`) }
@@ -545,8 +547,8 @@ function onBuildTap(x, z, o) {
 // ---------- สัตว์เลี้ยง ----------
 const petName = p => SPECIES[p.sp].name;
 // แลกน้องด้วยเศษ (ผู้ออกแบบ 4 ธ.ค.: อยู่ที่กาชา = ร้าน → 🥚 ไข่) · ชนิดที่ยังไม่มี (เปิดแล้ว หรือมีเศษอยู่)
-const tradeCards = () => SPECIES.map((q, sp) => sp).filter(sp => !PL.has(S, sp) && (PL.spOpen(S, sp) || (S.shard || {})[sp] > 0)).map(sp => { const n = (S.shard || {})[sp] || 0, c = PL.tradeCost(sp), ok = n >= c && PL.spOpen(S, sp);
-  return `<div class="it trd ${ok ? '' : 'poor'}" data-tr="${sp}"><b>${SPECIES[sp].ic}${rtag(sp)}</b><div>แลก${SPECIES[sp].name}</div><small>🧩 ${n}/${c}</small><i class="tbar"><i style="width:${Math.min(100, n / c * 100)}%"></i></i></div>` }).join('');
+const tradeCards = () => SPECIES.map((q, sp) => sp).filter(sp => !PL.has(S, sp)).map(sp => { const n = (S.shard || {})[sp] || 0, c = PL.tradeCost(sp), open = PL.spOpen(S, sp), ok = n >= c && open;
+  return `<div class="it trd ${ok ? '' : 'poor'} ${open ? '' : 'bp'}" data-tr="${sp}"><b>${open ? SPECIES[sp].ic : '📜'}${rtag(sp)}</b><div>${SPECIES[sp].name}</div><small>${open ? `🧩 ${n}/${c}` : lockTxt({ bp: SPECIES[sp].bp, from: BLUEPRINTS[SPECIES[sp].bp].from })}</small>${open ? `<i class="tbar"><i style="width:${Math.min(100, n / c * 100)}%"></i></i>` : ''}</div>` }).join('');
 const oddsTxt = e => Object.entries(e.odds).filter(([, w]) => w > 0).map(([r, w]) => `${RAR[r].tag}${w}%`).join(' ');
 const rtag = sp => { const r = RAR[SPECIES[sp].rar]; return `<span class="rtag" style="background:${r.col}">${r.tag}</span>` };
 const starTxt = p => `<span class="pstar" style="color:${BORDER[p.b || 0].col}">${'★'.repeat(p.st || 0)}${'☆'.repeat(STARS - (p.st || 0))}</span>`;
