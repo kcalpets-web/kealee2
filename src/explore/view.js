@@ -72,6 +72,12 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
     for (let dx = -VIEW; dx <= VIEW; dx++) for (let dz = -VIEW; dz <= VIEW; dz++) { const k = (cx + dx) + ',' + (cz + dz); if (!chunks.has(k)) chunks.set(k, buildChunk(cx + dx, cz + dz)) }
     for (const [k, ch] of chunks) { const [a, b] = k.split(',').map(Number); if (Math.abs(a - cx) > VIEW + 1 || Math.abs(b - cz) > VIEW + 1) { dropChunk(ch); chunks.delete(k) } } }
   const near = () => { const cx = Math.floor(pos.x / CH), cz = Math.floor(pos.y / CH), out = []; for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const c = chunks.get((cx + dx) + ',' + (cz + dz)); if (c) out.push(c) } return out };
+  // เลี่ยงสิ่งกีดขวาง (ผู้ออกแบบ 5 ธ.ค.): ต้นไม้/หินมีรัศมีเลี่ยงกว้างกว่าตัวจริง (ไม่แสดง) · ของที่อยู่ข้างหน้าในรัศมีนี้ = เบี่ยงทิศออกด้านข้างก่อนชน · ของที่กำลังเดินไปเก็บไม่เลี่ยง
+  const AVOID = 1.1;
+  function steer(ix, iz) { const L = Math.hypot(ix, iz), ux = ix / L, uz = iz / L, own = (goal && goal.sol) || (busy && busy.it.sol); let ax = 0, az = 0;
+    for (const c of near()) for (const so of c.solid) { if (so === own) continue; const [sx, sz, r] = so, dx = sx - pos.x, dz = sz - pos.y, d = Math.hypot(dx, dz), A = r + .3 + AVOID; if (d >= A || d < 1e-3) continue;
+      const ahead = (dx * ux + dz * uz) / d; if (ahead <= 0) continue; const cr = ux * dz - uz * dx, side = cr > .02 ? -1 : 1, w = ahead * (1 - d / A) * 3; ax += -uz * side * w; az += ux * side * w }
+    if (!ax && !az) return [ix, iz]; const nx = ux + ax, nz = uz + az, l = Math.hypot(nx, nz) || 1; return [nx / l * L, nz / l * L] }
   const blocked = (x, z) => { for (const c of near()) for (const [sx, sz, r] of c.solid) if (Math.hypot(x - sx, z - sz) < r + .3) return true; return false };
 
   // เริ่มรอบใหม่ · c = { seed, look, mat, mobs:[ชนิด], lead:{ k, wild?, label, big } }
@@ -86,13 +92,22 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   }
   // เดิน = แตะ (ผู้ออกแบบ 4 ธ.ค.: เลิกใช้จอยสติ๊ก) · แตะของ = เดินไปเก็บ · แตะพื้น = เดินไปจุดนั้น (มีวงบอกจุด) · ลากนิ้ว = ไม่ทำอะไร
   const rel = e => { const r = overlay.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
-  canvas.addEventListener('pointerdown', e => { if (!active) return; const [x, y] = rel(e); joy = { x, y, id: e.pointerId }; hint.style.display = 'none' });
+  // สองนิ้วซูม (ผู้ออกแบบ 5 ธ.ค. · แบบฟาร์ม): กางนิ้ว = ใกล้ขึ้น · หุบนิ้ว = ไกลออก · ล้อเมาส์ก็ได้
+  let zoom = 1, pinch = null; const pts = new Map(), ZMIN = .6, ZMAX = 1.4, two = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) };
+  canvas.addEventListener('pointerdown', e => { if (!active) return; const [x, y] = rel(e); pts.set(e.pointerId, [x, y]); hint.style.display = 'none';
+    if (pts.size >= 2) { joy = null; pinch = { d0: Math.max(20, two()), z0: zoom }; return } joy = { x, y, id: e.pointerId } });
+  canvas.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, rel(e)); if (pinch && pts.size >= 2) zoom = Math.max(ZMIN, Math.min(ZMAX, pinch.z0 * pinch.d0 / Math.max(20, two()))) });
+  const ptUp = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null }; addEventListener('pointerup', ptUp); addEventListener('pointercancel', ptUp);
+  canvas.addEventListener('wheel', e => { if (active) zoom = Math.max(ZMIN, Math.min(ZMAX, zoom * (e.deltaY > 0 ? 1.1 : .9))) }, { passive: true });
   const up = e => { if (!joy || (e && e.pointerId !== joy.id)) return; if (e && e.type === 'pointerup') { const [x, y] = rel(e); if (Math.hypot(x - joy.x, y - joy.y) < 14) tap(joy.x, joy.y) } joy = null };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  const mark = new THREE.Mesh(RING, RINGM), ray = new THREE.Raycaster(), GP = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(); mark.rotation.x = -Math.PI / 2; mark.position.y = .03; mark.visible = false; scene.add(mark);
+  // จุดหมาย = ลูกศรชี้ลงพื้น เด้งขึ้นลง + เงาเล็ก (ผู้ออกแบบ 5 ธ.ค.: แทนวงกลมขาว)
+  const mark = make(THREE, 'ex_destArrow', () => [P('cone', [.42, .5, .42], [0, .25, 0], 0xffc83a, { r: [Math.PI, 0, 0] }), P('cyl', [.18, .34, .18], [0, .66, 0], 0xffc83a)], { shadow: 0 }), markSh = new THREE.Mesh(new THREE.CircleGeometry(.22, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .18 }));
+  markSh.rotation.x = -Math.PI / 2; mark.visible = markSh.visible = false; scene.add(mark, markSh);
+  const ray = new THREE.Raycaster(), GP = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   let dest = null, destT = 0;
   function groundPt(x, y) { const r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); ray.setFromCamera({ x: (x + o.left - r.left) / r.width * 2 - 1, y: -((y + o.top - r.top) / r.height * 2 - 1) }, cam); return ray.ray.intersectPlane(GP, hit) ? [hit.x, hit.z] : null }
-  function setDest(p) { dest = p; destT = 0; mark.visible = !!p; if (p) mark.position.set(p[0], .03, p[1]) }
+  function setDest(p) { dest = p; destT = 0; mark.visible = markSh.visible = !!p; if (p) { mark.position.set(p[0], .2, p[1]); markSh.position.set(p[0], .03, p[1]) } }
 
   // แตะใกล้ของ (≤ 48px บนจอ) = เดินไปเอง · แตะที่ว่าง = ยกเลิก
   function tap(x, y) { let best = null, bd = 48; for (const c of near()) for (const it of c.items) { if (done.has(it.id) || it.t === 'mob') continue; const [a, b] = scr(it.x, .3, it.z), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = it } }
@@ -132,6 +147,8 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
     if (autoOn && !push && !busy && !frozen) [ix, iz] = autoStep(dt);
     if (goal && !busy && !frozen) { const dx = goal.x - pos.x, dz = goal.z - pos.y, l = Math.hypot(dx, dz); if (l > reach(goal) * .8) { ix = dx / l; iz = dz / l } else if (goal.t === 'res' || goal.t === 'dig') startWork(goal) }
     if (busy) { ix = iz = 0; face = Math.atan2(busy.it.x - pos.x, busy.it.z - pos.y) }
+    if (Math.hypot(ix, iz) > .1 && !frozen) [ix, iz] = steer(ix, iz);
+    if (mark.visible) { const b = Math.abs(Math.sin(T * 5)); mark.position.y = .12 + b * .3; markSh.scale.setScalar(1 - b * .35) }
     // ค่อยๆ เร่ง/ผ่อน (แบบ KEALEE): ความเร็วไหลเข้าหาทิศจอย · หันตัวนุ่มไปทางที่ดัน
     const L = Math.hypot(ix, iz), on = L > .1 && !frozen, k = on ? SPEED * Math.min(1, L) / L : 0; tv.set(ix * k, iz * k); vel.lerp(tv, Math.min(1, dt * (on ? 7 : 10))); if (on) face = Math.atan2(ix, iz);
     const sp = vel.length(); if (sp > .02) { const nx = pos.x + vel.x * dt, nz = pos.y + vel.y * dt; if (!blocked(nx, pos.y)) pos.x = nx; else vel.x *= .3; if (!blocked(pos.x, nz)) pos.y = nz; else vel.y *= .3; walked += sp * dt }
@@ -169,11 +186,11 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
       const s = document.createElement('span'); s.className = 'd ' + it.t; s.style.left = 48 + dx / 14 * 44 + 'px'; s.style.top = 48 + dz / 14 * 44 + 'px'; radar.appendChild(s) }
     dist.textContent = `🧭 ${Math.round(walked)} ม.`;
   }
-  function render() { cam.position.set(pos.x, 10, pos.y + 9); cam.lookAt(pos.x, 0, pos.y - .2); renderer.render(scene, cam); if (active) drawUi() }
+  function render() { cam.position.set(pos.x, 10 * zoom, pos.y + 9 * zoom); scene.fog.near = 26 * Math.max(1, zoom); scene.fog.far = 44 * Math.max(1, zoom); cam.lookAt(pos.x, 0, pos.y - .2); renderer.render(scene, cam); if (active) drawUi() }
   return {
     start, update, render, pop, scr,
     resize: (w, h) => { cam.aspect = w / h; cam.fov = w / h < .7 ? 50 : 45; cam.updateProjectionMatrix() },
-    setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { up(); stopWork(); goal = null } },
+    setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { up(); stopWork(); goal = null; pts.clear(); pinch = null } }, get zoom() { return zoom }, setZoom: z => { zoom = Math.max(ZMIN, Math.min(ZMAX, z)) },
     grace: s => { grace = s }, freeze: b => { frozen = b; if (b) up() },
     remove: id => done.add(id), leadDown: () => { if (lead) { lead.alive = false; scene.remove(lead.o) } },
     // สำหรับทดสอบ
