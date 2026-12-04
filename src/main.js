@@ -424,10 +424,11 @@ function nav(t) {
   if (t === 'bag') { bagPop(); return }
   if (t === 'adv') { openStages(); return }
   if (t === 'pets') { petsPop(); return }
-  tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join(''); navBadge();
+  tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join('') + '<div class="navTog" data-tog><b class="o">✕</b><b class="c">☰</b><i class="nd"></i></div>'; $('nav').classList.toggle('hide', localStorage.getItem('kealeefarm_navmenu') === '0'); navBadge();
   $('buildBar').classList.toggle('on', build); if (!build) document.body.classList.remove('shopFull'); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
 }
-$('nav').addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) nav(t.dataset.tab === tab && tab === 'build' ? 'farm' : t.dataset.tab) });
+/* เมนูปุ่มกลมเล็กล่างขวา กดซ่อนได้ (ผู้ออกแบบ 5 ธ.ค. · แบบเดียวกับแผนที่ผจญภัย) */
+$('nav').addEventListener('click', e => { if (e.target.closest('[data-tog]')) { localStorage.setItem('kealeefarm_navmenu', $('nav').classList.toggle('hide') ? '0' : '1'); return } const t = e.target.closest('[data-tab]'); if (t) nav(t.dataset.tab === tab && tab === 'build' ? 'farm' : t.dataset.tab) });
 
 // ---------- โหมดสร้าง ----------
 let bcat = 'farm';
@@ -443,7 +444,7 @@ function seenInit() { if (!S.seen) S.seen = unlocked().map(q => q.key) } // ค�
 const isNew = key => !(S.seen || []).includes(key);
 const newList = cat => { seenInit(); return unlocked().filter(q => isNew(q.key) && (!cat || q.cat === cat)) };
 function markSeen(cat) { const n = newList(cat); if (n.length) { S.seen.push(...n.map(q => q.key)); save(S) } }
-function navBadge() { const n = newList().length, el = document.querySelector('#nav [data-tab="build"]'); if (!el) return; let b = el.querySelector('.nb'); if (!n) { b && b.remove(); return } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = n }
+function navBadge() { const n = newList().length, el = document.querySelector('#nav [data-tab="build"]'); if (!el) return; const tg = document.querySelector('#nav .navTog'); if (tg) tg.classList.toggle('dot', n > 0); let b = el.querySelector('.nb'); if (!n) { b && b.remove(); return } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = n }
 function catalog() {
   // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
   view.setBuild(bcat === 'farm' || bcat === 'deco');
