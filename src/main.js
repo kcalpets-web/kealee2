@@ -159,9 +159,9 @@ function drawStages(scroll) {
     return Array.from({ length: n }, (_, j) => { const t = (g + u * (j + .5) / 3) / d, o = (j % 2 ? 7 : -7); return `<i class="sst ${i < cur - 1 ? 'on' : ''}" style="left:${x0 + (x1 - x0) * t + nx * o}px;top:${y0 + (y1 - y0) * t + ny * o}px;transform:translate(-50%,-50%) rotate(${ang + (j % 2 ? 8 : -8)}deg)"></i>` }) }).join('');
   const nodes = L.map((st, i) => { const n = i + 1, b = SL.best(S, kid, n), open = SL.isOpen(S, kid, n), c = st.boss ? 'boss' : st.g ? 'guard' : '';
     return `<div class="snode ${c} ${b ? 'done' : open ? 'cur' : 'lock'}" data-sn="${n}" style="left:${nodeX(i)}%;top:${y(i)}px"><b>${open ? (st.boss ? '👑' : st.g ? '⚔️' : SL.gNum(kid, n)) : '🔒'}</b>${st.g && open ? `<small>${SL.gNum(kid, n)}</small>` : ''}${st.mat ? `<span class="smat">${ITEMS[st.mat[0]].ic}</span>` : ''}<div class="sstar">${open ? starRow(b) : ''}</div></div>` }).join('');
-  $('stgUi').innerHTML = `<div class="stop"><span class="pill tap" data-sg="back">↩ ฟาร์ม</span>${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k-1">◀</span>` : ''}<span class="pill">${K.ic} ${K.name}${SL.kOpen(S, kid) ? '' : ' 🔒'}</span>${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k1">▶</span>` : ''}<span class="pill">⭐ ${SL.stars(S, kid)}/${STAR_MAX(kid)}</span></div>
+  $('stgUi').innerHTML = `<div class="stop">${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k-1">◀</span>` : ''}<span class="pill">${K.ic} ${K.name}${SL.kOpen(S, kid) ? '' : ' 🔒'}</span>${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k1">▶</span>` : ''}<span class="pill">⭐ ${SL.stars(S, kid)}/${STAR_MAX(kid)}</span></div>
     <div class="smap"><div class="spath" style="height:${H}px">${stones}${nodes}</div></div>
-`;
+    <div class="eback tap" data-sg="back"><b>◀</b>กลับ</div>`; /* ปุ่มกลับแถบล่างแบบเดียวกับร้าน (ผู้ออกแบบ 6 ธ.ค.) */
   if (scroll) { const m = $('stgUi').querySelector('.smap'); m.scrollTop = y(cur - 1) - m.clientHeight * .6 }
 }
 $('stgUi').addEventListener('click', e => {
@@ -410,7 +410,7 @@ function hudInit() {
 function hud() {
   if (!S) return; $('hLv').textContent = S.lv; $('hNm').textContent = S.name; $('hXp').style.width = S.xp / xpNeed(S.lv) * 100 + '%';
   for (const k of ['coin', 'gem', 'wood', 'stone', 'fiber']) $('r_' + k).textContent = fmt(S.inv[k] || 0);
-  document.querySelector('#hud .res').style.display = build ? '' : 'none'; /* 🪙💎 + วัสดุ โชว์เฉพาะในร้าน (ผู้ออกแบบ 5 ธ.ค.) · ปกติดูใน 🎒 คลัง */
+  $('mats').style.display = build ? 'contents' : 'none'; /* 🪙💎 โชว์หน้าหลักเสมอ · วัสดุโชว์เฉพาะในร้าน (ผู้ออกแบบ 6 ธ.ค.) · ปกติดูใน 🎒 คลัง */
   navBadge();
   const q = F.quest(S), done = q && q.ok(S); $('qCard').style.display = q && !build ? '' : 'none';
   if (q) { $('qCard').innerHTML = `📜 ${q.t}${done ? ' · <b>รับรางวัล 🎁</b>' : ''}`; $('qCard').classList.toggle('done', !!done) }
@@ -852,7 +852,7 @@ $('expUi').addEventListener('click', e => {
   if (t.dataset.ex === 'go') { if (!expSel) return; if (!F.expandAt(S, ...expSel)) return toast('ของไม่พอ'); closeExpand(); view.sync(); after(); toast(`🌾 ขยายฟาร์มแล้ว! (${S.chunks.length} / 9 แปลง)`) }
 });
 function bagPop() {
-  const rows = Object.entries(ITEMS).filter(([k]) => S.inv[k] > 0).map(([k, it]) => `<div class="cell"><span>${it.ic}</span><b>${fmt(S.inv[k])}</b><small>${it.name}</small></div>`).join('');
+  const rows = Object.entries(ITEMS).filter(([k]) => S.inv[k] > 0 && k !== 'coin' && k !== 'gem') /* คลัง = วัตถุดิบเท่านั้น 🪙💎 ดูที่หน้าหลัก (ผู้ออกแบบ 6 ธ.ค.) */.map(([k, it]) => `<div class="cell"><span>${it.ic}</span><b>${fmt(S.inv[k])}</b><small>${it.name}</small></div>`).join('');
   pop(`<h2>🎒 คลัง</h2><div class="grid">${rows || '<div class="s">ว่างเปล่า</div>'}</div><div class="btn big" data-x style="margin-top:12px">ปิด</div>`);
 }
 function settingsPop() {
