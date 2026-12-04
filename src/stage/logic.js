@@ -17,10 +17,10 @@ export const next = (s, kid) => { const L = STAGES[kid]; for (let n = 1; n <= L.
 // สัปดาห์ = วันจันทร์ของสัปดาห์นั้น (เวลาเครื่อง) เป็นตัวเลข yyyymmdd
 export const weekKey = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() };
 export const gNum = (kid, n) => { let g = 0; for (const k of KINGDOMS) { if (k.id === kid) return g + n; g += (STAGES[k.id] || []).length } return n };
-export const shardSp = (kid, n) => SHARD_SP[Math.floor((gNum(kid, n) - 1) / SHARD_EVERY) % SHARD_SP.length];
+export const shardSp = (kid, n) => SHARD_SP[Math.floor((gNum(kid, n) - 1) / SHARD_EVERY)] ?? null; /* 31+ = null (ยังไม่แจก) */
 export const shardReady = (s, kid, n, t = Date.now()) => (ensure(s).wk || {})[sid(kid, n)] !== weekKey(t);
 // ชนะหัวหน้าด่าน → { sp, n } (ได้เศษ) | null (สัปดาห์นี้รับแล้ว)
-export function claimShard(s, kid, n, t = Date.now()) { if (!shardReady(s, kid, n, t)) return null; const g = ensure(s); g.wk = g.wk || {}; g.wk[sid(kid, n)] = weekKey(t); const sp = shardSp(kid, n); s.shard = s.shard || {}; s.shard[sp] = (s.shard[sp] || 0) + STAGE_SHARD; return { sp, n: STAGE_SHARD } }
+export function claimShard(s, kid, n, t = Date.now()) { if (shardSp(kid, n) == null || !shardReady(s, kid, n, t)) return null; const g = ensure(s); g.wk = g.wk || {}; g.wk[sid(kid, n)] = weekKey(t); const sp = shardSp(kid, n); s.shard = s.shard || {}; s.shard[sp] = (s.shard[sp] || 0) + STAGE_SHARD; return { sp, n: STAGE_SHARD } }
 // ศัตรูของด่าน → รายการที่ใช้กับ battle foeUnit
 export function foes(kid, n) {
   const st = STAGES[kid][n - 1];
