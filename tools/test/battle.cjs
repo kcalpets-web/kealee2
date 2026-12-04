@@ -44,7 +44,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // 3) ชนะหัวหน้า → จบด่านอัตโนมัติ → หน้าสรุป · ได้ดาว + ของครบ · 🔁 เปิดด่านเดิม
   const inv0 = await ev(() => ({ ...__kf.S.inv })), bag0 = await ev(() => ({ ...__kf.run.bag }));
   await toLead(); await p.waitForTimeout(900); await autoFight(); await p.waitForTimeout(500); await shot('b4-lead-won');
-  await shot('b5-result'); if (!(await ev(() => document.getElementById('modal').innerText.includes('เศษปุยใบ +4') && __kf.S.shard[0] >= 4))) errs.push('ชนะหัวหน้าแล้วไม่ได้เศษปุยใบ 4');
+  await shot('b5-result'); if (!(await ev(() => document.getElementById('modal').innerText.includes('เศษเม็ดจุ๋ม +4') && __kf.S.shard[0] >= 4))) errs.push('ชนะหัวหน้าแล้วไม่ได้เศษเม็ดจุ๋ม 4');
   if (!(await ev(() => document.querySelector('#modal.on') && document.querySelector('#modal').innerText.includes('ผ่านด่าน 2') && __kf.stageLogic.best(__kf.S, 'k1', 2) >= 1))) errs.push('ชนะหัวหน้าแล้วไม่จบด่านอัตโนมัติ/ไม่ได้ดาว');
   if (!(await ev(([i, b]) => Object.entries(b).every(([k, v]) => (__kf.S.inv[k] || 0) - (i[k] || 0) >= v), [inv0, bag0]))) errs.push('ผ่านด่านแล้วไม่ได้ของในกระเป๋าครบ');
   

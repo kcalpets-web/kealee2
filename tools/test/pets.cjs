@@ -14,19 +14,19 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { __kf.S.inv.coin = 9999; __kf.nav('build') }); await p.click('[data-cat="egg"]'); await p.waitForTimeout(300); await shot('p1-shop-egg');
   if (!(await ev(() => document.getElementById('buildBar').innerText.includes('ไข่สุ่ม')))) errs.push('ร้านไม่มีไข่สุ่ม');
   await p.click('[data-buy="egg:egg"]'); await p.waitForTimeout(200); if (!(await ev(() => __kf.S.eggs.egg === 1))) errs.push('ซื้อไข่สุ่มไม่ได้'); await ev(() => __kf.nav('farm'));
-  // 2) ฟักได้ชนิดที่มีแล้ว → เศษ 40 (บังคับสุ่มได้ปุยใบด้วย Math.random = 0)
+  // 2) ฟักได้ชนิดที่มีแล้ว → เศษ 40 (บังคับสุ่มได้เม็ดจุ๋มด้วย Math.random = 0)
   await ev(() => { const S = __kf.S, o = S.objs.find(q => q.k === 'nest'); S.eggs.egg = 0; o.egg = 'egg'; o.at = 0; Math.random0 = Math.random; Math.random = () => 0; __kf.nestUse(o); Math.random = Math.random0 }); await p.waitForTimeout(2400); await shot('p2-dup');
   if (!(await ev(() => document.getElementById('hatch').innerText.includes('เศษ +40') && __kf.S.shard[0] === 40 && __kf.S.pets.length === 1))) errs.push('ได้ซ้ำแล้วไม่เป็นเศษ 40'); await p.click('#hOk'); await p.waitForTimeout(400);
-  // 3) หน้าสัตว์: ปุยใบตันขอบเทา + เศษพอแลกไฟจุก
+  // 3) หน้าสัตว์: เม็ดจุ๋มตันขอบเทา + เศษพอแลกถ่านแดง
   await ev(() => { const S = __kf.S, q = S.pets[0]; __kf.petLogic.gainExp(S, q.id, 1e6); S.shard[0] = 160; S.shard[1] = 40; __kf.petsPop() }); await p.waitForTimeout(300); await shot('p3-pets');
-  { const t = await modal(); if (!/Lv 10\/10/.test(t) || !t.includes('เลเวลตัน') || t.includes('แลกไฟจุก')) errs.push('หน้าสัตว์ไม่แสดงเพดาน/ตัน (หรือยังมีช่องแลก): ' + t.slice(0, 200)) }
-  await p.click('[data-fd]'); await p.waitForTimeout(200); if ((await modal()).includes('ป้อนปุยใบ')) errs.push('ตันขอบแล้วยังเปิดหน้าป้อนอาหาร');
+  { const t = await modal(); if (!/Lv 10\/10/.test(t) || !t.includes('เลเวลตัน') || t.includes('แลกถ่านแดง')) errs.push('หน้าสัตว์ไม่แสดงเพดาน/ตัน (หรือยังมีช่องแลก): ' + t.slice(0, 200)) }
+  await p.click('[data-fd]'); await p.waitForTimeout(200); if ((await modal()).includes('ป้อนเม็ดจุ๋ม')) errs.push('ตันขอบแล้วยังเปิดหน้าป้อนอาหาร');
   for (let i = 0; i < 4; i++) { await p.click('[data-up]'); await p.waitForTimeout(150) }
   if (!(await ev(() => { const q = __kf.S.pets[0]; return q.b === 1 && q.st === 0 && q.lv === 11 && __kf.S.shard[0] === 0 }))) errs.push('อัป 4 ครั้งแล้วไม่เลื่อนขอบเขียว'); await shot('p4-green');
   // แลกน้องด้วยเศษ = หัวข้อใหม่ในร้าน (ร้าน → 🧩 แลกน้อง)
   await ev(() => { document.getElementById('modal').classList.remove('on'); __kf.nav('build') }); await p.click('[data-cat="trade"]'); await p.waitForTimeout(300); await shot('p4b-shop-trade');
-  if (!(await ev(() => { const t = document.getElementById('buildBar').innerText; return t.includes('ไฟจุก') && t.includes('40/40') && t.includes('แบบแปลน') }))) errs.push('ร้าน → 🧩 แลกน้อง ไม่แสดงไฟจุก/ชนิดที่ล็อก');
-  await p.click('[data-tr="1"]'); await p.waitForTimeout(2400); if (!(await ev(() => __kf.S.pets.some(q => q.sp === 1) && __kf.S.shard[1] === 0))) errs.push('แลกไฟจุกด้วยเศษไม่ได้'); await shot('p5-trade');
-  await p.click('#hOk'); await p.waitForTimeout(300); if (await ev(() => !!document.querySelector('[data-tr="1"]'))) errs.push('แลกแล้วร้านยังแสดงช่องแลกไฟจุก'); await ev(() => __kf.nav('farm')); await ev(() => __kf.petsPop()); await p.waitForTimeout(200); await shot('p6-pets2');
+  if (!(await ev(() => { const t = document.getElementById('buildBar').innerText; return t.includes('ถ่านแดง') && t.includes('40/40') && t.includes('แบบแปลน') }))) errs.push('ร้าน → 🧩 แลกน้อง ไม่แสดงถ่านแดง/ชนิดที่ล็อก');
+  await p.click('[data-tr="1"]'); await p.waitForTimeout(2400); if (!(await ev(() => __kf.S.pets.some(q => q.sp === 1) && __kf.S.shard[1] === 0))) errs.push('แลกถ่านแดงด้วยเศษไม่ได้'); await shot('p5-trade');
+  await p.click('#hOk'); await p.waitForTimeout(300); if (await ev(() => !!document.querySelector('[data-tr="1"]'))) errs.push('แลกแล้วร้านยังแสดงช่องแลกถ่านแดง'); await ev(() => __kf.nav('farm')); await ev(() => __kf.petsPop()); await p.waitForTimeout(200); await shot('p6-pets2');
   await b.close(); if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');
 })();

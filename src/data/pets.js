@@ -1,12 +1,32 @@
 // KEALEE FARM · ข้อมูลสัตว์เลี้ยง · ไข่ · อาหาร (ผู้ออกแบบ 3 ธ.ค.: ไข่ระดับตายตัว · อาหารซื้อจากร้านอย่างเดียว · ไม่มีระบบจับ)
-// sp = ลำดับใน PETS (src/art/creatures.js)
+// sp = ลำดับใน SPECIES (= PETS ใน src/art/creatures.js)
 // ระบบน้อง (ผู้ออกแบบ 4 ธ.ค.): ระดับติดตัวชนิด · ไข่ = สุ่มชนิด (เกิด Lv 1 ขอบเทา) · ได้ชนิดที่มีแล้ว = เศษ 40 · เศษแลกน้อง/อัปดาว
 // rar = ระดับ (B R E L) · bp = ต้องมีแบบแปลนจากด่านก่อนถึงจะสุ่มได้/แลกได้
+// ภูตจากฟาร์ม 60 ตัว (ผู้ออกแบบ 4 ธ.ค.) · ภาพ src/art/monsters.js · 0–5 = ที่นั่งของน้อง 6 ตัวเดิม (เซฟเก่าเปลี่ยนแค่หน้าตา) · ต่อท้ายเท่านั้น ห้ามสลับลำดับ
+// แบบแปลน: Rare = k1a2 · Epic = k1a3 · Legendary = k1boss
 export const SPECIES = [
-  { name: 'ปุยใบ', el: 'leaf', ic: '🌱', rar: 'B' }, { name: 'ไฟจุก', el: 'fire', ic: '🔥', rar: 'B' }, { name: 'ฟองฟู', el: 'water', ic: '💧', rar: 'B' },
-  { name: 'หินปุ่ม', el: 'earth', ic: '🪨', rar: 'R', bp: 'k1a3' }, { name: 'ปีกฟ้า', el: 'wind', ic: '🌪️', rar: 'R', bp: 'k1a2' }, { name: 'ประกาย', el: 'bolt', ic: '⚡', rar: 'E', bp: 'k1boss' },
+  { name: 'เม็ดจุ๋ม', el: 'leaf', ic: '🌱', rar: 'B' }, { name: 'ถ่านแดง', el: 'fire', ic: '🔥', rar: 'B' }, { name: 'หยดใส', el: 'water', ic: '💧', rar: 'B' },
+  { name: 'หินคริสตัล', el: 'earth', ic: '🪨', rar: 'R', bp: 'k1a2' }, { name: 'กังหันลม', el: 'wind', ic: '🌪️', rar: 'R', bp: 'k1a2' }, { name: 'หุ่นยนต์ฟาร์ม', el: 'bolt', ic: '⚡', rar: 'E', bp: 'k1a3' },
+  { name: 'ถั่วงอก', el: 'leaf', ic: '🌱', rar: 'B' }, { name: 'แครอทจิ๊บ', el: 'leaf', ic: '🌱', rar: 'B' }, { name: 'เห็ดฟางน้อย', el: 'leaf', ic: '🌱', rar: 'B' },
+  { name: 'กะหล่ำบอล', el: 'leaf', ic: '🌱', rar: 'R', bp: 'k1a2' }, { name: 'ฟักทองป่วน', el: 'leaf', ic: '🌱', rar: 'R', bp: 'k1a2' }, { name: 'กระบองเพชรตุ้ย', el: 'leaf', ic: '🌱', rar: 'R', bp: 'k1a2' },
+  { name: 'ต้นกล้ายักษ์', el: 'leaf', ic: '🌱', rar: 'E', bp: 'k1a3' }, { name: 'ทานตะวันสาว', el: 'leaf', ic: '🌱', rar: 'E', bp: 'k1a3' }, { name: 'ราชาฟักทอง', el: 'leaf', ic: '🌱', rar: 'L', bp: 'k1boss' },
+  { name: 'ไม้ขีดจิ๋ว', el: 'fire', ic: '🔥', rar: 'B' }, { name: 'พริกจี๊ด', el: 'fire', ic: '🔥', rar: 'B' }, { name: 'เทียนหอม', el: 'fire', ic: '🔥', rar: 'B' },
+  { name: 'หม้อดินเดือด', el: 'fire', ic: '🔥', rar: 'R', bp: 'k1a2' }, { name: 'เตาถ่านซิ่ง', el: 'fire', ic: '🔥', rar: 'R', bp: 'k1a2' }, { name: 'ตะเกียงจ้า', el: 'fire', ic: '🔥', rar: 'R', bp: 'k1a2' },
+  { name: 'กาไฟพ่น', el: 'fire', ic: '🔥', rar: 'E', bp: 'k1a3' }, { name: 'นกฟางเพลิง', el: 'fire', ic: '🔥', rar: 'E', bp: 'k1a3' }, { name: 'ราชาเตาอบ', el: 'fire', ic: '🔥', rar: 'L', bp: 'k1boss' },
+  { name: 'ฟองฟุ้ง', el: 'water', ic: '💧', rar: 'B' }, { name: 'เมฆฝนน้อย', el: 'water', ic: '💧', rar: 'B' }, { name: 'ถังจ๋อม', el: 'water', ic: '💧', rar: 'B' },
+  { name: 'บัวรดน้ำ', el: 'water', ic: '💧', rar: 'R', bp: 'k1a2' }, { name: 'น้ำแข็งก้อน', el: 'water', ic: '💧', rar: 'R', bp: 'k1a2' }, { name: 'บ่อน้ำเดิน', el: 'water', ic: '💧', rar: 'R', bp: 'k1a2' },
+  { name: 'งูสายยาง', el: 'water', ic: '💧', rar: 'E', bp: 'k1a3' }, { name: 'น้ำพุร่า', el: 'water', ic: '💧', rar: 'E', bp: 'k1a3' }, { name: 'ราชาโอ่ง', el: 'water', ic: '💧', rar: 'L', bp: 'k1boss' },
+  { name: 'กรวดกลิ้ง', el: 'earth', ic: '🪨', rar: 'B' }, { name: 'ดินปั้นป๊อก', el: 'earth', ic: '🪨', rar: 'B' }, { name: 'อิฐจิ๋ว', el: 'earth', ic: '🪨', rar: 'B' },
+  { name: 'มันฝรั่งซุ่ม', el: 'earth', ic: '🪨', rar: 'B' }, { name: 'กระถางน้อย', el: 'earth', ic: '🪨', rar: 'R', bp: 'k1a2' }, { name: 'พลั่วจอมขุด', el: 'earth', ic: '🪨', rar: 'R', bp: 'k1a2' },
+  { name: 'หุ่นอิฐ', el: 'earth', ic: '🪨', rar: 'E', bp: 'k1a3' }, { name: 'กองหินเรียง', el: 'earth', ic: '🪨', rar: 'E', bp: 'k1a3' }, { name: 'ราชาภูผา', el: 'earth', ic: '🪨', rar: 'L', bp: 'k1boss' },
+  { name: 'กังหันจิ๋ว', el: 'wind', ic: '🌪️', rar: 'B' }, { name: 'ขนนกปลิว', el: 'wind', ic: '🌪️', rar: 'B' }, { name: 'ว่าวจุฬา', el: 'wind', ic: '🌪️', rar: 'B' },
+  { name: 'เมฆปุย', el: 'wind', ic: '🌪️', rar: 'B' }, { name: 'หุ่นไล่กา', el: 'wind', ic: '🌪️', rar: 'R', bp: 'k1a2' }, { name: 'ถุงลมพลิ้ว', el: 'wind', ic: '🌪️', rar: 'R', bp: 'k1a2' },
+  { name: 'พายุหมุน', el: 'wind', ic: '🌪️', rar: 'E', bp: 'k1a3' }, { name: 'ร่มเหินลม', el: 'wind', ic: '🌪️', rar: 'E', bp: 'k1a3' }, { name: 'ราชาเมฆา', el: 'wind', ic: '🌪️', rar: 'L', bp: 'k1boss' },
+  { name: 'หลอดไฟปิ๊ง', el: 'bolt', ic: '⚡', rar: 'B' }, { name: 'ถ่านจิ๊ด', el: 'bolt', ic: '⚡', rar: 'B' }, { name: 'หิ่งห้อยในโหล', el: 'bolt', ic: '⚡', rar: 'B' },
+  { name: 'ปลั๊กซน', el: 'bolt', ic: '⚡', rar: 'B' }, { name: 'วิทยุเก่า', el: 'bolt', ic: '⚡', rar: 'R', bp: 'k1a2' }, { name: 'ไดนาโมหมุน', el: 'bolt', ic: '⚡', rar: 'R', bp: 'k1a2' },
+  { name: 'แม่เหล็กดูด', el: 'bolt', ic: '⚡', rar: 'R', bp: 'k1a2' }, { name: 'เสาไฟซ่า', el: 'bolt', ic: '⚡', rar: 'E', bp: 'k1a3' }, { name: 'ราชาสายฟ้า', el: 'bolt', ic: '⚡', rar: 'L', bp: 'k1boss' },
 ];
-export const ELEM = { leaf: 'ใบไม้', fire: 'ไฟ', water: 'น้ำ', earth: 'ดิน', wind: 'ลม', bolt: 'สายฟ้า' };
+export const ELEM = { leaf: 'พืช', fire: 'ไฟ', water: 'น้ำ', earth: 'ดิน', wind: 'ลม', bolt: 'สายฟ้า' };
 // ระดับ: ป้ายตัวอักษรมุมการ์ด (ไม่ใช้สีขอบ) · trade = เศษที่ใช้แลกน้อง 1 ตัว
 export const RAR = { B: { name: 'Basic', tag: 'B', col: '#7a8692', trade: 40 }, R: { name: 'Rare', tag: 'R', col: '#2a80c8', trade: 80 }, E: { name: 'Epic', tag: 'E', col: '#8a3ac8', trade: 120 }, L: { name: 'Legendary', tag: 'L', col: '#d08a00', trade: 160 } };
 // ขอบ = เพดานเลเวล · ขอบละ 3 ดาว · อัป 1 ครั้ง = 40 เศษ (ครั้งที่ 4 = เลื่อนขอบ) · ดาวละพลัง +5% (สะสม) · ทอง ★3 = สูงสุด

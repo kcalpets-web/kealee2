@@ -34,11 +34,11 @@ for (const [kid, L] of Object.entries(STAGES)) L.forEach((st, i) => { ok(st.q &&
 { const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 15 }, 0)], [BL.foeUnit('stump', 1, 0, { gm: { hp: 60, pow: .2 } })]), u = B.units[0], k = u.skills[3], my = () => { while (!B.over && BL.curSide(B) !== 'a') BL.act(B, BL.ai(B)) };
   ok(u.mp === undefined && BL.ready(u, 3) && k.cd > 0, 'ไม่มี MP · ท่าแรงพร้อมตั้งแต่ต้น'); my(); BL.act(B, { t: 'skill', i: 3 }); my(); ok(!BL.ready(u, 3) && u.cd[3] === k.cd && BL.ready(u, 0), 'ใช้แล้วติดคูลดาวน์ ' + u.cd);
   const r = B.round; BL.act(B, { t: 'skill', i: 3 }); ok(B.round > r || B.over || BL.curSide(B) !== 'a', 'กดท่าที่ติดคูลดาวน์ = ใช้ท่าพื้นฐานแทน'); for (let i = 1; i < k.cd; i++) { my(); BL.act(B, { t: 'skill', i: 0 }) } my(); ok(BL.ready(u, 3), 'ครบคูลดาวน์ใช้ได้อีก') }
-// เศษน้องจากด่าน: ชนะหัวหน้า = 4 ชิ้น · ด่านละครั้งต่อสัปดาห์ (จันทร์) · 1–10 ปุยใบ · 11–20 ไฟจุก · 21–30 ฟองฟู
+// เศษน้องจากด่าน: ชนะหัวหน้า = 4 ชิ้น · ด่านละครั้งต่อสัปดาห์ (จันทร์) · 1–10 เม็ดจุ๋ม · 11–20 ถ่านแดง · 21–30 หยดใส
 { const s = {}, mon = new Date(2026, 11, 7, 9).getTime(), sun = new Date(2026, 11, 13, 23).getTime(), nmon = new Date(2026, 11, 14, 0, 1).getTime();
   ok(SL.weekKey(mon) === SL.weekKey(sun) && SL.weekKey(nmon) !== SL.weekKey(sun), 'สัปดาห์เริ่มวันจันทร์');
-  ok(SL.shardSp('k1', 1) === 0 && SL.shardSp('k1', 10) === 0 && SL.shardSp('k1', 11) === 1 && SL.shardSp('k1', 15) === 1, 'ด่าน 1–10 ปุยใบ · 11+ ไฟจุก');
-  const a = SL.claimShard(s, 'k1', 1, mon); ok(a && a.sp === 0 && a.n === 4 && s.shard[0] === 4, 'ชนะหัวหน้า → เศษปุยใบ 4');
+  ok(SL.shardSp('k1', 1) === 0 && SL.shardSp('k1', 10) === 0 && SL.shardSp('k1', 11) === 1 && SL.shardSp('k1', 15) === 1, 'ด่าน 1–10 เม็ดจุ๋ม · 11+ ถ่านแดง');
+  const a = SL.claimShard(s, 'k1', 1, mon); ok(a && a.sp === 0 && a.n === 4 && s.shard[0] === 4, 'ชนะหัวหน้า → เศษเม็ดจุ๋ม 4');
   ok(!SL.claimShard(s, 'k1', 1, sun) && s.shard[0] === 4, 'เล่นซ้ำสัปดาห์เดียวกันไม่ได้เศษ'); ok(SL.claimShard(s, 'k1', 2, sun), 'ด่านอื่นยังได้');
-  ok(SL.claimShard(s, 'k1', 1, nmon) && s.shard[0] === 12, 'สัปดาห์ใหม่ได้อีก'); ok(SL.claimShard(s, 'k1', 12, mon).sp === 1 && s.shard[1] === 4, 'ด่าน 12 → เศษไฟจุก'); ok(SL.shardSp('k2', 31) === null || SL.gNum('k2', 31) <= 30, 'ด่าน 31+ ยังไม่แจก'); ok([31, 45].every(g => [0, 1, 2][Math.floor((g - 1) / 10)] === undefined), '31+ ไม่มีชนิด') }
+  ok(SL.claimShard(s, 'k1', 1, nmon) && s.shard[0] === 12, 'สัปดาห์ใหม่ได้อีก'); ok(SL.claimShard(s, 'k1', 12, mon).sp === 1 && s.shard[1] === 4, 'ด่าน 12 → เศษถ่านแดง'); ok(SL.shardSp('k2', 31) === null || SL.gNum('k2', 31) <= 30, 'ด่าน 31+ ยังไม่แจก'); ok([31, 45].every(g => [0, 1, 2][Math.floor((g - 1) / 10)] === undefined), '31+ ไม่มีชนิด') }
 if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');

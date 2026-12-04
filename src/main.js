@@ -167,8 +167,8 @@ function stagePop(kid, n) {
     <div class="s" style="text-align:center;margin:2px 0 6px">🗺️ แผนที่สุ่มใหม่ทุกครั้ง · สำรวจ ${RUN_SEC / 60} นาที · นาทีสุดท้ายมอนสเตอร์วิ่งเข้าหา<br>ชนะหัวหน้า = จบด่านทันที · ทำเควสรองก่อนไปหาหัวหน้า</div>
     <div class="s" style="margin:6px 2px 4px">เควส = ดาว (ต้องทำเควสหลักถึงผ่าน)</div>${cond}
     <div class="s" style="margin:8px 2px 4px">${st.g ? (st.boss ? 'บอส' : 'ตัวคุม') : 'หัวหน้าด่าน'} (ออกมาทีละตัว · ภายใน ${LEAD_CAP(st)} เทิร์น)</div><div class="grid">${foes}</div>
-    <div class="s" style="margin:8px 2px 4px">รางวัล</div><div class="row" style="background:#fff3c8"><span class="ic">🎒</span><div><b>ของที่เก็บได้ในด่าน</b><div class="s">วัตถุดิบเด่น ${M.ic} ${M.name}${b ? '' : ` · ผ่านครั้งแรก 🪙 +${FIRST_COIN(n, st)}${st.bp ? ' · 📜 แบบแปลน' : ''}`}</div></div></div>${(() => { const sp = SL.shardSp(kid, n), ok = SL.shardReady(S, kid, n); if (sp == null) return ''; return `<div class="row" style="background:#f4ecff"><span class="ic">${SPECIES[sp].ic}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} ×${STAGE_SHARD}</b><div class="s">ชนะหัวหน้าด่าน · ด่านละครั้งต่อสัปดาห์ · ${ok ? 'สัปดาห์นี้ยังไม่ได้รับ' : '✓ รับแล้ว · รีเซ็ตวันจันทร์'}</div></div></div>` })()}
-    <div class="s" style="margin:8px 2px 4px">ทีม</div><div style="display:flex;gap:6px">${team.map(p => `<span class="pill">${SPECIES[p.sp].ic} Lv ${p.lv}</span>`).join('')}</div>
+    <div class="s" style="margin:8px 2px 4px">รางวัล</div><div class="row" style="background:#fff3c8"><span class="ic">🎒</span><div><b>ของที่เก็บได้ในด่าน</b><div class="s">วัตถุดิบเด่น ${M.ic} ${M.name}${b ? '' : ` · ผ่านครั้งแรก 🪙 +${FIRST_COIN(n, st)}${st.bp ? ' · 📜 แบบแปลน' : ''}`}</div></div></div>${(() => { const sp = SL.shardSp(kid, n), ok = SL.shardReady(S, kid, n); if (sp == null) return ''; return `<div class="row" style="background:#f4ecff"><span class="ic">${pic(sp)}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} ×${STAGE_SHARD}</b><div class="s">ชนะหัวหน้าด่าน · ด่านละครั้งต่อสัปดาห์ · ${ok ? 'สัปดาห์นี้ยังไม่ได้รับ' : '✓ รับแล้ว · รีเซ็ตวันจันทร์'}</div></div></div>` })()}
+    <div class="s" style="margin:8px 2px 4px">ทีม</div><div style="display:flex;gap:6px">${team.map(p => `<span class="pill">${pic(p.sp, 22)} Lv ${p.lv}</span>`).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big off" data-x style="flex:1">ปิด</div><div class="btn big" data-go style="flex:2">🗺️ ออกสำรวจ</div></div>`,
     e => { if (e.target.closest('[data-go]')) { close(); startStage(kid, n) } });
 }
@@ -227,7 +227,7 @@ function exEnd() {
   if (rec.first) { const bonus = FIRST_COIN(n, st); got.coin = (got.coin || 0) + bonus; extra += `<div class="s" style="text-align:center">🪙 รวมโบนัสผ่านครั้งแรก +${bonus}</div>`;
     if (st.bp) { const keys = F.grantBlueprint(S, st.bp); navBadge(); extra += `<div class="row" style="background:#fff3c8"><span class="ic">📜</span><div style="flex:1"><b>ได้แบบแปลน!</b><div class="s">${keys && keys.length ? 'ปลดล็อก: ' + shopItems().filter(q => q.it.bp === st.bp).map(q => q.ic + ' ' + q.nm).join(' · ') + ' (ดูที่ 🛒 ร้าน)' : 'บันทึกแล้ว'}</div></div></div>` } }
   if (res.ok && SL.shardSp(kid, n) != null) { const sh = SL.claimShard(S, kid, n), sp = SL.shardSp(kid, n);
-    extra += sh ? `<div class="row" style="background:#f4ecff"><span class="ic">${SPECIES[sp].ic}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} +${sh.n}</b><div class="s">มี ${S.shard[sp]} ชิ้น · ${PL.has(S, sp) ? 'ใช้อัปดาวที่ 🐾' : `แลกน้องได้ที่ 🛒 → 🧩 (ต้องใช้ ${PL.tradeCost(sp)})`}</div></div></div>`
+    extra += sh ? `<div class="row" style="background:#f4ecff"><span class="ic">${pic(sp)}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} +${sh.n}</b><div class="s">มี ${S.shard[sp]} ชิ้น · ${PL.has(S, sp) ? 'ใช้อัปดาวที่ 🐾' : `แลกน้องได้ที่ 🛒 → 🧩 (ต้องใช้ ${PL.tradeCost(sp)})`}</div></div></div>`
       : `<div class="s" style="text-align:center;margin-top:6px">🧩 เศษ${SPECIES[sp].name}ของด่านนี้รับแล้วสัปดาห์นี้ · รีเซ็ตวันจันทร์</div>` }
   for (const [k, v] of Object.entries(got)) S.inv[k] = (S.inv[k] || 0) + v; save(S);
   const cond = run.q.map((q, i) => `<div class="scond ${res.ok && EL.done(q) ? 'on' : ''}"><i>★</i>${EL.qText(q)} <span class="s">${Math.min(q.n, q.need)}/${q.need}</span></div>`).join(''), cells = itemCells(got);
@@ -550,9 +550,25 @@ function onBuildTap(x, z, o) {
 // ---------- สัตว์เลี้ยง ----------
 const petName = p => SPECIES[p.sp].name;
 // แลกน้องด้วยเศษ (ผู้ออกแบบ 4 ธ.ค.: อยู่ที่กาชา = ร้าน → 🥚 ไข่) · ชนิดที่ยังไม่มี (เปิดแล้ว หรือมีเศษอยู่)
-const tradeCards = () => SPECIES.map((q, sp) => sp).filter(sp => !PL.has(S, sp)).map(sp => { const n = (S.shard || {})[sp] || 0, c = PL.tradeCost(sp), open = PL.spOpen(S, sp), ok = n >= c && open;
-  return `<div class="it trd ${ok ? '' : 'poor'} ${open ? '' : 'bp'}" data-tr="${sp}"><b>${open ? SPECIES[sp].ic : '📜'}${rtag(sp)}</b><div>${SPECIES[sp].name}</div><small>${open ? `🧩 ${n}/${c}` : lockTxt({ bp: SPECIES[sp].bp, from: BLUEPRINTS[SPECIES[sp].bp].from })}</small>${open ? `<i class="tbar"><i style="width:${Math.min(100, n / c * 100)}%"></i></i>` : ''}</div>` }).join('');
+const RORD = { B: 0, R: 1, E: 2, L: 3 };
+const tradeCards = () => SPECIES.map((q, sp) => sp).filter(sp => !PL.has(S, sp)).sort((x, y) => (PL.spOpen(S, y) - PL.spOpen(S, x)) || (RORD[SPECIES[x].rar] - RORD[SPECIES[y].rar]) || x - y).map(sp => { const n = (S.shard || {})[sp] || 0, c = PL.tradeCost(sp), open = PL.spOpen(S, sp), ok = n >= c && open;
+  return `<div class="it trd ${ok ? '' : 'poor'} ${open ? '' : 'bp'}" data-tr="${sp}"><b>${open ? pic(sp, 40) : '📜'}${rtag(sp)}</b><div>${SPECIES[sp].name}</div><small>${open ? `🧩 ${n}/${c}` : lockTxt({ bp: SPECIES[sp].bp, from: BLUEPRINTS[SPECIES[sp].bp].from })}</small>${open ? `<i class="tbar"><i style="width:${Math.min(100, n / c * 100)}%"></i></i>` : ''}</div>` }).join('');
 const oddsTxt = e => Object.entries(e.odds).filter(([, w]) => w > 0).map(([r, w]) => `${RAR[r].tag}${w}%`).join(' ');
+// รูปน้องบนการ์ด: วาดจากโมเดลจริงครั้งเดียวแล้วเก็บไว้ (renderer เล็กแยก · ปิดเส้นขอบเพราะภาพเล็ก)
+const PIC = {}; let picR = null, picSc = null, picCam = null;
+function picUrl(sp) {
+  if (PIC[sp]) return PIC[sp];
+  try {
+    if (!picR) { picR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); picR.setPixelRatio(1); picR.setSize(128, 128); picR.setClearColor(0, 0);
+      picSc = new THREE.Scene(); picSc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); picSc.add(d);
+      picCam = new THREE.OrthographicCamera(-.6, .6, .6, -.6, .1, 20); picCam.position.set(1.2, 1.5, 3.2); picCam.lookAt(0, .5, 0) }
+    const g = new THREE.Group(), box = new THREE.Box3(), v = new THREE.Vector3(); g.add(model(THREE, PETS[sp][2](), { shadow: 0, line: false })); g.rotation.y = -.25; g.updateMatrixWorld(true);
+    box.setFromObject(g); box.getSize(v); g.scale.setScalar(1 / Math.max(v.x, v.y, v.z)); g.updateMatrixWorld(true); box.setFromObject(g); box.getCenter(v); g.position.sub(v).add(new THREE.Vector3(0, .5, 0));
+    picSc.add(g); picR.render(picSc, picCam); PIC[sp] = picR.domElement.toDataURL(); picSc.remove(g); g.traverse(o => o.geometry && o.geometry.dispose());
+  } catch (e) { return '' }
+  return PIC[sp];
+}
+const pic = (sp, px = 34) => { const u = picUrl(sp); return u ? `<img class="pic" src="${u}" style="width:${px}px;height:${px}px">` : SPECIES[sp].ic };
 const rtag = sp => { const r = RAR[SPECIES[sp].rar]; return `<span class="rtag" style="background:${r.col}">${r.tag}</span>` };
 const starTxt = p => `<span class="pstar" style="color:${BORDER[p.b || 0].col}">${'★'.repeat(p.st || 0)}${'☆'.repeat(STARS - (p.st || 0))}</span>`;
 // เลือกสัตว์ตัวแรก (หลังสร้างชาวสวน) → ฉากฟักไข่ → เข้าเกม
@@ -590,7 +606,7 @@ function nestUse(o) {
 function petsPop() {
   PL.ensure(S); const list = S.pets.slice().sort((a, b) => (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || b.lv - a.lv), sh = sp => S.shard[sp] || 0;
   const cards = list.map(p => { const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, nextB = (p.st || 0) >= STARS;
-    return `<div class="row pcard" style="border-color:${B.col}"><span class="ic">${SPECIES[p.sp].ic}${rtag(p.sp)}</span><div style="flex:1;min-width:0"><b>${petName(p)} · Lv ${p.lv}/${cap}</b> ${starTxt(p)}
+    return `<div class="row pcard" style="border-color:${B.col}"><span class="ic">${pic(p.sp)}${rtag(p.sp)}</span><div style="flex:1;min-width:0"><b>${petName(p)} · Lv ${p.lv}/${cap}</b> ${starTxt(p)}
       <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]} · 🧩 ${sh(p.sp)}${full ? ' · <b style="color:#d0702a">เลเวลตัน ต้องเลื่อนขอบ</b>' : ''}</div><div class="bar" style="width:100%;margin-top:3px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div></div>
       <div style="display:flex;flex-direction:column;gap:4px"><div class="btn ${on ? '' : 'blue'}" data-tm="${p.id}" style="padding:4px 8px;font-size:12px">${on ? '✓ ทีม' : '＋ ทีม'}</div><div class="btn ${full ? 'off' : ''}" data-fd="${p.id}" style="padding:4px 8px;font-size:12px">🍪 ป้อน</div>
       <div class="btn ${canUp ? 'gold' : 'off'}" data-up="${p.id}" style="padding:4px 8px;font-size:12px">${top ? 'สูงสุด' : (nextB ? '⬆ ขอบ' : '★ อัป') + ' 🧩' + UP_SHARD}</div></div></div>` }).join('');

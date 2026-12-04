@@ -7,7 +7,7 @@
 <script type="module">
 import * as THREE from '../../lib/three.module.min.js';
 import { model, setLineRes } from '../../src/art/kit.js';
-import { MONSTERS, EL_INFO } from './monsters60.js';
+import { MONSTERS, EL_INFO } from '../../src/art/monsters.js';
 const RC = { B: ['Basic', '#8a949e'], R: ['Rare', '#3aa0e8'], E: ['Epic', '#9a5ae0'], L: ['Legendary', '#f0a010'] };
 const SZ = 192, R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(SZ, SZ); R.setClearColor(0, 0);
 setLineRes(SZ * .6, SZ * .6);

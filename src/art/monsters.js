@@ -1,7 +1,7 @@
 // KEALEE FARM · ตัวอย่างภูตจากฟาร์ม 60 ตัว (ผู้ออกแบบ 4 ธ.ค.: น้องเป็นมอนสเตอร์ ไม่ใช่สัตว์ทั่วไป)
 // แนว "ภูตจากฟาร์ม": ของในฟาร์ม/บ้านที่ได้พลังธาตุ · ธาตุละ 10 ตัว: Basic 4 · Rare 3 · Epic 2 · Legendary 1
-// ยังไม่ขึ้นเกม (ห้องตัวอย่าง) · หน่วยเต็มขนาด (P = part ของ kit.js) · พื้น y = 0 · หน้าหันทาง +z
-import { part as P, PARTS } from '../../src/art/kit.js';
+// ผู้ออกแบบ 4 ธ.ค.: เก็บครบ 60 ตัว ใส่ไข่สุ่ม · ลำดับในเกมอยู่ที่ SPECIES (src/data/pets.js) · ภาพหาตามชื่อ (MON_ART) · หน่วยเต็มขนาด (P = part ของ kit.js) · พื้น y = 0 · หน้าหันทาง +z
+import { part as P, PARTS } from './kit.js';
 const D = 0x2a1e22, W = 0xffffff, PK = 0xff9a90, GOLD = 0xffc83a;
 const at = (parts, [x, y, z] = [0, 0, 0], s = 1) => parts.map(q => ({ ...q, z: q.z.map(v => v * s), p: [q.p[0] * s + x, q.p[1] * s + y, q.p[2] * s + z] }));
 
@@ -101,3 +101,4 @@ export const MONSTERS = [
   { n: 'ราชาสายฟ้า', el: 'bolt', r: 'L', c: 'หอส่งไฟราชา', f: () => [P('cone', [.7, .9, .7], [0, .45, 0], 0x5a6a8a), ...[0, 1, 2].map(i => P('ring', [.6 - i * .14, .6 - i * .14, .3], [0, .3 + i * .24, 0], 0xd8a040, { r: [Math.PI / 2, 0, 0] })), P('sphere', [.44, .44, .44], [0, 1.0, 0], 0x9ae0ff), ...crown(1.2, .9), ...bolt(.44, 1.1, 0, .8, .2), ...bolt(-.44, .9, 0, .7, -.3), ...face(1.0, .21, .9, { angry: true, m: 'f', ck: false }), ...feet(.22, .04, 0x4a5a7a, 1.1)] },
 ];
 export const EL_INFO = { leaf: ['🌱', 'พืช'], fire: ['🔥', 'ไฟ'], water: ['💧', 'น้ำ'], earth: ['🪨', 'ดิน'], wind: ['🌪️', 'ลม'], bolt: ['⚡', 'สายฟ้า'] };
+export const MON_ART = Object.fromEntries(MONSTERS.map(m => [m.n, m.f]));

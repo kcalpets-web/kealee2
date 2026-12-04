@@ -1,3 +1,4 @@
+import { SPECIES } from './pets.js';
 // KEALEE FARM · ข้อมูลต่อสู้ (ผู้ออกแบบ 4–5 ธ.ค.): พาสัตว์ไป 3 ตัว · สู้ 1 ต่อ 1 เปลี่ยนตัวได้ (🎒 กระเป๋า) · ไม่มีฟื้นเลือด · สกิล 4 (Lv 1/5/10/15) · ธาตุแพ้ทาง ×1.5 · HP เต็มเองหลังจบ
 // ชนะตัวคุมพื้นที่ = ผ่านพื้นที่ (ได้ 📜 แบบแปลนชื่อเดียวกับพื้นที่ + เปิดพื้นที่ถัดไป) · สัตว์ป่าสู้ได้ ได้ EXP + ของ
 // ธาตุ: ไฟ > ใบไม้ > น้ำ > ไฟ · ดิน > สายฟ้า > ลม > ดิน
@@ -5,14 +6,17 @@ export const BEATS = { fire: 'leaf', leaf: 'water', water: 'fire', earth: 'bolt'
 export const elemMul = (a, d) => BEATS[a] === d ? 1.5 : BEATS[d] === a ? .67 : 1;
 export const RAR_MUL = { B: 1, R: 1.15, E: 1.3, L: 1.5 };
 // ค่าพลัง Lv 1 ของแต่ละสายพันธุ์ (index = SPECIES) · โตตามเลเวล: HP +15%/Lv · อื่นๆ +10%/Lv
-export const PET_STATS = [
-  { hp: 62, atk: 12, def: 11, spd: 9 },  // ปุยใบ · ใบไม้ · อึด
-  { hp: 52, atk: 15, def: 9, spd: 11 },  // ไฟจุก · ไฟ · ตีแรง
-  { hp: 56, atk: 13, def: 10, spd: 10 }, // ฟองฟู · น้ำ · สมดุล
-  { hp: 68, atk: 12, def: 13, spd: 7 },  // หินปุ่ม · ดิน · ถึก
-  { hp: 50, atk: 13, def: 9, spd: 14 },  // ปีกฟ้า · ลม · เร็ว
-  { hp: 50, atk: 15, def: 8, spd: 13 },  // ประกาย · สายฟ้า · แรง+เร็ว
-];
+const EL_STATS = {
+  leaf: { hp: 62, atk: 12, def: 11, spd: 9 },  // ใบไม้ · อึด
+  fire: { hp: 52, atk: 15, def: 9, spd: 11 },  // ไฟ · ตีแรง
+  water: { hp: 56, atk: 13, def: 10, spd: 10 }, // น้ำ · สมดุล
+  earth: { hp: 68, atk: 12, def: 13, spd: 7 },  // ดิน · ถึก
+  wind: { hp: 50, atk: 13, def: 9, spd: 14 },  // ลม · เร็ว
+  bolt: { hp: 50, atk: 15, def: 8, spd: 13 },  // สายฟ้า · แรง+เร็ว
+};
+// 60 ตัว: ค่าพื้นฐานตามธาตุ × ลักษณะเฉพาะตัว (วนตามลำดับ · 0–5 = ค่าเดิมของน้อง 6 ตัวแรก) · ผลรวมพลังใกล้เคียงกันทุกตัว
+const TILT = [{}, { hp: 1.08, atk: .95 }, { atk: 1.08, def: .94 }, { spd: 1.12, hp: .94 }, { def: 1.1, spd: .9 }, { atk: 1.05, spd: 1.05, hp: .92 }];
+export const PET_STATS = SPECIES.map((q, i) => { const b = EL_STATS[q.el], t = i < 6 ? {} : TILT[i % TILT.length]; return { hp: Math.round(b.hp * (t.hp || 1)), atk: +(b.atk * (t.atk || 1)).toFixed(1), def: +(b.def * (t.def || 1)).toFixed(1), spd: +(b.spd * (t.spd || 1)).toFixed(1) } });
 export const statAt = (b, lv, mul = 1) => ({ hp: Math.round(b.hp * (1 + .15 * (lv - 1)) * mul), atk: b.atk * (1 + .1 * (lv - 1)) * mul, def: b.def * (1 + .1 * (lv - 1)) * mul, spd: b.spd * (1 + .05 * (lv - 1)) });
 // สกิล (ผู้ออกแบบ 5 ธ.ค.: สู้ 1 ต่อ 1 · ไม่มีฟื้นเลือด): k = atk (ตี) · guard (ป้องกัน −30% ดาเมจ 2 เทิร์น) · pow = พลัง · cd = คูลดาวน์ (ใช้แล้วต้องรอกี่เทิร์นของตัวเอง · ผู้ออกแบบ 6 ธ.ค.: ไม่มี MP)
 // สกิล 4 = ท่าไม้ตาย ตีแรงสุด
