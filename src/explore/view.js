@@ -8,6 +8,7 @@ import { PETS, MOBS } from '../art/creatures.js';
 import { part as P } from '../art/kit.js';
 import { RES, DIG_SEC } from '../data/stages.js';
 
+const DENS = 1.5; /* สำรวจเหลือ 2 นาที → ของบนแผนที่ ×1.5 (ผู้ออกแบบ 5 ธ.ค.) */
 const ON_MAP = false; /* หัวหน้าไม่อยู่บนแผนที่ โผล่ตอนครบเวลา (ผู้ออกแบบ 5 ธ.ค.) */
 const CH = 12, SZ = .8, SPEED = 3.4, VIEW = 2, LEAD_D = 26, CHASE_R = 16;
 const PROTO = {
@@ -57,13 +58,13 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
     for (let i = 0; i < (meadow ? 6 : 2); i++) { const [x, z] = spot(), cc = [0xff8ab0, 0xffd04a, 0xb48aff, 0xff7a5a][Math.floor(r() * 4)]; add(M('fl' + cc, () => PROTO.flowers(cc), 0), x, z, 0) }
     if (TH().wet) for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) { const [x, z] = spot(); if (clear(x, z, 2.5)) continue; const k = r() < .6 ? 'puddle' : 'lily', o = add(M(k, SWAMP_PARTS[k], 0), x, z, 0); o.scale.setScalar(.8 + r() * .8) }
     // วัตถุดิบ (ตัน · แตะ/ดันเข้าหา = ทำงาน) · ของประจำด่านเจอบ่อยกว่า
-    for (let i = 0, n = Math.floor(.7 + r() * 1.6); i < n; i++) { const [x, z] = spot(); if (clear(x, z, 2)) continue; const u = r(), k = u < .55 ? cfg.mat : TH().side.filter(q => q !== cfg.mat)[u < .78 ? 0 : 1];
+    for (let i = 0, n = Math.floor(1 + r() * 2); i < n; i++) { const [x, z] = spot(); if (clear(x, z, 2)) continue; const u = r(), k = u < .55 ? cfg.mat : TH().side.filter(q => q !== cfg.mat)[u < .78 ? 0 : 1];
       const o = add(M('n' + NODE_OF[k], NODE_PARTS[NODE_OF[k]][0]), x, z, .42, { t: 'res', k }), ring = new THREE.Mesh(RING, RINGM); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; o.add(ring) }
     // ของซ่อน: ยิ่งไกลจากจุดเริ่มยิ่งเจอบ่อย
     const far = Math.min(1, Math.hypot(cx, cz) / 3);
-    if (r() < .12 + far * .2) { const [x, z] = spot(); if (!clear(x, z, 2)) add(M('chest', PROTO.chest), x, z, 0, { t: 'chest' }) }
-    if (r() < .18 + far * .15) { const [x, z] = spot(); if (!clear(x, z, 2)) add(M('dig', PROTO.dig, 0), x, z, 0, { t: 'dig' }) }
-    if (r() < .05 + far * .08) { const [x, z] = spot(), sp = Math.floor(r() * PETS.length), o = M('pet' + sp, PETS[sp][2], .3); o.scale.setScalar(SZ * .8); add(o, x, z, 0, { t: 'lost', sp }) }
+    if (r() < (.12 + far * .2) * DENS) { const [x, z] = spot(); if (!clear(x, z, 2)) add(M('chest', PROTO.chest), x, z, 0, { t: 'chest' }) }
+    if (r() < (.18 + far * .15) * DENS) { const [x, z] = spot(); if (!clear(x, z, 2)) add(M('dig', PROTO.dig, 0), x, z, 0, { t: 'dig' }) }
+    if (r() < (.05 + far * .08) * DENS) { const [x, z] = spot(), sp = Math.floor(r() * PETS.length), o = M('pet' + sp, PETS[sp][2], .3); o.scale.setScalar(SZ * .8); add(o, x, z, 0, { t: 'lost', sp }) }
     // มอนสเตอร์เดินเล่น (ชนิดตามด่าน · นาทีสุดท้ายวิ่งเข้าหา)
     if (!home && cfg.mobs.length) for (let i = 0, n = (r() < .55 ? 1 : 0) + (r() < .2 ? 1 : 0); i < n; i++) { const [x, z] = spot(), k = cfg.mobs[Math.floor(r() * cfg.mobs.length)], o = M('mob' + k, MOBS[k], .26); o.scale.setScalar(SZ * 1.15); add(o, x, z, 0, { t: 'mob', k, hx: x, hz: z, tx: x, tz: z, w: r() * 2 }) }
     world.add(g); return { g, items, solid };
