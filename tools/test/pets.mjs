@@ -2,21 +2,22 @@
 // ระบบ (ผู้ออกแบบ 4 ธ.ค.): ไข่สุ่มชนิด · ชนิดละ 1 ตัว · ซ้ำ = เศษ 40 · แลกน้อง B40 R80 E120 L160 · ขอบ = เพดานเลเวล · ขอบละ 3 ดาว · อัปครั้งละ 40 เศษ
 import * as P from '../../src/pets/logic.js';
 import * as F from '../../src/farm/logic.js';
+import * as AC from '../../src/ach/logic.js';
 import { EGGS, BORDER, SPECIES, petExpNeed, capOf, starsOf } from '../../src/data/pets.js';
 import { petUnit } from '../../src/battle/logic.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', {}, Math.random);
 ok(!s.objs.some(o => o.k === 'nest'), 'ฟาร์มใหม่ไม่มีรังฟักไข่ (ไข่ = กาชา เปิดเลย)');
 const p0 = P.starter(s, 1); ok(p0 && p0.sp === 1 && p0.lv === 1 && p0.b === 0 && p0.st === 0 && s.team.includes(p0.id), 'เลือกถ่านแดงเป็นตัวแรก → Lv 1 ขอบเทา เข้าทีม'); ok(!P.starter(s, 0), 'เลือกตัวแรกซ้ำไม่ได้');
-s.inv.coin = 5000; ok(!P.openEgg(s, 'egg2') && s.inv.coin === 5000, 'ไข่ทองล็อกจนถึง Lv 5');
+s.inv.gem = 5000; ok(!P.openEgg(s, 'egg2') && s.inv.gem === 5000, 'ไข่ทองล็อกจนถึง Lv 5');
 // สุ่ม: ยังไม่มีแบบแปลน = ได้แค่ Basic · มีแบบแปลนแล้วถึงจะได้ Rare/Epic
 { const got = new Set(), nB = SPECIES.filter(q => q.rar === 'B').length; for (let i = 0; i < 3000; i++) got.add(P.roll(s, 'egg', Math.random)); ok(SPECIES.length === 60 && nB === 24 && [...got].every(sp => SPECIES[sp].rar === 'B') && got.size === nB, `ไม่มีแบบแปลน → สุ่มได้เฉพาะ Basic ${got.size}/${nB} ชนิด`) }
 { const t = { ...s, bp: ['k1a2', 'k1a3', 'k1boss'] }, n = {}; for (let i = 0; i < 4000; i++) { const sp = P.roll(t, 'egg', Math.random); n[sp] = (n[sp] || 0) + 1 }
   const sum = r => Object.entries(n).filter(([sp]) => SPECIES[sp].rar === r).reduce((a, [, v]) => a + v, 0), B = sum('B'), R = sum('R'), E = sum('E'); ok(Math.abs(B / 4000 - .8) < .04 && Math.abs(R / 4000 - .17) < .03 && E > 40 && E < 200, `โอกาสไข่สุ่ม B ${B} R ${R} E ${E} (80/17/3%)`) }
 ok(SPECIES[P.roll(s, 'egg', () => .999)].rar === 'B' && P.roll(s, 'egg', () => 0) === 0, 'สุ่มขอบล่าง/บนไม่หลุด');
-const h1 = P.openEgg(s, 'egg', () => 0); ok(h1 && h1.pet && h1.pet.sp === 0 && h1.pet.lv === 1 && s.inv.coin === 5000 - EGGS.egg.coin, 'ซื้อไข่สุ่ม → เปิดเลย ได้เม็ดจุ๋ม (ชนิดใหม่) Lv 1 · จ่าย 300');
-{ const c = s.inv.coin; s.eggs.egg = 1; const q = P.openEgg(s, 'egg', () => .5); ok(q && s.eggs.egg === 0 && s.inv.coin === c, 'มีไข่ในกระเป๋า → เปิดฟรีก่อน'); if (q.pet) { s.pets = s.pets.filter(p => p !== q.pet); s.team = s.team.filter(id => id !== q.pet.id) } else s.shard[q.sp] -= 40 }
-{ const t = { ...s, inv: { coin: 10 }, eggs: {} }; ok(!P.openEgg(t, 'egg'), 'เหรียญไม่พอเปิดไม่ได้') }
+const h1 = P.openEgg(s, 'egg', () => 0); ok(h1 && h1.pet && h1.pet.sp === 0 && h1.pet.lv === 1 && s.inv.gem === 5000 - EGGS.egg.gem, 'ซื้อไข่สุ่ม → เปิดเลย ได้เม็ดจุ๋ม (ชนิดใหม่) Lv 1 · จ่าย 300');
+{ const c = s.inv.gem; s.eggs.egg = 1; const q = P.openEgg(s, 'egg', () => .5); ok(q && s.eggs.egg === 0 && s.inv.gem === c, 'มีไข่ในกระเป๋า → เปิดฟรีก่อน'); if (q.pet) { s.pets = s.pets.filter(p => p !== q.pet); s.team = s.team.filter(id => id !== q.pet.id) } else s.shard[q.sp] -= 40 }
+{ const t = { ...s, inv: { coin: 9999, gem: 9 }, eggs: {} }; ok(!P.openEgg(t, 'egg') && !P.openEgg10(t, 'egg'), 'เพชรไม่พอเปิดไม่ได้ (เหรียญใช้ไม่ได้)') }
 ok(s.team.length === 2, 'ตัวใหม่เข้าทีมอัตโนมัติ (ทีมยังไม่เต็ม)');
 // ได้ซ้ำ = เศษ 40
 const h2 = P.openEgg(s, 'egg', () => 0);
@@ -52,4 +53,19 @@ P.setTeam(s, p1.id, false); ok(!s.team.includes(p1.id), 'เอาออกจ�
 ok(BORDER.map(b => b.cap).join() === '10,15,20,25,30', 'เพดาน เทา10 เขียว15 ฟ้า20 ม่วง25 ทอง30');
 { const t = { ...s, bp: ['k1a2', 'k1a3', 'k1boss'] }; let L = 0; for (let i = 0; i < 4000; i++) if (SPECIES[P.roll(t, 'egg2', Math.random)].rar === 'L') L++; ok(L > 60 && L < 200, `ไข่ทองได้ Legendary ~3% (${L}/4000)`) }
 { const names = new Set(SPECIES.map(q => q.name)); ok(names.size === 60 && ['leaf', 'fire', 'water', 'earth', 'wind', 'bolt'].every(e => SPECIES.filter(q => q.el === e).length === 10), 'ภูต 60 ตัว ชื่อไม่ซ้ำ ธาตุละ 10') }
+// 💎 สุ่ม 10 ครั้ง · การันตี · pity (v0.15)
+{ const t = F.newFarm('ก', {}, () => .5); t.lv = 9; t.bp = ['k1a2', 'k1a3', 'k1boss']; ok(t.inv.gem === 100, 'เริ่มเกมได้ 💎100'); t.inv.gem = 90;
+  const r = P.openEgg10(t, 'egg', () => 0); ok(r && r.length === 10 && t.inv.gem === 0, '10 ครั้ง = 💎90 ได้ 10 ผล');
+  const rk = { B: 0, R: 1, E: 2, L: 3 }, sp = x => x.pet ? x.pet.sp : x.sp; ok(r.slice(0, 9).every(x => SPECIES[sp(x)].rar === 'B') && rk[SPECIES[sp(r[9])].rar] >= 1, 'ไข่สุ่ม 10 ครั้ง สุ่มได้ B ล้วน → ครั้งสุดท้ายได้ R ขึ้นไป');
+  t.inv.gem = 450; const g = P.openEgg10(t, 'egg2', () => 0); ok(g && rk[SPECIES[sp(g[9])].rar] >= 2, 'ไข่ทอง 10 ครั้ง การันตี E ขึ้นไป');
+  let n = 0, first = -1; t.inv.gem = 99999; t.pity = {}; for (let i = 0; i < 60 && first < 0; i++) { const x = P.openEgg(t, 'egg2', () => .01); n++; if (SPECIES[sp(x)].rar === 'L') first = n }
+  ok(first === EGGS.egg2.pity && t.pity.egg2 === 0, `ไข่ทองไม่ได้ L → ครั้งที่ ${EGGS.egg2.pity} ได้ L แน่นอน แล้วนับใหม่ (${first})`);
+  const u = F.newFarm('ข', {}, () => .5); u.lv = 9; ok(P.pityLeft(u, 'egg2') === 0, 'ยังไม่มีแบบแปลน L = ไม่นับ pity') }
+{ const old = F.newFarm('ค', {}, () => .5); delete old.inv.gem; F.migrate(old); ok(old.inv.gem === 100, 'เซฟเก่าได้ 💎100'); F.migrate(old); ok(old.inv.gem === 100, 'ไม่ได้ซ้ำ') }
+// 🏆 ความสำเร็จ
+{ const t = F.newFarm('ง', {}, () => .5); ok(AC.readyCount(t) === 0, 'เริ่มเกมยังไม่มีความสำเร็จ'); t.stg = { best: { 'k1-1': 3, 'k1-2': 2 } }; t.lv = 5;
+  ok(AC.ready(t, AC.ACH.find(a => a.id === 's3-k1-1')) && !AC.ready(t, AC.ACH.find(a => a.id === 's3-k1-2')), 'ด่าน 1 ครบ 3 ดาว = รับได้ · 2 ดาว = ยัง');
+  const g0 = t.inv.gem; ok(AC.claim(t, 's3-k1-1') === 10 && t.inv.gem === g0 + 10 && AC.claim(t, 's3-k1-1') === 0, 'รับ 💎10 ได้ครั้งเดียว');
+  ok(AC.claim(t, 'lv5') === 20 && !AC.claim(t, 'lv10'), 'Lv 5 = 💎20 · Lv 10 ยังไม่ได้'); ok(AC.sorted(t)[0].id !== 's3-k1-1', 'รับแล้วไม่อยู่บนสุด');
+  ok(AC.ACH.reduce((a, q) => a + q.gem, 0) === 1110, `รวมเพชรทั้งหมด ${AC.ACH.reduce((a, q) => a + q.gem, 0)}`) }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

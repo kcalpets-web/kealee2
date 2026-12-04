@@ -35,8 +35,9 @@ export const STARS = 3, UP_SHARD = 40, DUP_SHARD = 40, STAR_BONUS = .05;
 export const STARTERS = [0, 1, 2]; // เลือก 1 ตัวหลังสร้างชาวสวน
 // ไข่สุ่ม: odds = โอกาสต่อระดับ (%) · ระดับที่ยังไม่มีชนิดปลดล็อกจะถูกข้าม (เฉลี่ยโอกาสให้ระดับอื่น) · sec = เวลาฟัก · lv = ปลดล็อกตามเลเวลชาวสวน
 export const EGGS = {
-  egg: { name: 'ไข่สุ่ม', ic: '🥚', coin: 300, sec: 600, lv: 1, odds: { B: 80, R: 17, E: 3, L: 0 } },
-  egg2: { name: 'ไข่ทอง', ic: '🌟', coin: 1500, sec: 1800, lv: 5, odds: { B: 40, R: 42, E: 15, L: 3 } },
+  // 💎 เพชร (ผู้ออกแบบ 4 ธ.ค.): 1 ครั้ง gem · 10 ครั้ง ten (การันตีระดับ min10 ขึ้นไปอย่างน้อย 1) · pity = ครั้งที่ N ยังไม่ได้ L → ได้ L แน่นอน
+  egg: { name: 'ไข่สุ่ม', ic: '🥚', gem: 10, ten: 90, min10: 'R', lv: 1, odds: { B: 80, R: 17, E: 3, L: 0 } },
+  egg2: { name: 'ไข่ทอง', ic: '🌟', gem: 50, ten: 450, min10: 'E', pity: 50, lv: 5, odds: { B: 40, R: 42, E: 15, L: 3 } },
 };
 // ไข่แบบเก่า (เซฟก่อน v0.10) → ไข่สุ่มแบบใหม่
 export const OLD_EGG = { e0B: 'egg', e1B: 'egg', e2B: 'egg', e3B: 'egg', e4B: 'egg', e5B: 'egg', e0R: 'egg2', e1R: 'egg2', e2R: 'egg2' };

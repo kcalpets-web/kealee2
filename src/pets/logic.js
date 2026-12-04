@@ -13,10 +13,14 @@ export function gain(s, sp) { if (!has(s, sp)) return { pet: addPet(s, sp) }; s.
 // สัตว์ตัวแรก (ฟักทันที ไม่เสียเงิน)
 export function starter(s, sp) { ensure(s); if (s.pets.length) return null; return addPet(s, sp) }
 // สุ่มชนิดจากไข่: เลือกระดับตามโอกาส (ข้ามระดับที่ยังไม่มีชนิดเปิด) แล้วสุ่มชนิดในระดับนั้นเท่าๆ กัน
-export function roll(s, eggId, rnd = Math.random) {
-  const e = EGGS[eggId] || EGGS[OLD_EGG[eggId]] || EGGS.egg, pool = r => SPECIES.map((q, i) => i).filter(i => SPECIES[i].rar === r && spOpen(s, i));
-  const rs = Object.entries(e.odds).filter(([r, w]) => w > 0 && pool(r).length), tot = rs.reduce((a, [, w]) => a + w, 0); let u = rnd() * tot, r = rs[0][0];
-  for (const [k, w] of rs) { if ((u -= w) < 0) { r = k; break } } const ps = pool(r); return ps[Math.min(ps.length - 1, Math.floor(rnd() * ps.length))];
+const RK = { B: 0, R: 1, E: 2, L: 3 };
+const pool = (s, r) => SPECIES.map((q, i) => i).filter(i => SPECIES[i].rar === r && spOpen(s, i));
+// min = ระดับต่ำสุดที่ยอมให้ออก (การันตี 10 ครั้ง / pity) · ไม่มีชนิดเปิดในระดับนั้น = ใช้ระดับที่มี
+export function roll(s, eggId, rnd = Math.random, min) {
+  const e = EGGS[eggId] || EGGS[OLD_EGG[eggId]] || EGGS.egg, ok = ([r, w]) => w > 0 && pool(s, r).length;
+  let rs = Object.entries(e.odds).filter(ok); if (min) { const hi = rs.filter(([r]) => RK[r] >= RK[min]); if (hi.length) rs = hi; else { const top = Object.keys(RK).filter(r => pool(s, r).length && RK[r] >= RK[min]); if (top.length) rs = top.map(r => [r, 1]) } }
+  const tot = rs.reduce((a, [, w]) => a + w, 0); let u = rnd() * tot, r = rs[0][0];
+  for (const [k, w] of rs) { if ((u -= w) < 0) { r = k; break } } const ps = pool(s, r); return ps[Math.min(ps.length - 1, Math.floor(rnd() * ps.length))];
 }
 // แลกน้องด้วยเศษ (ยังไม่มีชนิดนี้ · ชนิดต้องเปิดแล้ว)
 export const tradeCost = sp => RAR[SPECIES[sp].rar].trade;
@@ -40,10 +44,22 @@ export function migrate(s) {
 }
 export function buyFood(s, k, n = 1) { const f = FOODS[k]; if (!f || lockOf(s, f) || !pay(s, { coin: f.coin * n })) return false; ensure(s).food[k] = (s.food[k] || 0) + n; return true }
 // ไข่ = กาชา (ผู้ออกแบบ 4 ธ.ค.): ซื้อแล้วเปิดเลย ไม่ต้องฟัก · มีไข่ในกระเป๋า (จากเซฟเก่า/รางวัล) ใช้ก่อน ไม่เสียเหรียญ · คืน gain() หรือ null (ล็อก/เหรียญไม่พอ)
+// สุ่ม 1 ตัว + นับ pity (ไข่ที่มี pity · นับเฉพาะตอน L เปิดแล้ว)
+export const pityLeft = (s, id) => { const e = EGGS[id]; return e && e.pity && pool(s, 'L').length ? e.pity - ((s.pity || {})[id] || 0) : 0 };
+function pull(s, id, rnd, min) {
+  const e = EGGS[id]; s.pity = s.pity || {}; const pl = pityLeft(s, id), sp = roll(s, id, rnd, pl === 1 ? 'L' : min);
+  if (pl) s.pity[id] = SPECIES[sp].rar === 'L' ? 0 : (s.pity[id] || 0) + 1; s.stat = s.stat || {}; s.stat.hatch = (s.stat.hatch || 0) + 1; return sp;
+}
 export function openEgg(s, id, rnd = Math.random) {
   const e = EGGS[id]; ensure(s); if (!e || lockOf(s, e)) return null;
-  if (s.eggs[id] > 0) s.eggs[id]--; else if (!pay(s, { coin: e.coin })) return null;
-  const sp = roll(s, id, rnd); s.stat = s.stat || {}; s.stat.hatch = (s.stat.hatch || 0) + 1; return gain(s, sp);
+  if (s.eggs[id] > 0) s.eggs[id]--; else if (!pay(s, { gem: e.gem })) return null;
+  return gain(s, pull(s, id, rnd));
+}
+// สุ่ม 10 ครั้ง (ราคา ten) · การันตีระดับ min10 ขึ้นไปอย่างน้อย 1 (ครั้งสุดท้าย) · ตัวซ้ำในชุดเดียวกัน = เศษ · คืน [{ pet } | { sp, shard }]
+export function openEgg10(s, id, rnd = Math.random) {
+  const e = EGGS[id]; ensure(s); if (!e || lockOf(s, e) || !pay(s, { gem: e.ten })) return null; const out = [];
+  for (let i = 0; i < 10; i++) { const hit = out.some(r => RK[SPECIES[r.pet ? r.pet.sp : r.sp].rar] >= RK[e.min10]); out.push(gain(s, pull(s, id, rnd, i === 9 && !hit ? e.min10 : undefined))) }
+  return out;
 }
 export function setTeam(s, petId, on) {
   ensure(s); const i = s.team.indexOf(petId);

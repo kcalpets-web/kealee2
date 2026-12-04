@@ -11,11 +11,16 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) }, ev = (f, a) => p.evaluate(f, a), modal = () => ev(() => document.getElementById('modal').innerText);
   await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600);
   // 1) ร้าน → ไข่สุ่ม
-  await ev(() => { __kf.S.inv.coin = 9999; __kf.nav('build') }); await p.click('[data-cat="egg"]'); await p.waitForTimeout(300); await shot('p1-shop-egg');
+  await ev(() => { __kf.S.inv.gem = 9999; __kf.nav('build') }); await p.click('[data-cat="egg"]'); await p.waitForTimeout(300); await shot('p1-shop-egg');
   if (!(await ev(() => document.getElementById('buildBar').innerText.includes('ไข่สุ่ม')))) errs.push('ร้านไม่มีไข่สุ่ม');
-  { const c0 = await ev(() => __kf.S.inv.coin); await ev(() => { Math.random0 = Math.random; Math.random = () => 0 }); await p.click('[data-buy="egg:egg"]'); await ev(() => { Math.random = Math.random0 }); await p.waitForTimeout(2400); await shot('p2-dup');
-    if (!(await ev(c => __kf.S.inv.coin === c - 300 && !__kf.S.eggs.egg && document.getElementById('hatch').innerText.includes('เศษ +40') && __kf.S.shard[0] === 40 && __kf.S.pets.length === 1, c0))) errs.push('แตะไข่ในร้านแล้วไม่เปิดเลย/ได้ซ้ำไม่เป็นเศษ 40');
-    await p.click('#hOk'); await p.waitForTimeout(400); if (!(await ev(() => document.querySelector('#buildBar [data-buy="egg:egg"]')))) errs.push('เปิดไข่แล้วไม่กลับหน้าร้าน'); await ev(() => __kf.nav('farm')) }
+  { const c0 = await ev(() => __kf.S.inv.gem); await ev(() => { Math.random0 = Math.random; Math.random = () => 0 }); await p.click('[data-e1="egg"]'); await ev(() => { Math.random = Math.random0 }); await p.waitForTimeout(2400); await shot('p2-dup');
+    if (!(await ev(c => __kf.S.inv.gem === c - 10 && !__kf.S.eggs.egg && document.getElementById('hatch').innerText.includes('เศษ +40') && __kf.S.shard[0] === 40 && __kf.S.pets.length === 1, c0))) errs.push('แตะไข่ในร้านแล้วไม่เปิดเลย/ได้ซ้ำไม่เป็นเศษ 40');
+    await p.click('#hOk'); await p.waitForTimeout(400); if (!(await ev(() => document.querySelector('#buildBar [data-e1="egg"]')))) errs.push('เปิดไข่แล้วไม่กลับหน้าร้าน');
+    /* 💎 10 ครั้ง */ const g0 = await ev(() => __kf.S.inv.gem); await p.click('[data-e10="egg"]'); await p.waitForTimeout(2500); await shot('p2b-ten');
+    if (!(await ev(g => __kf.S.inv.gem === g - 90 && document.querySelectorAll('#modal.on .g10 .cell').length === 10, g0))) errs.push('สุ่ม 10 ครั้งไม่ทำงาน'); await p.click('#modal [data-x]'); await p.waitForTimeout(200);
+    /* 🏆 */ await ev(() => { __kf.nav('farm'); __kf.S.stg = { best: { 'k1-1': 3 } }; __kf.S.lv = 5; __kf.sync() }); await p.waitForTimeout(300); await ev(() => document.querySelector('[data-a="ach"]').click()); await p.waitForTimeout(400); await shot('p2c-ach');
+    { const g = await ev(() => __kf.S.inv.gem); await ev(() => document.querySelector('#modal [data-ac="s3-k1-1"]').click()); await p.waitForTimeout(300); if (!(await ev(g => __kf.S.inv.gem === g + 10 && __kf.S.ach.includes('s3-k1-1'), g))) errs.push('กดรับ 💎 ความสำเร็จไม่ได้') }
+    await p.click('#modal [data-x]'); await p.waitForTimeout(200); await ev(() => __kf.nav('farm')) }
   // 3) หน้าสัตว์: เม็ดจุ๋มตันขอบเทา + เศษพอแลกถ่านแดง
   await ev(() => { const S = __kf.S, q = S.pets[0]; __kf.petLogic.gainExp(S, q.id, 1e6); S.shard[0] = 160; S.shard[1] = 40; __kf.petsPop() }); await p.waitForTimeout(300); await shot('p3-pets');
   { const t = await modal(); if (!/Lv 10\/10/.test(t) || !t.includes('เลเวลตัน') || t.includes('แลกถ่านแดง')) errs.push('หน้าสัตว์ไม่แสดงเพดาน/ตัน (หรือยังมีช่องแลก): ' + t.slice(0, 200)) }

@@ -29,7 +29,7 @@ export function walkable(s, x, z, occ = occupancy(s)) { if (!inside(s, x, z)) re
 export function newFarm(name, look, rnd = Math.random) {
   const s = {
     v: 1, name, look, lv: 1, xp: 0, chunks: [[0, 0]], rg: Date.now(), seq: 0, q: 0, stat: {}, bp: [], t: Date.now(), pos: [0.5, 1.5],
-    inv: { coin: 150, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
+    inv: { coin: 150, gem: 100, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
     objs: [], debris: [],
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
@@ -195,6 +195,7 @@ export function expandAt(s, cx, cz, rnd = Math.random) {
 export function migrate(s) {
   if (!s) return s;
   if (!s.rg) s.rg = Date.now();
+  if (s.inv && s.inv.gem == null) s.inv.gem = 100; /* 💎 เริ่มต้น (เซฟเก่าก่อน v0.15) */
   if (!s.chunks) {
     s.chunks = [[0, 0]]; if ((s.size || 12) > 12) s.chunks.push([0, -1], [1, 0], [0, 1], [-1, 0]);
     delete s.size; s.debris = s.debris.filter(d => inside(s, d.x, d.z)); s.objs = s.objs.filter(o => foot(o).every(([x, z]) => inside(s, x, z)));
