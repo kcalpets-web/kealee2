@@ -41,6 +41,7 @@ src/art/kit.js        ชุดรูปทรง + ชิ้นส่วนส�
 src/art/models.js     โมเดลทุกชิ้นในเกม (ชาวสวน บ้าน ผัก ...) + แคช
 src/art/rig.js        ชาวสวนแบบมีข้อต่อ (หัว แขน ขา) + ท่าเดินแบบ KEALEE (เร่ง/ผ่อน · ขาแกว่ง แขนสวน · เอน · เด้ง · หายใจ · ท่าทำงาน) · ใช้ในฟาร์ม ในบ้าน แผนที่ · ดูท่า tools/art/walk.html
 src/pen/logic.js      🐾 คอกสัตว์ (ไม่มีภาพ): คอกละ 5 ตัว · รางอาหาร · tick ทุก 10 นาทีกินตัวละ 1 ชิ้น · unload/clean
+src/data/craft.js     🔨 สูตรโต๊ะช่าง (RECIPES · WB_Q) · src/craft/logic.js ตรรกะ: enqueue · ready · collect · cancelLast
 src/ach/logic.js      🏆 ความสำเร็จ (ACH · ready · claim → 💎)
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
 tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
@@ -53,13 +54,13 @@ tools/test/pets.cjs   สัตว์ในเบราว์เซอร์ (�
 tools/test/update.cjs ป๊อปอัปมีเวอร์ชันใหม่ (เทียบ VER ใน src/data/farm.js) + เซฟก่อนรีเฟรช
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
 ```
-- hook ทดสอบ: `window.__kf` (petsPop, penPop, penLogic, eggOpen, eggOpen10, achPop, ach, lvUp, ico, petLogic, S, ex, run, exploreLogic, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
+- hook ทดสอบ: `window.__kf` (petsPop, penPop, penLogic, wbPop, craftLogic, eggOpen, eggOpen10, achPop, ach, lvUp, ico, petLogic, S, ex, run, exploreLogic, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
 - ฟาร์ม ในบ้าน แผนที่ด่าน ต่อสู้ ใช้ canvas เดียวกัน (mode: game · home · explore · battle) · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
 - ระวัง: คอมเมนต์ `//` กลางบรรทัดกลืนโค้ดที่ตามมา (เคยทำให้ลากฉากพัง) · ใช้ `/* */` ถ้าต้องมีโค้ดต่อท้าย
 
 ## ทดสอบก่อน commit
 ```bash
-node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs
+node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
 NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
@@ -67,5 +68,6 @@ NODE_PATH=$(npm root -g) node tools/test/home.cjs /tmp/kfh     # ในบ้า
 NODE_PATH=$(npm root -g) node tools/test/battle.cjs /tmp/kfb   # ต่อสู้
 NODE_PATH=$(npm root -g) node tools/test/pets.cjs /tmp/kfp     # สัตว์เลี้ยง
 NODE_PATH=$(npm root -g) node tools/test/pen.cjs /tmp/kfpen    # คอกสัตว์
+NODE_PATH=$(npm root -g) node tools/test/craft.cjs /tmp/kfcr    # โต๊ะช่าง
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
 ```

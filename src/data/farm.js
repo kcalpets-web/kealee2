@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.18.0';
+export const VER = '0.19.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -23,6 +23,7 @@ export const SELL_MARGIN = 1.2;
 for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * SELL_MARGIN);
 export const ITEMS = {
   coin: { name: 'เหรียญ', ic: '🪙' }, gem: { name: 'เพชร', ic: '💎' }, wood: { name: 'ไม้', ic: '🪵' }, stone: { name: 'หิน', ic: '🪨' }, fiber: { name: 'หญ้าแห้ง', ic: '🌿' },
+  plank: { name: 'ไม้แผ่น', ic: '🟫' }, brick: { name: 'อิฐ', ic: '🧱' }, rope: { name: 'เชือก', ic: '🪢' }, /* ทำที่โต๊ะช่าง */
   ...Object.fromEntries(Object.entries(CROPS).map(([k, c]) => [k, { name: c.name, ic: c.ic, crop: 1 }])),
 };
 
@@ -40,7 +41,7 @@ export const BUILD = {
   pond: { name: 'บ่อน้ำ', ic: '💧', w: 2, d: 2, cost: { stone: 10, coin: 50 }, lv: 5, cat: 'deco' },
   arch: { name: 'ซุ้มดอกไม้', ic: '🌺', w: 2, d: 1, cost: { wood: 10, fiber: 6, coin: 80 }, lv: 6, cat: 'deco' },
   statue: { name: 'รูปปั้นหิน', ic: '🗿', w: 1, d: 1, cost: { stone: 15 }, lv: 7, cat: 'deco' },
-  workbench: { name: 'โต๊ะช่าง', ic: '🔨', w: 2, d: 1, cost: { wood: 12, stone: 6 }, lv: 4, cat: 'farm', soon: 'ทำบ่วง/ยา (ขั้นถัดไป)' },
+  workbench: { name: 'โต๊ะช่าง', ic: '🔨', w: 2, d: 1, cost: { wood: 12, stone: 6 }, lv: 4, cat: 'farm' },
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 4, cat: 'farm' },
   house: { name: 'บ้าน', ic: '🏡', w: 3, d: 3, fixed: 1, cat: 'farm' },
   sellbox: { name: 'กล่องขายของ', ic: '📦', w: 1, d: 1, fixed: 1, cat: 'farm' },

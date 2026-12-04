@@ -1,0 +1,12 @@
+// 🔨 โต๊ะช่าง (ผู้ออกแบบ 4 ธ.ค.): คราฟวัตถุดิบขั้นสูง + ทำอาหารน้อง · ใช้เวลาจริงทีละชิ้น ต่อคิวได้ WB_Q ชิ้น (ปิดเกมก็ทำ)
+// in = ของที่ใช้ (วัตถุดิบ/ผักใน inv) · out = ได้ (food: อาหารน้องเข้า s.food · อื่นๆ เข้า s.inv) · sec = เวลาต่อชิ้น
+// อาหาร: ทำเองถูกกว่าซื้อ (ขนมเม็ด ×3 ≈ 90🪙 ใช้ผักขายได้ ~48🪙)
+export const WB_Q = 5;
+export const RECIPES = {
+  plank: { cat: 'mat', in: { wood: 3 }, out: { plank: 1 }, sec: 120 },
+  brick: { cat: 'mat', in: { stone: 3 }, out: { brick: 1 }, sec: 180 },
+  rope: { cat: 'mat', in: { fiber: 3 }, out: { rope: 1 }, sec: 120 },
+  kibble: { cat: 'food', in: { wheat: 1, carrot: 1 }, out: { kibble: 3 }, sec: 180 },
+  fruit: { cat: 'food', in: { carrot: 2, cabbage: 1 }, out: { fruit: 2 }, sec: 300 },
+  cake: { cat: 'food', in: { pumpkin: 1, wheat: 2 }, out: { cake: 2 }, sec: 600 },
+};
