@@ -2,6 +2,7 @@
 // ใช้ตัวช่วยรูปแบบเดิม O/B/CN/CY (ขนาดครึ่ง) แล้วแปลงเป็นชิ้นของชุดตัดแปะ kit.js
 import { part as P, PARTS } from './kit.js';
 import { MON_ART } from './monsters.js';
+import { K3_MOBS } from './k3.js';
 import { SPECIES, ELEM } from '../data/pets.js';
 const O = (h, p, c, o = {}) => P(o.k != null && o.k < .9 ? 'rbox' : 'sphere', h.map(v => v * 2), p, c, { r: o.r, k: o.k ?? 1 });
 const B = (s, p, c, o = {}) => P('rbox', s, p, c, { r: o.r, k: o.k ?? .42 });
@@ -34,4 +35,4 @@ const TURTLE=()=>[O([.44,.24,.4],[0,.3,0],0x5a8a4a,{k:.8}),...[[0,.52,0,.14],[.2
     O([.4,.06,.36],[0,.12,0],0xe8d8a0),...[[-.26,.1,.2],[.26,.1,.2],[-.26,.1,-.2],[.26,.1,-.2]].map(([x,y,z])=>O([.1,.1,.1],[x,y,z],0x8ab86a)),
     O([.15,.14,.15],[0,.3,.42],0x8ab86a),...EYE(.06,.34,.54,.8),...BROW(.07,.41,.55,.8,.5),O([.06,.012,.01],[0,.26,.56],0x2a3a1a),
     CY(.02,.12,[0,.62,0],0x4a8a3a),O([.12,.04,.12],[0,.69,0],0xf8a0c0),O([.07,.06,.07],[0,.72,0],0xffd0e0),O([.14,.02,.08],[.12,.6,.02],0x5ab84a)];
-export const MOBS = { shroom: SHROOM, stump: STUMP, kingStump: KING, frog: FROG, crab: CRAB, kingTurtle: TURTLE };
+export const MOBS = { shroom: SHROOM, stump: STUMP, kingStump: KING, frog: FROG, crab: CRAB, kingTurtle: TURTLE, ...K3_MOBS };

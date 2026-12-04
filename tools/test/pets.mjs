@@ -67,5 +67,5 @@ ok(BORDER.map(b => b.cap).join() === '10,15,20,25,30', 'เพดาน เท�
   ok(AC.ready(t, AC.ACH.find(a => a.id === 's3-k1-1')) && !AC.ready(t, AC.ACH.find(a => a.id === 's3-k1-2')), 'ด่าน 1 ครบ 3 ดาว = รับได้ · 2 ดาว = ยัง');
   const g0 = t.inv.gem; ok(AC.claim(t, 's3-k1-1') === 10 && t.inv.gem === g0 + 10 && AC.claim(t, 's3-k1-1') === 0, 'รับ 💎10 ได้ครั้งเดียว');
   ok(AC.claim(t, 'lv5') === 20 && !AC.claim(t, 'lv10'), 'Lv 5 = 💎20 · Lv 10 ยังไม่ได้'); ok(AC.sorted(t)[0].id !== 's3-k1-1', 'รับแล้วไม่อยู่บนสุด');
-  ok(AC.ACH.reduce((a, q) => a + q.gem, 0) === 1440, `รวมเพชรทั้งหมด ${AC.ACH.reduce((a, q) => a + q.gem, 0)}`) }
+  ok(AC.ACH.reduce((a, q) => a + q.gem, 0) === 1950, `รวมเพชรทั้งหมด ${AC.ACH.reduce((a, q) => a + q.gem, 0)}`) }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

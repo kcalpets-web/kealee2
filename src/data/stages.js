@@ -2,7 +2,7 @@
 // ดาว = เควส 3 ข้อ (ดูด้านล่าง) · turns = เกณฑ์เทิร์นเดิม (ใช้คิดเพดานเทิร์นหัวหน้า) · ไม่มีพลังงาน เล่นซ้ำได้ไม่จำกัด
 // mat = วัตถุดิบประจำด่าน [ของ, จำนวน] · เจอบ่อยกว่าวัตถุดิบอื่นบนแผนที่ของด่านนั้น
 // m = ตัวคูณความแรงทั้งด่าน (HP ×m · พลัง ×1+(m-1)×.3) · foe: [ชนิด, เลเวล] หรือ ['pet', เลเวล, สายพันธุ์] · g = ตัวคุม (HP/พลังคูณ)
-export const KINGDOMS = [{ id: 'k1', name: 'ทุ่งต้นกล้า', ic: '🌿' }, { id: 'k2', name: 'บึงริมน้ำ', ic: '🪷', need: ['k1', 10] }]; /* need = ต้องผ่านด่านนี้ก่อนถึงเปิด */
+export const KINGDOMS = [{ id: 'k1', name: 'ทุ่งต้นกล้า', ic: '🌿' }, { id: 'k2', name: 'บึงริมน้ำ', ic: '🪷', need: ['k1', 10] }, { id: 'k3', name: 'ป่าลึก', ic: '🌲', need: ['k2', 10] }]; /* need = ต้องผ่านด่านนี้ก่อนถึงเปิด */
 // ผู้ออกแบบ 4 ธ.ค.: อาณาจักรละ 10 ด่าน · ตัวคุม ⚔️ ด่าน 3 6 9 · บอส 👑 ด่าน 10 · ไม่มีแบบแปลนแล้ว (ของปลดล็อกตามเลเวลผู้เล่น) · ชนะตัวคุม/บอสครั้งแรก = 💎 FIRST_GEM
 export const STAGES = {
   k1: [
@@ -30,6 +30,19 @@ export const STAGES = {
     { foes: [['crab', 18], ['frog', 17], ['crab', 17]], mat: ['reed', 8], g: { hp: 3.0, pow: 1.22 }, turns: 24, q: [['dig', 3], ['chest', 2]] },
     { foes: [['kingTurtle', 20], ['frog', 18], ['crab', 18]], mat: ['clay', 10], g: { hp: 3.2, pow: 1.3 }, boss: 1, turns: 27, q: [['chest', 3], ['mob', 5]] },
   ],
+  // อาณาจักร 3 ป่าลึก (ผู้ออกแบบ 5 ธ.ค.): ด่าน 21–30 · ศัตรู Lv 21–30 · วัตถุดิบ ไม้เนื้อแข็ง/เห็ดป่า · บอสเจ้าป่ากวางเขาเรือง
+  k3: [
+    { foes: [['owl', 21], ['beetle', 21]], mat: ['mushroom', 3], m: 3, turns: 12, q: [['mat', 6], ['chest', 1]] },
+    { foes: [['beetle', 22], ['owl', 22], ['owl', 21]], mat: ['hardwood', 3], m: 2, turns: 14, q: [['mob', 2], ['dig', 1]] },
+    { foes: [['owl', 23], ['beetle', 22]], mat: ['hardwood', 4], g: { hp: 4, pow: 1.35 }, turns: 10, q: [['chest', 2], ['lost', 1]] },
+    { foes: [['pet', 23, 20], ['beetle', 23], ['owl', 23]], mat: ['mushroom', 4], m: 1.6, turns: 14, q: [['lost', 1], ['dig', 2]] },
+    { foes: [['beetle', 25], ['owl', 25], ['beetle', 24]], mat: ['hardwood', 5], m: 1.5, turns: 15, q: [['mat', 10], ['mob', 3]] },
+    { foes: [['owl', 26], ['beetle', 25]], mat: ['mushroom', 6], g: { hp: 3.8, pow: 1.4 }, turns: 12, q: [['chest', 2], ['mob', 3]] },
+    { foes: [['owl', 27], ['beetle', 26], ['owl', 26]], mat: ['mushroom', 6], m: 1.6, turns: 16, q: [['chest', 3], ['mat', 12]] },
+    { foes: [['pet', 26, 25], ['beetle', 27], ['owl', 27]], mat: ['hardwood', 6], m: 2.2, turns: 17, q: [['lost', 2], ['mob', 4]] },
+    { foes: [['beetle', 28], ['owl', 27], ['beetle', 27]], mat: ['mushroom', 8], g: { hp: 2.9, pow: 1.2 }, turns: 24, q: [['dig', 3], ['chest', 2]] },
+    { foes: [['stag', 29], ['owl', 28], ['beetle', 28]], mat: ['hardwood', 10], g: { hp: 2.1, pow: 1.1 }, boss: 1, turns: 27, q: [['chest', 3], ['mob', 5]] },
+  ],
 };
 // เซฟเก่าที่มีอาณาจักรละ 15 ด่าน → 10 ด่าน (stage/logic ensure): ด่านใหม่ n ใช้ดาวของด่านเดิม ceil(n × 1.5)
 export const OLD_LEN = 15;
@@ -55,5 +68,5 @@ export const mobOf = (st, k) => ({ k, lv: Math.min(...st.foes.map(f => f[1])) })
 export const mobKinds = st => { const a = [...new Set(st.foes.filter(f => f[0] !== 'pet' && !FOES[f[0]].boss).map(f => f[0]))]; return a.length ? a : ['shroom'] };
 import { FOES } from './battle.js';
 // ของบนแผนที่: ต้นไม้/หิน/หญ้า = ทำงานแบบในฟาร์ม (แตะ/เดินชน → ค้างทำ → ได้ของ) RES[ชนิด] = [จำนวน, วินาที] (วัตถุดิบประจำด่านเจอบ่อยกว่า) · ขุด = ค้าง DIG_SEC · หีบ = เหรียญ + วัตถุดิบประจำด่าน · ขุด = วัตถุดิบประจำด่าน · น้องหลงทาง = เหรียญ
-export const RES = { wood: [3, 1.6], stone: [2, 1.3], fiber: [2, .8], clay: [2, 1.3], reed: [2, .9] }, DIG_SEC = 1.2;
+export const RES = { wood: [3, 1.6], stone: [2, 1.3], fiber: [2, .8], clay: [2, 1.3], reed: [2, .9], hardwood: [2, 1.8], mushroom: [2, 1] }, DIG_SEC = 1.2;
 export const PICK = { chest: n => ({ coin: 10 + n * 2, mat: 2 }), dig: { mat: 3 }, lost: { coin: 15 } };

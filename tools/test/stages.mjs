@@ -2,10 +2,10 @@ import { SPECIES } from '../../src/data/pets.js';
 // ทดสอบตรรกะด่านย่อย: node tools/test/stages.mjs
 import * as SL from '../../src/stage/logic.js';
 import * as BL from '../../src/battle/logic.js';
-import { STAGES, STAR_MAX, RUN_SEC, LEAD_CAP, FIRST_GEM } from '../../src/data/stages.js';
+import { STAGES, STAR_MAX, RUN_SEC, LEAD_CAP, FIRST_GEM, RES, KINGDOMS } from '../../src/data/stages.js';
 import * as EL from '../../src/explore/logic.js';
 const errs = [], ok = (c, m) => c || errs.push(m);
-for (const [kid, L] of Object.entries(STAGES)) { ok(L.length === 10 && L.every(st => !st.bp) && L[9].boss && [3, 6, 9].every(n => L[n - 1].g), kid + ' ต้องมี 10 ด่าน · ตัวคุม 3 6 9 · บอส 10 · ไม่มีแบบแปลน'); L.forEach((st, i) => { ok(st.turns > 0, `${kid}-${i + 1} ไม่มีเกณฑ์เทิร์น`); ok(st.mat && ['wood', 'stone', 'fiber', 'clay', 'reed'].includes(st.mat[0]), `${kid}-${i + 1} ไม่มีวัตถุดิบประจำด่าน`); ok(SL.foes(kid, i + 1).length === st.foes.length, 'foes') }) }
+for (const [kid, L] of Object.entries(STAGES)) { ok(L.length === 10 && L.every(st => !st.bp) && L[9].boss && [3, 6, 9].every(n => L[n - 1].g), kid + ' ต้องมี 10 ด่าน · ตัวคุม 3 6 9 · บอส 10 · ไม่มีแบบแปลน'); L.forEach((st, i) => { ok(st.turns > 0, `${kid}-${i + 1} ไม่มีเกณฑ์เทิร์น`); ok(st.mat && st.mat[0] in RES, `${kid}-${i + 1} ไม่มีวัตถุดิบประจำด่าน`); ok(SL.foes(kid, i + 1).length === st.foes.length, 'foes') }) }
 // เปิดทีละด่าน · ดาว · ผ่านครั้งแรกได้พื้นที่สำรวจ
 let s = { stat: {}, inv: {} }; ok(SL.isOpen(s, 'k1', 1) && !SL.isOpen(s, 'k1', 2), 'ด่านแรกเปิด ด่าน 2 ล็อก');
 let r = SL.record(s, 'k1', 1, 2); ok(r.first && r.gain === 2 && SL.isOpen(s, 'k1', 2), 'บันทึกด่าน 1');
@@ -50,4 +50,5 @@ for (const [kid, L] of Object.entries(STAGES)) L.forEach((st, i) => { ok(st.q &&
 // เซฟเก่า 15 ด่าน → 10 ด่าน: ตามสัดส่วน · ดาวจากด่านเดิมที่ตรงกัน
 { const best = {}; for (let n = 1; n <= 12; n++) best['k1-' + n] = n === 3 ? 2 : 3; const s = { stg: { best, wk: { 'k1-1': 1 } } }; SL.ensure(s);
   ok(s.stg.v === 2 && SL.next(s, 'k1') === 9 && SL.best(s, 'k1', 8) === 3 && SL.best(s, 'k1', 2) === 2 && !SL.best(s, 'k1', 9) && !SL.best(s, 'k1', 11), 'ผ่าน 12/15 → 8/10 · ดาวตามด่านเดิม'); SL.ensure(s); ok(SL.next(s, 'k1') === 9, 'ย้ายครั้งเดียว') }
+{ const s = { stg: { best: { 'k1-10': 1 }, v: 2 } }; ok(KINGDOMS.length === 3 && !SL.kOpen(s, 'k3') && !SL.isOpen(s, 'k3', 1), 'k3 ล็อกก่อนชนะบอส k2'); s.stg.best['k2-10'] = 1; ok(SL.kOpen(s, 'k3') && SL.isOpen(s, 'k3', 1) && SL.gNum('k3', 1) === 21, 'ชนะบอส k2 → เปิดป่าลึก ด่าน 21') }
 if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');

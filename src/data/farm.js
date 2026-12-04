@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.24.5';
+export const VER = '0.25.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -24,13 +24,16 @@ export const CROPS = {
   corn: { name: 'ข้าวโพด', ic: '🌽', sec: 3600, seed: 600, xp: 24, lv: 12 }, /* Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.) */
   melon: { name: 'แตงโม', ic: '🍉', sec: 5400, seed: 900, xp: 30, lv: 14 },
   sunflower: { name: 'ทานตะวัน', ic: '🌻', sec: 7200, seed: 1200, xp: 36, lv: 18 },
+  eggplant: { name: 'มะเขือม่วง', ic: '🍆', sec: 9000, seed: 1500, xp: 42, lv: 22 }, /* Lv 21–30 (ผู้ออกแบบ 5 ธ.ค.) */
+  blueberry: { name: 'บลูเบอร์รี', ic: '🫐', sec: 10800, seed: 1800, xp: 48, lv: 25 },
+  grape: { name: 'องุ่น', ic: '🍇', sec: 14400, seed: 2400, xp: 56, lv: 28 },
 };
 // ราคาขาย = ราคาเมล็ด +20% เป็นมาตรฐาน (ผู้ออกแบบ 4 ธ.ค.) · ผักใหม่ใส่แค่ seed ก็พอ
 export const SELL_MARGIN = 1.2;
 for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * SELL_MARGIN);
 export const ITEMS = {
   coin: { name: 'เหรียญ', ic: '🪙' }, gem: { name: 'เพชร', ic: '💎' }, wood: { name: 'ไม้', ic: '🪵' }, stone: { name: 'หิน', ic: '🪨' }, fiber: { name: 'หญ้าแห้ง', ic: '🌿' },
-  plank: { name: 'ไม้แผ่น', ic: '🪜' }, clay: { name: 'ดินเหนียว', ic: '🏺' }, reed: { name: 'ป่านกก', ic: '🎋' }, brick: { name: 'อิฐ', ic: '🧱' }, rope: { name: 'เชือก', ic: '🪢' }, /* ทำที่โต๊ะช่าง */
+  plank: { name: 'ไม้แผ่น', ic: '🪜' }, clay: { name: 'ดินเหนียว', ic: '🏺' }, reed: { name: 'ป่านกก', ic: '🎋' }, hardwood: { name: 'ไม้เนื้อแข็ง', ic: '🌰' }, mushroom: { name: 'เห็ดป่า', ic: '🍄' }, brick: { name: 'อิฐ', ic: '🧱' }, rope: { name: 'เชือก', ic: '🪢' }, /* ทำที่โต๊ะช่าง */
   ...Object.fromEntries(Object.entries(CROPS).map(([k, c]) => [k, { name: c.name, ic: c.ic, crop: 1 }])),
 };
 
@@ -58,6 +61,11 @@ export const BUILD = {
   clock: { name: 'หอนาฬิกา', ic: '🕰️', w: 2, d: 2, cost: { brick: 20, plank: 6, coin: 1200 }, lv: 17, cat: 'deco' },
   fountain: { name: 'น้ำพุ', ic: '🏛️', w: 2, d: 2, cost: { stone: 40, brick: 12, clay: 10, coin: 1600 }, lv: 19, cat: 'deco' },
   goldStatue: { name: 'รูปปั้นทอง', ic: '🗽', w: 1, d: 1, cost: { stone: 30, coin: 3000 }, lv: 20, cat: 'deco' },
+  treehouse: { name: 'บ้านต้นไม้', ic: '🛖', w: 2, d: 2, cost: { hardwood: 20, plank: 12, rope: 6, coin: 3500 }, lv: 21, cat: 'deco' }, /* Lv 21–30 (ผู้ออกแบบ 5 ธ.ค.) */
+  mushLamp: { name: 'โคมเห็ด', ic: '🕯️', w: 1, d: 1, cost: { mushroom: 10, brick: 4, coin: 1200 }, lv: 23, cat: 'deco' },
+  logBench: { name: 'ม้านั่งขอนไม้', ic: '🛷', w: 2, d: 1, cost: { hardwood: 12, coin: 1500 }, lv: 24, cat: 'deco' },
+  totem: { name: 'เสาโทเท็ม', ic: '🗼', w: 1, d: 1, cost: { hardwood: 16, plank: 8, coin: 2500 }, lv: 27, cat: 'deco' },
+  glowTree: { name: 'ต้นไม้เรืองแสง', ic: '🎄', w: 2, d: 2, cost: { hardwood: 30, mushroom: 20, coin: 6000 }, lv: 30, cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 300 }, lv: 7, cat: 'deco' },
   workbench: { name: 'โต๊ะช่าง', ic: '🔨', w: 2, d: 1, cost: { wood: 12, stone: 6 }, lv: 4, cat: 'farm' },
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 4, cat: 'farm' },

@@ -38,6 +38,9 @@ export const FOES = {
   stump: { name: 'ตอหนาม', ic: '🪵', el: 'earth', st: { hp: 54, atk: 11, def: 11, spd: 6 }, skills: [0, 1], drop: { wood: 3 }, coin: 8 },
   frog: { name: 'กบบวม', ic: '🐸', el: 'water', st: { hp: 46, atk: 12, def: 9, spd: 9 }, skills: [0, 1], drop: { reed: 2 }, coin: 10 }, /* อาณาจักร 2 ริมน้ำ (ผู้ออกแบบ 4 ธ.ค.) */
   crab: { name: 'ปูหนีบค้อน', ic: '🦀', el: 'earth', st: { hp: 56, atk: 12, def: 12, spd: 6 }, skills: [0, 1], drop: { clay: 2 }, coin: 12 },
+  owl: { name: 'นกฮูกตาโต', ic: '🦉', el: 'wind', st: { hp: 48, atk: 12, def: 9, spd: 10 }, skills: [0, 1], drop: { mushroom: 2 }, coin: 14 }, /* อาณาจักร 3 ป่าลึก (ผู้ออกแบบ 5 ธ.ค.) */
+  beetle: { name: 'ด้วงเขาใบไม้', ic: '🪲', el: 'leaf', st: { hp: 56, atk: 12, def: 12, spd: 6 }, skills: [0, 1], drop: { hardwood: 2 }, coin: 16 },
+  stag: { name: 'เจ้าป่ากวางเขาเรือง', ic: '🦌', el: 'leaf', st: { hp: 78, atk: 13, def: 13, spd: 8 }, skills: [0, 1, 2, 3], drop: { hardwood: 10, mushroom: 8 }, coin: 300, boss: 1 },
   kingTurtle: { name: 'ราชาเต่าบึง', ic: '🐢', el: 'water', st: { hp: 76, atk: 13, def: 13, spd: 7 }, skills: [0, 1, 2, 3], drop: { clay: 10, reed: 8 }, coin: 200, boss: 1 },
   kingStump: { name: 'ราชาตอไม้', ic: '👑', el: 'earth', st: { hp: 70, atk: 13, def: 12, spd: 8 }, skills: [0, 1, 2, 3], drop: { wood: 10, stone: 6 }, coin: 120, boss: 1 },
 };

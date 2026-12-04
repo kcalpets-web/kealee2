@@ -1,6 +1,7 @@
 // KEALEE FARM · โมเดลทั้งหมด ประกอบจากชุดตัดแปะ (kit.js) · 1 ช่อง = 1 หน่วย · จุดศูนย์กลาง = กลางพื้นที่ที่วาง
 import { part as P, pair, PARTS, model } from './kit.js';
 import { LOOK } from '../data/farm.js';
+import { K3_NODE, LATE2_CROP_PARTS, LATE2_PARTS } from './k3.js';
 
 const SKIN = LOOK.skin;
 export function farmerParts(look = {}) {
@@ -119,7 +120,7 @@ export const LATE_PARTS = {
     ...pair([P('cone', [.12, .2, .1], [.13, 1.2, 0], 0xf6c43a, { r: [0, 0, -.35] })]), ...pair([P('sphere', [.05, .05, .03], [.08, 1.02, .17], 0x5a3000)]), P('sphere', [.12, .08, .08], [0, .94, .17], 0xffd870),
     ...pair([P('pyr', [.08, .1, .04], [.2, 1.34, .02], 0xfff0a0)]), P('pyr', [.08, .14, .04], [0, 1.37, .02], 0xfff0a0)],
 };
-Object.assign(CROP_PARTS, LATE_CROP_PARTS); Object.assign(BUILD_PARTS, LATE_PARTS);
+Object.assign(CROP_PARTS, LATE_CROP_PARTS, LATE2_CROP_PARTS); Object.assign(BUILD_PARTS, LATE_PARTS, LATE2_PARTS);
 // ต้นไม้ตัดได้ 3 ระยะ: 0 ต้นกล้า · 1 ต้นอ่อน · 2 โตเต็มที่ (ตัดได้)
 export const WOODTREE_PARTS = [
   () => [P('disc', [.5, .06, .5], [0, .03, 0], 0x7a5232), P('cyl', [.04, .2, .04], [0, .12, 0], 0x6a8a3a), P('sphere', [.2, .06, .12], [.06, .22, 0], 0x6ac84a, { r: [0, 0, .4] }), P('sphere', [.2, .06, .12], [-.06, .22, 0], 0x5ab83a, { r: [0, 0, -.4] })],
@@ -138,6 +139,7 @@ Object.assign(NODE_PARTS, {
   clay: [() => [P('rbox', [.8, .34, .7], [0, .17, 0], 0xb8805a, { k: .7 }), P('rbox', [.44, .26, .4], [.12, .4, -.05], 0xc8906a, { k: .7 }), P('sphere', [.16, .1, .14], [-.25, .3, .2], 0xd8a07a)], () => [P('disc', [.6, .06, .5], [0, .03, 0], 0x9a6a4a)]],
   reed: [() => [-.2, -.07, .07, .2, 0].flatMap((x, i) => [P('cyl', [.05, .9, .05], [x, .45, (i % 2) * .12 - .06], 0x7ab04a, { r: [0, 0, x * .5] }), ...(i % 2 ? [] : [P('cyl', [.09, .22, .09], [x * 1.2, .86, (i % 2) * .12 - .06], 0x8a5a34)])]), () => [-.1, .1].map(x => P('cyl', [.05, .14, .05], [x, .07, 0], 0x8a9a5a))],
 });
+Object.assign(NODE_PARTS, K3_NODE); /* อาณาจักร 3 ป่าลึก: ไม้เนื้อแข็ง · เห็ดป่า */
 export const SWAMP_PARTS = { puddle: () => [P('disc', [1.4, .03, 1], [0, .015, 0], 0x6ac0e0), P('disc', [.3, .035, .24], [.3, .03, .1], 0x5ab84a)], lily: () => [P('disc', [.9, .03, .8], [0, .015, 0], 0x6ac0e0), P('disc', [.3, .035, .26], [-.1, .03, 0], 0x5ab84a), P('cone', [.12, .12, .12], [-.1, .1, 0], 0xf8a0c0)] };
 export const EDGE_PARTS = { edgeTree: s => tree(s, 0x3e8a48), bigTree: () => tree(1.35, 0x3e8a48), bigRock: () => DEBRIS_PARTS.bigRock() };
 // ไข่ (สีตามธาตุ) · ready = ร้าวพร้อมฟัก

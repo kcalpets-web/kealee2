@@ -3,6 +3,7 @@
 // แตะพื้น = เดินไปตรงนั้น (ไม่มีจอยสติ๊ก) · แตะของ = เดินไปเอง · ต้นไม้/หิน/หญ้า/จุดขุด = ค้างทำงานแบบในฟาร์ม (แถบ + ของสั่น → ตอ) · หีบ/น้องหลง = เดินชนเก็บ · ชนมอนสเตอร์/หัวหน้า = เข้าฉากสู้ (hooks) · ลูกศรชี้หัวหน้า · เรดาร์ของซ่อน
 import * as THREE from '../../lib/three.module.min.js';
 import { make, model, NODE_PARTS, EDGE_PARTS, DEBRIS_PARTS, SWAMP_PARTS } from '../art/models.js';
+import { K3_DECO } from '../art/k3.js';
 import { farmerRig, animFarmer, makeDust } from '../art/rig.js';
 import { PETS, MOBS } from '../art/creatures.js';
 import { part as P } from '../art/kit.js';
@@ -17,9 +18,9 @@ const PROTO = {
   flowers: c => [[-.15, .1], [.12, -.05], [0, .15], [.18, .14]].flatMap(([x, z], i) => [P('cyl', [.03, .16, .03], [x, .08, z], 0x5a9a3a), P('sphere', [.1, .07, .1], [x, .17, z], [c, 0xfff2a0, c, 0xffffff][i])]),
   meadow: () => [-.3, -.1, .1, .3].flatMap((x, i) => [P('cone', [.12, .34, .12], [x, .17, (i % 2) * .2 - .1], 0x6ab84a), P('cone', [.1, .26, .1], [x + .1, .13, (i % 2) * -.2 + .1], 0x7ac85a)]),
 };
-const NODE_OF = { wood: 'tree', stone: 'rock', fiber: 'grass', clay: 'clay', reed: 'reed' };
+const NODE_OF = { wood: 'tree', stone: 'rock', fiber: 'grass', clay: 'clay', reed: 'reed', hardwood: 'hardwood', mushroom: 'mushroom' };
 // ธีมตามอาณาจักร: สีพื้น · หมอก · วัตถุดิบรอง · บึงมีแอ่งน้ำ
-const THEME = { k1: { bg: 0x75ae46, gr: 0x7abc4e, side: ['wood', 'stone', 'fiber'] }, k2: { bg: 0x62a88e, gr: 0x6eb27a, side: ['clay', 'reed', 'wood'], wet: 1 } };
+const THEME = { k1: { bg: 0x75ae46, gr: 0x7abc4e, side: ['wood', 'stone', 'fiber'] }, k2: { bg: 0x62a88e, gr: 0x6eb27a, side: ['clay', 'reed', 'wood'], wet: 1 }, k3: { bg: 0x3e7a4e, gr: 0x4a8a50, side: ['hardwood', 'mushroom', 'wood'], forest: 1 } };
 
 export function createExploreView({ renderer, canvas, overlay, hooks }) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x75ae46); scene.fog = new THREE.Fog(0x75ae46, 26, 44);
@@ -57,6 +58,7 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
     for (let i = 0; i < 5 + r() * 6; i++) { const [x, z] = spot(); add(M(meadow ? 'meadow' : 'weed', meadow ? PROTO.meadow : DEBRIS_PARTS.weed, 0), x, z, 0) }
     for (let i = 0; i < (meadow ? 6 : 2); i++) { const [x, z] = spot(), cc = [0xff8ab0, 0xffd04a, 0xb48aff, 0xff7a5a][Math.floor(r() * 4)]; add(M('fl' + cc, () => PROTO.flowers(cc), 0), x, z, 0) }
     if (TH().wet) for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) { const [x, z] = spot(); if (clear(x, z, 2.5)) continue; const k = r() < .6 ? 'puddle' : 'lily', o = add(M(k, SWAMP_PARTS[k], 0), x, z, 0); o.scale.setScalar(.8 + r() * .8) }
+    if (TH().forest) for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) { const [x, z] = spot(), u = r(); if (clear(x, z, 2.5)) continue; const k = u < .3 ? 'giantShroom' : u < .7 ? 'fern' : 'mossyLog'; add(M('k3' + k, K3_DECO[k], 0), x, z, k === 'fern' ? 0 : k === 'giantShroom' ? .4 : .55) }
     // วัตถุดิบ (ตัน · แตะ/ดันเข้าหา = ทำงาน) · ของประจำด่านเจอบ่อยกว่า
     for (let i = 0, n = Math.floor(1 + r() * 2); i < n; i++) { const [x, z] = spot(); if (clear(x, z, 2)) continue; const u = r(), k = u < .55 ? cfg.mat : TH().side.filter(q => q !== cfg.mat)[u < .78 ? 0 : 1];
       const o = add(M('n' + NODE_OF[k], NODE_PARTS[NODE_OF[k]][0]), x, z, .42, { t: 'res', k }), ring = new THREE.Mesh(RING, RINGM); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; o.add(ring) }

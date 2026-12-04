@@ -2,6 +2,7 @@
 import * as THREE from '../../lib/three.module.min.js';
 import { make, model, EDGE_PARTS, SWAMP_PARTS, NODE_PARTS } from '../art/models.js';
 import { PETS, MOBS } from '../art/creatures.js';
+import { K3_DECO } from '../art/k3.js';
 
 const SZ = .8 * 1.3;
 export function createBattleView({ renderer, canvas, overlay, hooks }) {
@@ -13,11 +14,12 @@ export function createBattleView({ renderer, canvas, overlay, hooks }) {
   const groundM = new THREE.MeshLambertMaterial({ color: 0x7abc4e }), edge = new THREE.Group(); let theme = '';
   { const out = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), groundM); out.rotation.x = -Math.PI / 2; scene.add(out); scene.add(edge) }
   function setTheme(t) {
-    t = t === 'k2' ? 'k2' : 'k1'; if (t === theme) return; theme = t; edge.clear(); const wet = t === 'k2';
-    groundM.color.setHex(wet ? 0x6eb27a : 0x7abc4e); scene.background.setHex(wet ? 0xa8dcd8 : 0x9ad6ea);
+    t = ['k2', 'k3'].includes(t) ? t : 'k1'; if (t === theme) return; theme = t; edge.clear(); const wet = t === 'k2', forest = t === 'k3';
+    groundM.color.setHex(wet ? 0x6eb27a : forest ? 0x4a8a50 : 0x7abc4e); scene.background.setHex(wet ? 0xa8dcd8 : forest ? 0x7ab8a0 : 0x9ad6ea);
     for (let i = 0; i < 14; i++) { const a = -Math.PI * .95 + i / 13 * Math.PI * .9, r = 7.5 + (i % 3) * .8, s = (.9 + (i * 7 % 5) * .15).toFixed(1), t = make(THREE, 'edgeTree' + s, () => EDGE_PARTS.edgeTree(+s), { shadow: 0 }); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - 1); if (!wet || i % 2) edge.add(t) }
     if (wet) { [[-4.2, -2.6, 1.6, 'puddle'], [3.8, -3, 1.3, 'lily'], [-3.4, 1.6, 1, 'lily'], [4.4, 1.2, 1.2, 'puddle'], [0, -4.4, 1.5, 'puddle']].forEach(([x, z, sc, k]) => { const o = make(THREE, 'bt_' + k, SWAMP_PARTS[k], { shadow: 0 }); o.position.set(x, 0, z); o.scale.setScalar(sc); edge.add(o) });
       [[-5.6, -1], [5.4, -.6], [-2.6, -4.6], [2.8, -4.8], [-5, 2.4], [5.2, 2.6]].forEach(([x, z]) => { const o = make(THREE, 'bt_reed', NODE_PARTS.reed[0], { shadow: 0 }); o.position.set(x, 0, z); edge.add(o) }) }
+    if (forest) [[-4.4, -2.8, 'giantShroom'], [4.2, -3, 'giantShroom'], [-5.4, .8, 'fern'], [5.2, 1, 'fern'], [-2.4, -4.6, 'mossyLog'], [2.6, -4.8, 'fern'], [-4.8, 2.8, 'fern'], [4.6, 2.8, 'mossyLog']].forEach(([x, z, k]) => { const o = make(THREE, 'bt_' + k, K3_DECO[k], { shadow: 0 }); o.position.set(x, 0, z); edge.add(o) });
   }
   setTheme('k1');
   const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .72, 24), new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: .9 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; scene.add(ring);
