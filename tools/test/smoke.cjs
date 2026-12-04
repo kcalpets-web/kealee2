@@ -51,7 +51,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await tap(...box); await p.waitForTimeout(3500); await shot('7-sell'); const sb = await p.$('[data-s]'); if (sb) await sb.click(); else { errs.push('ไม่เห็นปุ่มขาย'); await ev(() => document.getElementById('modal').click()) }
   // โหมดสร้าง: วางแปลงผัก
   await ev(() => { __kf.S.inv.coin += 500; __kf.S.inv.stone += 20; __kf.S.inv.wood += 30 });
-  await p.click('[data-tab="build"]'); await p.waitForTimeout(500); await p.click('[data-b="plot"]'); await p.waitForTimeout(500); await shot('8-build');
+  await p.click('[data-tab="build"]'); await p.waitForTimeout(500); await shot('8a-shop-farm'); if (!(await p.evaluate(() => document.getElementById('buildBar').classList.contains('full')))) errs.push('ร้านหมวดฟาร์มต้องเต็มจอ'); await p.click('[data-b="plot"]'); await p.waitForTimeout(500); await shot('8-build');
   const free = await ev(() => { const F = __kf.logic, S = __kf.S; for (let x = -3; x < 4; x++) for (let z = 1; z < 5; z++) if (F.canPlace(S, 'plot', x, z, 0)) { const [a, b] = __kf.view.toScreen(x + .5, 0, z + .5); return [a, b] } });
   await tap(...free); await p.waitForTimeout(300); const n0 = await ev(() => __kf.S.objs.length); await p.click('[data-g="ok"]'); await p.waitForTimeout(300);
   if (await ev(() => __kf.S.objs.length) !== n0 + 1) { // บางครั้งแตะโดนช่องข้างๆ ที่วางไม่ได้ → ลองอีกช่อง

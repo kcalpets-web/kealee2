@@ -1,5 +1,5 @@
 // KEALEE FARM · ออฟไลน์: โหลดจากเน็ตก่อน (ได้อัปเดตเสมอ) · ไม่มีเน็ตใช้ของในแคช
-const VERSION = 'kealeefarm-0.17.7';
+const VERSION = 'kealeefarm-0.17.8';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
