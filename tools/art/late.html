@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>late</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:420px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g5{grid-template-columns:repeat(5,1fr)}.c{background:#fff8e8;border-radius:12px;padding:6px;text-align:center}.c img{width:100%}.c small{display:block;font-size:12px;font-weight:700}</style></head><body>
+<!-- ของปลดล็อก Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.): รอดูภาพก่อนขึ้นเกม -->
+<h3>ไอคอน: ผัก + อาหารน้อง</h3><div class="g g5" id="ic"></div>
+<h3>ผักในแปลง</h3><div class="g" id="crop"></div>
+<h3>ของแต่งฟาร์ม</h3><div class="g" id="deco"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { LATE_PARTS, LATE_CROP_PARTS, BUILD_PARTS } from '../../src/art/models.js';
+import { ICONS_LATE } from '../../src/art/icons.js';
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setClearColor(0, 0);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const box = new THREE.Box3(), v = new THREE.Vector3(), c3 = new THREE.Vector3();
+function shot(parts, sz, flat) { R.setSize(sz, sz); setLineRes(sz * .55, sz * .55); const m = model(THREE, parts, { shadow: 0 }); sc.add(m); box.setFromObject(m); box.getSize(v); box.getCenter(c3);
+  const s = Math.max(v.x, v.y, v.z) * .78, cam = new THREE.OrthographicCamera(-s, s, s, -s, .1, 50); cam.position.set(c3.x + (flat ? 0 : 1.6) * 3, c3.y + (flat ? .3 : 1.9) * 3, c3.z + 3 * 3); cam.lookAt(c3);
+  R.render(sc, cam); sc.remove(m); return R.domElement.toDataURL() }
+const add = (id, u, n) => document.getElementById(id).insertAdjacentHTML('beforeend', `<div class="c"><img src="${u}"><small>${n}</small></div>`);
+for (const [k, e, n, fn, flat] of ICONS_LATE) add('ic', shot(fn(), 128, flat), n);
+for (const [k, n] of [['corn', 'ข้าวโพด Lv12'], ['melon', 'แตงโม Lv14'], ['sunflower', 'ทานตะวัน Lv18']]) add('crop', shot([...BUILD_PARTS.plot(), ...LATE_CROP_PARTS[k]()], 240), n);
+for (const [k, n] of [['swing', 'ชิงช้าไม้ Lv13'], ['greenhouse', 'เรือนกระจก 2×2 Lv15'], ['clock', 'หอนาฬิกา 2×2 Lv17'], ['fountain', 'น้ำพุใหญ่ 2×2 Lv19'], ['goldStatue', 'รูปปั้นทองคำ Lv20']]) add('deco', shot(LATE_PARTS[k](), 240), n);
+document.title = 'ready';
+</script></body></html>
