@@ -8,10 +8,8 @@ export function createBattleView({ renderer, canvas, overlay, hooks }) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9ad6ea);
   scene.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(50, 1, .1, 100);
-  // ลาน: หญ้าสลับสี + ต้นไม้รอบนอก
-  { const g = new THREE.CircleGeometry(9, 28).toNonIndexed(); g.rotateX(-Math.PI / 2); const col = [], c = new THREE.Color(); for (let i = 0; i < g.attributes.position.count; i += 3) { c.setHex(0x84c658); c.offsetHSL(0, 0, Math.sin(i * 3.7) * .03); for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b) }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
-    const out = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x5e9e44 })); out.rotation.x = -Math.PI / 2; out.position.y = -.02; scene.add(out);
+  // ลาน: พื้นสีเดียวกับฟาร์ม/แผนที่ + ต้นไม้รอบนอก
+  { const out = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x7abc4e })); out.rotation.x = -Math.PI / 2; scene.add(out);
     for (let i = 0; i < 14; i++) { const a = -Math.PI * .95 + i / 13 * Math.PI * .9, r = 7.5 + (i % 3) * .8, s = (.9 + (i * 7 % 5) * .15).toFixed(1), t = make(THREE, 'edgeTree' + s, () => EDGE_PARTS.edgeTree(+s), { shadow: 0 }); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - 1); scene.add(t) } }
   const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .72, 24), new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: .9 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; scene.add(ring);
   let B = null, U = new Map(), active = false, tw = [];
