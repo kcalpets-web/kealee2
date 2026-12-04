@@ -24,7 +24,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     if (await ev(id => __kf.ex.items().some(i => i.id === id), it.id)) errs.push('เก็บแล้ววัตถุดิบยังอยู่') }
   // 2) ชนมอนสเตอร์ → ฉากสู้ 1 ต่อ 1 (นาฬิกาหยุด · จำกัดเทิร์น) · 🎒 เปลี่ยนตัว · ชนะ → กลับแผนที่
   await ev(() => { const m = __kf.ex.items().find(i => i.t === 'mob'); __kf.ex.tp(m.x, m.z) }); await p.waitForTimeout(1200); await shot('b2-battle');
-  if (!(await ev(() => !!__kf.bat && __kf.bv.shown().length === 2 && __kf.bat.cap > 0))) errs.push('ชนมอนสเตอร์แล้วไม่เข้าฉากสู้ 1 ต่อ 1 (มีเพดานเทิร์น)');
+  if (!(await ev(() => !!__kf.bat && __kf.bv.shown().length === 2 && __kf.bctx.left > 100 && document.getElementById('batTime').textContent.includes('⏱')))) errs.push('ชนมอนสเตอร์แล้วไม่เข้าฉากสู้ 1 ต่อ 1 (มีเพดานเทิร์น)');
   const left0 = await ev(() => __kf.run.left);
   for (let i = 0; i < 20 && !(await ev(() => !!document.querySelector('[data-bt="bag"]:not(.dim)'))); i++) await p.waitForTimeout(300);
   await p.click('[data-bt="bag"]'); await p.waitForTimeout(300); await shot('b2b-bag');
@@ -69,6 +69,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(() => document.querySelector('#modal.on') && /แพ้|ไม่ผ่าน/.test(document.querySelector('#modal').innerText)))) errs.push('ไม่มีหน้าแพ้');
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(600);
   if (!(await ev(() => document.querySelector('#stgUi.on') && !__kf.stageLogic.best(__kf.S, 'k1', 15)))) errs.push('แพ้ด่านแล้วไม่กลับแผนที่/ได้ดาว');
+  // 6b) ต่อสู้หมดเวลา 2 นาที = แพ้ (ผู้ออกแบบ 4 ธ.ค.: จำกัดเวลาแทนเทิร์น)
+  await ev(() => { __kf.closeStages(); __kf.S.pets.forEach(q => q.lv = 20); __kf.startStage('k1', 15) }); await p.waitForTimeout(500); await toLead(); await p.waitForTimeout(900);
+  { const t = await ev(() => document.getElementById('batTime') && document.getElementById('batTime').textContent); if (t !== '⏱ 2:00' && t !== '⏱ 1:59') errs.push('นาฬิกาต่อสู้ไม่เริ่มที่ 2:00 ' + t) }
+  await ev(() => { __kf.bctx.left = .3 }); await p.waitForTimeout(2500); await shot('b9b-battle-time');
+  if (!(await ev(() => !__kf.bat && document.querySelector('#modal.on') && /แพ้|ไม่ผ่าน/.test(document.querySelector('#modal').innerText)))) errs.push('ต่อสู้หมดเวลาแล้วไม่แพ้');
+  await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(600);
   // 7) ไม่มีโหมดสำรวจแบบเก่า + เซฟเก่าที่มีกระเป๋า/เบอร์รี่ ย้ายเข้าคลัง
   if (await ev(() => !!document.querySelector('#advHud') || !!document.querySelector('[data-sg="explore"]'))) errs.push('ยังมีโหมดสำรวจ');
   { const r = await ev(() => { const S = __kf.S; __kf.closeStages(); delete S.stg; S.adv = { bag: { wood: 4, berry: 3 }, used: {}, open: ['k1a1', 'k1a2'], cleared: ['k1a1'] }; S.inv.berry = 1; const w = S.inv.wood || 0, c = S.inv.coin; __kf.startGame();

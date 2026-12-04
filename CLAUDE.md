@@ -2,7 +2,7 @@
 
 repo: `kcalpets-web/kealeefarm` (เดิมชื่อ kealee2 · เปลี่ยนชื่อ 3 ธ.ค. 2569)
 
-เกมฟาร์ม + สัตว์เลี้ยง + ด่าน ⭐ (แต่ละด่าน = แผนที่ไม่รู้จบ สุ่มใหม่ · 3 เควส = 3 ดาว · 3 นาที · สู้ turn-based 1 ต่อ 1 จำกัดเทิร์น) · มือถือแนวตั้ง · ลิงก์ https://kcalpets-web.github.io/kealeefarm/ (GitHub Pages จาก main)
+เกมฟาร์ม + สัตว์เลี้ยง + ด่าน ⭐ (แต่ละด่าน = แผนที่ไม่รู้จบ สุ่มใหม่ · 3 เควส = 3 ดาว · 3 นาที · สู้ turn-based 1 ต่อ 1 จำกัดเวลา 2 นาที) · มือถือแนวตั้ง · ลิงก์ https://kcalpets-web.github.io/kealeefarm/ (GitHub Pages จาก main)
 แผน: `docs/PLAN-v1.md` (อ่านก่อนเริ่มงาน) · เรื่องเก่า (idle / KEALEE) ใน `docs/PLAN.md` ใช้อ้างอิงเท่านั้น · ไม่มีเนื้อเรื่อง
 
 ## กฎ

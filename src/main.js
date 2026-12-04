@@ -13,7 +13,7 @@ import { FOES, expFor, elemMul } from './data/battle.js';
 import { FURN, ROOM } from './data/home.js';
 import * as PL from './pets/logic.js';
 import * as SL from './stage/logic.js';
-import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, STAGE_SHARD, RUN_SEC, GRACE, MOB_CAP, LEAD_CAP, FAIL_PART, mobOf, mobKinds } from './data/stages.js';
+import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, STAGE_SHARD, RUN_SEC, GRACE, BAT_SEC, FAIL_PART, mobOf, mobKinds } from './data/stages.js';
 import * as EL from './explore/logic.js';
 import { createExploreView } from './explore/view.js';
 import { SPECIES, ELEM, RAR, BORDER, STARS, UP_SHARD, STARTERS, EGGS, FOODS, TEAM, petExpNeed, eggName, capOf, isMaxUp } from './data/pets.js';
@@ -166,7 +166,7 @@ function stagePop(kid, n) {
   pop(`<h2>${st.boss ? '👑 ' : st.g ? '⚔️ ' : ''}ด่าน ${n}</h2><div class="sstar big" style="text-align:center">${starRow(b)}</div>
     <div class="s" style="text-align:center;margin:2px 0 6px">🗺️ แผนที่สุ่มใหม่ทุกครั้ง · สำรวจ ${RUN_SEC / 60} นาที · นาทีสุดท้ายมอนสเตอร์วิ่งเข้าหา<br>ชนะหัวหน้า = จบด่านทันที · ทำเควสรองก่อนไปหาหัวหน้า</div>
     <div class="s" style="margin:6px 2px 4px">เควส = ดาว (ต้องทำเควสหลักถึงผ่าน)</div>${cond}
-    <div class="s" style="margin:8px 2px 4px">${st.g ? (st.boss ? 'บอส' : 'ตัวคุม') : 'หัวหน้าด่าน'} (ออกมาทีละตัว · ภายใน ${LEAD_CAP(st)} เทิร์น)</div><div class="grid">${foes}</div>
+    <div class="s" style="margin:8px 2px 4px">${st.g ? (st.boss ? 'บอส' : 'ตัวคุม') : 'หัวหน้าด่าน'} (ออกมาทีละตัว · ชนะภายใน ${BAT_SEC / 60} นาที)</div><div class="grid">${foes}</div>
     <div class="s" style="margin:8px 2px 4px">รางวัล</div><div class="row" style="background:#fff3c8"><span class="ic">🎒</span><div><b>ของที่เก็บได้ในด่าน</b><div class="s">วัตถุดิบเด่น ${M.ic} ${M.name}${b ? '' : ` · ผ่านครั้งแรก 🪙 +${FIRST_COIN(n, st)}${st.bp ? ' · 📜 แบบแปลน' : ''}`}</div></div></div>${(() => { const sp = SL.shardSp(kid, n), ok = SL.shardReady(S, kid, n); if (sp == null) return ''; return `<div class="row" style="background:#f4ecff"><span class="ic">${pic(sp)}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} ×${STAGE_SHARD}</b><div class="s">ชนะหัวหน้าด่าน · ด่านละครั้งต่อสัปดาห์ · ${ok ? 'สัปดาห์นี้ยังไม่ได้รับ' : '✓ รับแล้ว · รีเซ็ตวันจันทร์'}</div></div></div>` })()}
     <div class="s" style="margin:8px 2px 4px">ทีม</div><div style="display:flex;gap:6px">${team.map(p => `<span class="pill">${pic(p.sp, 22)} Lv ${p.lv}</span>`).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big off" data-x style="flex:1">ปิด</div><div class="btn big" data-go style="flex:2">🗺️ ออกสำรวจ</div></div>`,
@@ -192,9 +192,9 @@ function exPick(it) {
 }
 function exQuestToast(was) { run.q.forEach((q, i) => { if (!was[i] && EL.done(q)) i && toast(`★ เควสสำเร็จ: ${EL.qText(q)}`) }) }
 function exMob(it) {
-  exToBattle([mobOf(EL.stage(run), it.k)], { kind: 'mob', id: it.id, cap: MOB_CAP, label: `👾 ${FOES[it.k].name}` }, `👾 เจอ ${FOES[it.k].name}! ชนะภายใน ${MOB_CAP} เทิร์น`);
+  exToBattle([mobOf(EL.stage(run), it.k)], { kind: 'mob', id: it.id, label: `👾 ${FOES[it.k].name}` }, `👾 เจอ ${FOES[it.k].name}! ชนะภายใน ${BAT_SEC / 60} นาที`);
 }
-function exLead() { const st = EL.stage(run); exToBattle(SL.foes(run.kid, run.n), { kind: 'lead', cap: LEAD_CAP(st), guard: !!st.g, label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน' }) }
+function exLead() { const st = EL.stage(run); exToBattle(SL.foes(run.kid, run.n), { kind: 'lead', guard: !!st.g, label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน' }) }
 function exToBattle(enc, ctx, msg) { ex.setActive(false); $('exHud').classList.remove('on'); startBattle(enc, { ...ctx, kid: run.kid, n: run.n }, msg) }
 // HUD แผนที่: โครงสร้างสร้างครั้งเดียว · อัปเดตเฉพาะส่วนที่เปลี่ยน (ปุ่มไม่หลุดระหว่างแตะ)
 const setH = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h } };
@@ -250,19 +250,26 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function startBattle(enc, ctx, msg) {
   const team = S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean); if (!team.length) return toast('ยังไม่มีสัตว์ในทีม'); if (bat) return;
   if (!bv) bv = createBattleView({ renderer: R, canvas: cv, overlay: ov, hooks: {} });
-  bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm })), { cap: ctx.cap });
-  bctx = ctx; bbusy = false; bbag = false;
+  bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm })), { cap: 0 });
+  bctx = ctx; ctx.left = BAT_SEC; bbusy = false; bbag = false;
   mode = 'battle'; bv.start(bat); bv.setActive(true); resize(); $('batHud').classList.add('on');
-  toast(msg || (ctx.guard ? (enc[0].k === 'kingStump' ? `👑 บอส! ชนะภายใน ${ctx.cap} เทิร์น` : `⚔️ ตัวคุม! ชนะภายใน ${ctx.cap} เทิร์น`) : `⭐ หัวหน้าด่าน ${enc.length} ตัว · ชนะภายใน ${ctx.cap} เทิร์น`)); runBattle();
+  toast(msg || (ctx.guard ? (enc[0].k === 'kingStump' ? `👑 บอส! ชนะภายใน ${BAT_SEC / 60} นาที` : `⚔️ ตัวคุม! ชนะภายใน ${BAT_SEC / 60} นาที`) : `⭐ หัวหน้าด่าน ${enc.length} ตัว · ชนะภายใน ${ctx.cap} เทิร์น`)); runBattle();
 }
 async function runBattle() {
   while (bat && !bat.over) {
     if (BL.curSide(bat) === 'a' && !bauto) { bbusy = false; bbag = bbag || !!bat.need; return batHud() }
-    const f = BL.curSide(bat) === 'f'; bbusy = true; batHud(); await sleep(f ? 350 : 200); if (!bat) return; await bv.play(BL.act(bat, BL.ai(bat)));
+    const f = BL.curSide(bat) === 'f'; bbusy = true; batHud(); await sleep(f ? 350 : 200); if (!bat) return; if (bat.over) break; await bv.play(BL.act(bat, BL.ai(bat)));
   }
   if (bat) endBattle();
 }
 async function batAct(a) { if (!bat || bbusy || bat.over) return; bbusy = true; bbag = false; batHud(); await bv.play(BL.act(bat, a)); runBattle() }
+// นาฬิกาต่อสู้ (BAT_SEC) · หยุดเมื่อมีป๊อปอัป · หมดเวลา = แพ้ (capped)
+const batClock = () => { const t = Math.max(0, Math.ceil(bctx.left)); return `⏱ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` };
+function batTick(dt) {
+  if (!bat || bat.over || !bctx || modal.classList.contains('on')) return; const was = Math.ceil(bctx.left); bctx.left -= dt;
+  if (Math.ceil(bctx.left) !== was) { const el = $('batTime'); if (el) { el.textContent = batClock(); el.classList.toggle('full', bctx.left <= 20) } }
+  if (bctx.left <= 0) { bat.over = 'lose'; bat.capped = true; bat.queue = []; if (!bbusy) endBattle() } /* กำลังเล่นท่าอยู่ → runBattle เรียก endBattle เอง */
+}
 const mulTxt = m => m > 1 ? '<b style="color:#3a9a2a">ชนะทาง</b>' : m < 1 ? '<b style="color:#c0503a">แพ้ทาง</b>' : '';
 function batHud() {
   if (!bat) return; const u = BL.active(bat, 'a'), fo = BL.active(bat, 'f'), my = BL.curSide(bat) === 'a' && !bbusy && !bat.over, team = BL.side(bat, 'a'), foes = BL.side(bat, 'f');
@@ -277,7 +284,7 @@ function batHud() {
       <div class="s" style="margin:4px 2px">${bauto ? 'ออโต้กำลังเล่น · แตะ ⏩ เพื่อเล่นเอง' : my ? 'เลือกสกิล' : `ตาของ ${fo.ic} ${fo.name}…`}</div>
       <div class="bsk">${u.skills.map((k, i) => k.lock ? '' /* ผู้ออกแบบ 4 ธ.ค.: สกิลที่ยังไม่ปลดล็อกไม่ต้องแสดง */ : `<div class="sk ${my && !u.cd[i] ? '' : 'off'}" data-sk="${i}"><span>${k.ic}</span><div><b>${k.n}</b><small>${k.k === 'atk' ? 'พลัง ' + k.pow : 'กัน 2 เทิร์น'}${u.cd[i] ? ' · ⏳ รอ' : k.cd ? ` · ⏳ พัก ${k.cd}` : ' · ทุกเทิร์น'}</small></div>${u.cd[i] ? `<em class="cdn">${u.cd[i]}</em>` : ''}</div>`).join('')}</div>
       <div class="brow"><div class="btn off ${my && BL.alive(bat, 'a').length > 1 ? '' : 'dim'}" data-bt="bag">🎒 กระเป๋า</div><div class="btn off ${my ? '' : 'dim'}" data-bt="flee">🏃 หนี</div></div>`;
-  $('batHud').innerHTML = `<div class="atop"><span class="pill">${bctx.label}</span><span style="display:flex;gap:6px"><span class="pill ${bctx.cap && bat.round >= bctx.cap ? 'full' : ''}">เทิร์น ${bat.round}${bctx.cap ? '/' + bctx.cap : ''}</span><span class="pill tap ${bauto ? 'on' : ''}" data-bt="auto">⏩ ออโต้${bauto ? ' ✓' : ''}</span></span></div>
+  $('batHud').innerHTML = `<div class="atop"><span class="pill">${bctx.label}</span><span style="display:flex;gap:6px"><span class="pill" id="batTime">${batClock()}</span><span class="pill tap ${bauto ? 'on' : ''}" data-bt="auto">⏩ ออโต้${bauto ? ' ✓' : ''}</span></span></div>
     <div class="border">${row}</div><div class="bpanel">${bbag && !bauto ? bag : main}</div>`;
 }
 $('batHud').addEventListener('click', e => {
@@ -303,7 +310,7 @@ async function endBattle() {
   if (r === 'win') { const sp = spoils(), was = run.q.map(EL.done); EL.win(run, c.kind === 'lead', sp.coin); if (c.kind === 'lead') ex.leadDown(); else ex.remove(c.id); exQuestToast(was);
     toast(`🏆 ชนะ! +${sp.exp} EXP · +${sp.coin}🪙`); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')); save(S) }
   else if (r === 'flee') toast('🏃 หนีกลับมาแล้ว');
-  else { toast(capped ? `⌛ ครบ ${c.cap} เทิร์นแล้วยังไม่ชนะ` : '😵 ทีมหมดแรง'); await sleep(900) }
+  else { toast(capped ? `⌛ หมดเวลา ${BAT_SEC / 60} นาทีแล้วยังไม่ชนะ` : '😵 ทีมหมดแรง'); await sleep(900) }
   bv.setActive(false); $('batHud').classList.remove('on'); bat = null;
   if (r === 'lose') { if (!EL.leadDone(run)) run.over = 'lose'; else run.over = 'done'; mode = 'explore'; ex.update(0, false); return exEnd() }
   if (r === 'win' && c.kind === 'lead') { run.over = 'done'; mode = 'explore'; ex.update(0, false); return exEnd() } /* ผู้ออกแบบ 6 ธ.ค.: ชนะหัวหน้า = จบด่านอัตโนมัติ */
@@ -749,7 +756,7 @@ $('homeHud').addEventListener('click', e => {
 let last = performance.now(), saveT = 3, hudT = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (mode === 'battle' && bv) { bv.update(dt); bv.render() }
+  if (mode === 'battle' && bv) { bv.update(dt); bv.render(); batTick(dt) }
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
   else if (mode === 'home' && home) { home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
   else if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
