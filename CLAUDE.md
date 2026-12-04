@@ -33,8 +33,8 @@ src/home/logic.js     ตรรกะในบ้าน: ห้อง · ต่�
 src/home/view.js      ฉาก 3D ในบ้าน · โหมดจัดบ้าน · เลือกช่องต่อเติม
 src/art/home.js       โมเดลของแต่งบ้าน
 src/art/creatures.js  สัตว์แฟนตาซี 6 ตัว (PETS) + มอนสเตอร์ (MOBS)
-src/data/pets.js      สายพันธุ์ · ธาตุ · ระดับ · ไข่ (ระดับตายตัว) · อาหาร · ทีม
-src/pets/logic.js     ตรรกะสัตว์ (ไม่มีภาพ): ตัวแรก · ซื้อไข่/อาหาร · ฟัก · ทีม · ป้อนอาหาร
+src/data/pets.js      สายพันธุ์ (ระดับติดตัวชนิด) · ธาตุ · ขอบ/ดาว/เศษ · ไข่สุ่ม · อาหาร · ทีม
+src/pets/logic.js     ตรรกะสัตว์ (ไม่มีภาพ): ตัวแรก · ไข่สุ่ม/ฟัก · ซ้ำ = เศษ · แลก · อัปดาว/เลื่อนขอบ · เพดานเลเวล · ทีม · ป้อนอาหาร · ย้ายเซฟเก่า
 src/art/kit.js        ชุดรูปทรง + ชิ้นส่วนสำเร็จรูป + model() รวมเป็นก้อนเดียว · ลายแบบ ข.: สี toon + เส้นขอบเข้ม (setLineRes)
 src/art/models.js     โมเดลทุกชิ้นในเกม (ชาวสวน บ้าน ผัก ...) + แคช
 src/art/rig.js        ชาวสวนแบบมีข้อต่อ (หัว แขน ขา) + ท่าเดินแบบ KEALEE (เร่ง/ผ่อน · ขาแกว่ง แขนสวน · เอน · เด้ง · หายใจ · ท่าทำงาน) · ใช้ในฟาร์ม ในบ้าน แผนที่ · ดูท่า tools/art/walk.html
@@ -45,10 +45,11 @@ tools/test/cloud.cjs  ทดสอบเข้าสู่ระบบ/เซฟ
 tools/test/battle.cjs ด่านแผนที่ + ต่อสู้ในเบราว์เซอร์ (เดินเก็บ · ชนมอนสเตอร์ · 🎒 เปลี่ยนตัว · หัวหน้า · 🏁 สรุป · ตัวคุม/แบบแปลน · หมดเวลา 10% · แพ้) · tools/sim-stages.mjs จำลองสมดุลด่าน + เพดานเทิร์น
 tools/test/stages.mjs ทดสอบตรรกะด่าน + แผนที่ (เควส · ดาว · นาฬิกา · 10% · เพดานเทิร์น)
 tools/test/home.mjs   ทดสอบตรรกะในบ้าน · tools/test/home.cjs เล่นในบ้านจริงในเบราว์เซอร์
+tools/test/pets.cjs   สัตว์ในเบราว์เซอร์ (ไข่สุ่ม · ซ้ำ = เศษ · อัปดาว/ขอบ · แลก)
 tools/test/update.cjs ป๊อปอัปมีเวอร์ชันใหม่ (เทียบ VER ใน src/data/farm.js) + เซฟก่อนรีเฟรช
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
 ```
-- hook ทดสอบ: `window.__kf` (S, ex, run, exploreLogic, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
+- hook ทดสอบ: `window.__kf` (petsPop, nestUse, petLogic, S, ex, run, exploreLogic, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
 - ฟาร์ม ในบ้าน แผนที่ด่าน ต่อสู้ ใช้ canvas เดียวกัน (mode: game · home · explore · battle) · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
 - ระวัง: คอมเมนต์ `//` กลางบรรทัดกลืนโค้ดที่ตามมา (เคยทำให้ลากฉากพัง) · ใช้ `/* */` ถ้าต้องมีโค้ดต่อท้าย
 
@@ -60,5 +61,6 @@ NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าส
 NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
 NODE_PATH=$(npm root -g) node tools/test/home.cjs /tmp/kfh     # ในบ้าน
 NODE_PATH=$(npm root -g) node tools/test/battle.cjs /tmp/kfb   # ต่อสู้
+NODE_PATH=$(npm root -g) node tools/test/pets.cjs /tmp/kfp     # สัตว์เลี้ยง
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
 ```

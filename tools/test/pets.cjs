@@ -1,0 +1,29 @@
+// สัตว์เลี้ยงในเบราว์เซอร์ (ผู้ออกแบบ 4 ธ.ค.): ไข่สุ่ม · ได้ซ้ำ = เศษ · หน้าสัตว์ (ขอบ ดาว ป้ายระดับ) · อัปดาว/เลื่อนขอบ · แลกน้อง · ตันขอบป้อนไม่ได้
+// NODE_PATH=$(npm root -g) node tools/test/pets.cjs <outdir>
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '../..'), OUT = process.argv[2] || '/tmp/kfp', T = { '.html': 'text/html', '.js': 'text/javascript' };
+fs.mkdirSync(OUT, { recursive: true }); const errs = [];
+(async () => {
+  const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await ctx.route('http://kf.local/**', r => { let f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealeefarm/, '')); if (f.endsWith('/')) f += 'index.html'; r.fulfill({ body: fs.readFileSync(f), contentType: T[path.extname(f)] || 'application/octet-stream' }) });
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console: ' + m.text()));
+  const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) }, ev = (f, a) => p.evaluate(f, a), modal = () => ev(() => document.getElementById('modal').innerText);
+  await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600);
+  // 1) ร้าน → ไข่สุ่ม
+  await ev(() => { __kf.S.inv.coin = 9999; __kf.nav('build') }); await p.click('[data-cat="egg"]'); await p.waitForTimeout(300); await shot('p1-shop-egg');
+  if (!(await ev(() => document.getElementById('buildBar').innerText.includes('ไข่สุ่ม')))) errs.push('ร้านไม่มีไข่สุ่ม');
+  await p.click('[data-buy="egg:egg"]'); await p.waitForTimeout(200); if (!(await ev(() => __kf.S.eggs.egg === 1))) errs.push('ซื้อไข่สุ่มไม่ได้'); await ev(() => __kf.nav('farm'));
+  // 2) ฟักได้ชนิดที่มีแล้ว → เศษ 40 (บังคับสุ่มได้ปุยใบด้วย Math.random = 0)
+  await ev(() => { const S = __kf.S, o = S.objs.find(q => q.k === 'nest'); S.eggs.egg = 0; o.egg = 'egg'; o.at = 0; Math.random0 = Math.random; Math.random = () => 0; __kf.nestUse(o); Math.random = Math.random0 }); await p.waitForTimeout(2400); await shot('p2-dup');
+  if (!(await ev(() => document.getElementById('hatch').innerText.includes('เศษ +40') && __kf.S.shard[0] === 40 && __kf.S.pets.length === 1))) errs.push('ได้ซ้ำแล้วไม่เป็นเศษ 40'); await p.click('#hOk'); await p.waitForTimeout(400);
+  // 3) หน้าสัตว์: ปุยใบตันขอบเทา + เศษพอแลกไฟจุก
+  await ev(() => { const S = __kf.S, q = S.pets[0]; __kf.petLogic.gainExp(S, q.id, 1e6); S.shard[0] = 160; S.shard[1] = 40; __kf.petsPop() }); await p.waitForTimeout(300); await shot('p3-pets');
+  { const t = await modal(); if (!/Lv 10\/10/.test(t) || !t.includes('เลเวลตัน') || !t.includes('แลกน้องด้วยเศษ') || !t.includes('ไฟจุก')) errs.push('หน้าสัตว์ไม่แสดงเพดาน/ตัน/แลก: ' + t.slice(0, 200)) }
+  await p.click('[data-fd]'); await p.waitForTimeout(200); if ((await modal()).includes('ป้อนปุยใบ')) errs.push('ตันขอบแล้วยังเปิดหน้าป้อนอาหาร');
+  for (let i = 0; i < 4; i++) { await p.click('[data-up]'); await p.waitForTimeout(150) }
+  if (!(await ev(() => { const q = __kf.S.pets[0]; return q.b === 1 && q.st === 0 && q.lv === 11 && __kf.S.shard[0] === 0 }))) errs.push('อัป 4 ครั้งแล้วไม่เลื่อนขอบเขียว'); await shot('p4-green');
+  await p.click('[data-tr="1"]'); await p.waitForTimeout(2400); if (!(await ev(() => __kf.S.pets.some(q => q.sp === 1) && __kf.S.shard[1] === 0))) errs.push('แลกไฟจุกด้วยเศษไม่ได้'); await shot('p5-trade');
+  await p.click('#hOk'); await p.waitForTimeout(300); await ev(() => __kf.petsPop()); await p.waitForTimeout(200); await shot('p6-pets2');
+  await b.close(); if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');
+})();
