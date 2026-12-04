@@ -11,7 +11,9 @@ export function ensure(s) {
   return s.stg;
 }
 export const best = (s, kid, n) => ensure(s).best[sid(kid, n)] || 0;
-export const isOpen = (s, kid, n) => n === 1 || best(s, kid, n - 1) > 0;
+// อาณาจักรเปิดเมื่อผ่านด่าน need ของอาณาจักรก่อนหน้า (KINGDOMS[].need = [kid, n])
+export const kOpen = (s, kid) => { const K = KINGDOMS.find(k => k.id === kid); return !!K && (!K.need || best(s, K.need[0], K.need[1]) > 0) };
+export const isOpen = (s, kid, n) => n === 1 ? kOpen(s, kid) : best(s, kid, n - 1) > 0;
 export const stars = (s, kid) => STAGES[kid].reduce((a, _, i) => a + best(s, kid, i + 1), 0);
 export const next = (s, kid) => { const L = STAGES[kid]; for (let n = 1; n <= L.length; n++) if (!best(s, kid, n)) return n; return L.length };
 // ---------- เศษน้องจากด่าน (สัปดาห์ละครั้งต่อด่าน) ----------

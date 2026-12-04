@@ -6,7 +6,7 @@ import { STAGES, STAR_MAX, RUN_SEC, LEAD_CAP } from '../../src/data/stages.js';
 import * as EL from '../../src/explore/logic.js';
 import { BLUEPRINTS } from '../../src/data/farm.js';
 const errs = [], ok = (c, m) => c || errs.push(m);
-for (const [kid, L] of Object.entries(STAGES)) { ok(L.length >= 10 && L.length <= 15, kid + ' ต้องมี 10–15 ด่าน'); L.forEach((st, i) => { ok(st.turns > 0, `${kid}-${i + 1} ไม่มีเกณฑ์เทิร์น`); if (st.bp) ok(BLUEPRINTS[st.bp], `${kid}-${i + 1} bp ไม่มีในแบบแปลน`); ok(st.mat && ['wood', 'stone', 'fiber'].includes(st.mat[0]), `${kid}-${i + 1} ไม่มีวัตถุดิบประจำด่าน`); ok(SL.foes(kid, i + 1).length === st.foes.length, 'foes') }) }
+for (const [kid, L] of Object.entries(STAGES)) { ok(L.length >= 10 && L.length <= 15, kid + ' ต้องมี 10–15 ด่าน'); L.forEach((st, i) => { ok(st.turns > 0, `${kid}-${i + 1} ไม่มีเกณฑ์เทิร์น`); if (st.bp) ok(BLUEPRINTS[st.bp], `${kid}-${i + 1} bp ไม่มีในแบบแปลน`); ok(st.mat && ['wood', 'stone', 'fiber', 'clay', 'reed'].includes(st.mat[0]), `${kid}-${i + 1} ไม่มีวัตถุดิบประจำด่าน`); ok(SL.foes(kid, i + 1).length === st.foes.length, 'foes') }) }
 // เปิดทีละด่าน · ดาว · ผ่านครั้งแรกได้พื้นที่สำรวจ
 let s = { stat: {}, inv: {} }; ok(SL.isOpen(s, 'k1', 1) && !SL.isOpen(s, 'k1', 2), 'ด่านแรกเปิด ด่าน 2 ล็อก');
 let r = SL.record(s, 'k1', 1, 2); ok(r.first && r.gain === 2 && SL.isOpen(s, 'k1', 2), 'บันทึกด่าน 1');
@@ -42,4 +42,8 @@ for (const [kid, L] of Object.entries(STAGES)) L.forEach((st, i) => { ok(st.q &&
   const a = SL.claimShard(s, 'k1', 1, mon); ok(a && a.sp === 0 && a.n === 4 && s.shard[0] === 4, 'ชนะหัวหน้า → เศษเม็ดจุ๋ม 4');
   ok(!SL.claimShard(s, 'k1', 1, sun) && s.shard[0] === 4, 'เล่นซ้ำสัปดาห์เดียวกันไม่ได้เศษ'); ok(SL.claimShard(s, 'k1', 2, sun), 'ด่านอื่นยังได้');
   ok(SL.claimShard(s, 'k1', 1, nmon) && s.shard[0] === 12, 'สัปดาห์ใหม่ได้อีก'); ok(SL.claimShard(s, 'k1', 12, mon).sp === 1 && s.shard[1] === 4, 'ด่าน 12 → เศษถ่านแดง'); ok(SPECIES[SL.shardSp('k1', 31)].rar === 'R' && SL.shardSp('k1', 41) !== SL.shardSp('k1', 31), 'ด่าน 31+ เศษน้อง R ทีละตัว'); { const all = Array.from({ length: 40 }, (_, i) => SPECIES[SL.shardSp('k1', 31 + i * 10)].rar); ok(all.every(r => r === 'R' || r === 'E') && all.includes('E'), 'ต่อด้วย E') } }
+// อาณาจักร 2 บึงริมน้ำ: เปิดเมื่อชนะบอสด่าน 15 · เลขด่านต่อเนื่อง 16–30 · ศัตรู Lv 11–20
+{ const s = { stg: { best: {} } }; ok(!SL.isOpen(s, 'k2', 1) && !SL.kOpen(s, 'k2'), 'k2 ล็อกก่อนชนะบอส'); s.stg.best['k1-15'] = 1; ok(SL.isOpen(s, 'k2', 1) && !SL.isOpen(s, 'k2', 2), 'ชนะบอส k1 → เปิด k2 ด่านแรก');
+  ok(SL.gNum('k2', 1) === 16 && SL.gNum('k2', 15) === 30, 'เลขด่าน 16–30'); const lv = STAGES.k2.flatMap(st => st.foes.map(f => f[1])); ok(Math.min(...lv) >= 11 && Math.max(...lv) <= 20, 'ศัตรู Lv 11–20');
+  ok(STAGES.k2[14].boss && STAGES.k2[14].foes[0][0] === 'kingTurtle', 'บอสเต่าบึง'); ok(['k2a1', 'k2a2', 'k2a3', 'k2a4', 'k2boss'].every(b => STAGES.k2.some(st => st.bp === b)), 'แบบแปลน k2 ครบ') }
 if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');

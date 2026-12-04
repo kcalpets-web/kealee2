@@ -36,6 +36,9 @@ export const SKILLS = {
 export const FOES = {
   shroom: { name: 'เห็ดหัวร้อน', ic: '🍄', el: 'leaf', st: { hp: 42, atk: 11, def: 9, spd: 8 }, skills: [0, 1], drop: { fiber: 2 }, coin: 6 },
   stump: { name: 'ตอหนาม', ic: '🪵', el: 'earth', st: { hp: 54, atk: 11, def: 11, spd: 6 }, skills: [0, 1], drop: { wood: 3 }, coin: 8 },
+  frog: { name: 'กบบวม', ic: '🐸', el: 'water', st: { hp: 46, atk: 12, def: 9, spd: 9 }, skills: [0, 1], drop: { reed: 2 }, coin: 10 }, /* อาณาจักร 2 ริมน้ำ (ผู้ออกแบบ 4 ธ.ค.) */
+  crab: { name: 'ปูหนีบค้อน', ic: '🦀', el: 'earth', st: { hp: 56, atk: 12, def: 12, spd: 6 }, skills: [0, 1], drop: { clay: 2 }, coin: 12 },
+  kingTurtle: { name: 'ราชาเต่าบึง', ic: '🐢', el: 'water', st: { hp: 76, atk: 13, def: 13, spd: 7 }, skills: [0, 1, 2, 3], drop: { clay: 10, reed: 8 }, coin: 200, boss: 1 },
   kingStump: { name: 'ราชาตอไม้', ic: '👑', el: 'earth', st: { hp: 70, atk: 13, def: 12, spd: 8 }, skills: [0, 1, 2, 3], drop: { wood: 10, stone: 6 }, coin: 120, boss: 1 },
 };
 // ตัวคุม (ในด่าน) ค่าเริ่มต้น HP ×1.8 พลัง ×1.1 · ตัวใหญ่ · แต่ละด่านตั้งเองได้ใน src/data/stages.js

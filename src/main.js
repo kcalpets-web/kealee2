@@ -25,7 +25,7 @@ import { PETS } from './art/creatures.js';
 import { model, farmerParts, BUILD_PARTS, WOODTREE_PARTS } from './art/models.js';
 import { FURN_PARTS } from './art/home.js';
 import { setLineRes } from './art/kit.js';
-import { ICONS, ICONS2, ICONS4, ICONS5, ICONS1B, ICON_ALIAS } from './art/icons.js';
+import { ICONS, ICONS2, ICONS4, ICONS5, ICONS1B, ICONS_K2, ICON_ALIAS } from './art/icons.js';
 
 // รูปทรงที่ไม่มี index อยู่แล้ว → คืนตัวเดิม (กัน warning เต็ม console)
 const _tni = THREE.BufferGeometry.prototype.toNonIndexed; THREE.BufferGeometry.prototype.toNonIndexed = function () { return this.index ? _tni.call(this) : this };
@@ -141,7 +141,7 @@ function migrateAdv() {
   for (const [k, v] of Object.entries(got)) S.inv[k] = (S.inv[k] || 0) + v; if (br) { S.inv.coin += br * 5; got.coin = br * 5 } delete S.adv; save(S);
   if (Object.keys(got).length) toast('🎒 ของจากการผจญภัยเข้าคลังแล้ว ' + cost(got));
 }
-function onGate() { openStages() }
+function onGate() { openStages([...KINGDOMS].reverse().find(k => SL.kOpen(S, k.id)).id) }
 
 // ---------- ⭐ ด่านย่อย (ผู้ออกแบบ 5 ธ.ค.): เส้นทางแบบแคนดี้ · อาณาจักรละ 15 ด่าน · ด่านละ ⭐3 · ไม่มีพลังงาน · ตัวคุม ⚔️ = 📜 แบบแปลน + เปิดพื้นที่สำรวจ ----------
 let stg = null;
@@ -149,32 +149,32 @@ const starRow = (n, max = 3) => Array.from({ length: max }, (_, i) => `<i class=
 function openStages(kid = 'k1') {
   SL.ensure(S); stg = { kid }; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('stgUi').classList.add('on'); drawStages(true);
 }
-function closeStages() { if (!stg) return; stg = null; $('stgUi').classList.remove('on'); if (mode === 'game') { $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); hud() } }
+function closeStages() { if (!stg) return; stg = null; $('stgUi').className = ''; if (mode === 'game') { $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); hud() } }
 const STEP = 100, BASE = 110, nodeX = i => 50 + Math.sin(i * .95) * 28; // ด่านที่ i (เริ่ม 0) · % จากซ้าย
 function drawStages(scroll) {
   const kid = stg.kid, K = KINGDOMS.find(k => k.id === kid), L = STAGES[kid], H = BASE * 2 + (L.length - 1) * STEP, cur = SL.next(S, kid), y = i => H - BASE - i * STEP;
   const pts = L.map((_, i) => `${nodeX(i)},${y(i)}`).join(' '), done = L.map((_, i) => SL.best(S, kid, i + 1) > 0);
-  const deco = Array.from({ length: L.length * 2 }, (_, i) => { const side = i % 2 ? 1 : -1, x = 50 + side * (36 + (i * 37 % 9)), t = ['🌳', '🌲', '🌼', '🪨', '🌷', '🍄'][i * 5 % 6]; return `<span class="sdeco" style="left:${x}%;top:${y(i / 2) - 30 + (i * 13 % 40)}px">${t}</span>` }).join('');
+  const deco = Array.from({ length: L.length * 2 }, (_, i) => { const side = i % 2 ? 1 : -1, x = 50 + side * (36 + (i * 37 % 9)), t = (kid === 'k2' ? ['🪷', '🌾', '🐸', '💧', '🎋', '🌿'] : ['🌳', '🌲', '🌼', '🪨', '🌷', '🍄'])[i * 5 % 6]; return `<span class="sdeco" style="left:${x}%;top:${y(i / 2) - 30 + (i * 13 % 40)}px">${t}</span>` }).join('');
   const nodes = L.map((st, i) => { const n = i + 1, b = SL.best(S, kid, n), open = SL.isOpen(S, kid, n), c = st.boss ? 'boss' : st.g ? 'guard' : '';
-    return `<div class="snode ${c} ${b ? 'done' : open ? 'cur' : 'lock'}" data-sn="${n}" style="left:${nodeX(i)}%;top:${y(i)}px"><b>${open ? (st.boss ? '👑' : st.g ? '⚔️' : n) : '🔒'}</b>${st.g && open ? `<small>${n}</small>` : ''}${st.mat ? `<span class="smat">${ITEMS[st.mat[0]].ic}</span>` : ''}<div class="sstar">${open ? starRow(b) : ''}</div>${st.bp && !b ? `<span class="sbp" ${nodeX(i) > 50 ? 'style="left:auto;right:62px"' : ''}>📜</span>` : ''}</div>` }).join('');
-  $('stgUi').innerHTML = `<div class="stop"><span class="pill tap" data-sg="back">↩ ฟาร์ม</span><span class="pill">${K.ic} ${K.name}</span><span class="pill">⭐ ${SL.stars(S, kid)}/${STAR_MAX(kid)}</span></div>
+    return `<div class="snode ${c} ${b ? 'done' : open ? 'cur' : 'lock'}" data-sn="${n}" style="left:${nodeX(i)}%;top:${y(i)}px"><b>${open ? (st.boss ? '👑' : st.g ? '⚔️' : SL.gNum(kid, n)) : '🔒'}</b>${st.g && open ? `<small>${SL.gNum(kid, n)}</small>` : ''}${st.mat ? `<span class="smat">${ITEMS[st.mat[0]].ic}</span>` : ''}<div class="sstar">${open ? starRow(b) : ''}</div>${st.bp && !b ? `<span class="sbp" ${nodeX(i) > 50 ? 'style="left:auto;right:62px"' : ''}>📜</span>` : ''}</div>` }).join('');
+  $('stgUi').className = 'on ' + kid; $('stgUi').innerHTML = `<div class="stop"><span class="pill tap" data-sg="back">↩ ฟาร์ม</span>${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k-1">◀</span>` : ''}<span class="pill">${K.ic} ${K.name}${SL.kOpen(S, kid) ? '' : ' 🔒'}</span>${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k1">▶</span>` : ''}<span class="pill">⭐ ${SL.stars(S, kid)}/${STAR_MAX(kid)}</span></div>
     <div class="smap"><div class="spath" style="height:${H}px">${deco}<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none"><polyline points="${pts}" class="sl"/><polyline points="${L.slice(0, Math.max(1, cur)).map((_, i) => `${nodeX(i)},${y(i)}`).join(' ')}" class="sl on"/></svg>${nodes}</div></div>
 `;
   if (scroll) { const m = $('stgUi').querySelector('.smap'); m.scrollTop = y(cur - 1) - m.clientHeight * .6 }
 }
 $('stgUi').addEventListener('click', e => {
-  const g = e.target.closest('[data-sg]'); if (g) { if (g.dataset.sg === 'back') return closeStages() }
-  const nd = e.target.closest('[data-sn]'); if (!nd) return; const n = +nd.dataset.sn; if (!SL.isOpen(S, stg.kid, n)) return toast('🔒 ผ่านด่านก่อนหน้าก่อน'); stagePop(stg.kid, n);
+  const g = e.target.closest('[data-sg]'); if (g) { if (g.dataset.sg === 'back') return closeStages(); const i = KINGDOMS.findIndex(k => k.id === stg.kid), j = (i + +g.dataset.sg.slice(1) + KINGDOMS.length) % KINGDOMS.length; stg.kid = KINGDOMS[j].id; return drawStages(true) }
+  const nd = e.target.closest('[data-sn]'); if (!nd) return; const n = +nd.dataset.sn; if (!SL.isOpen(S, stg.kid, n)) { const K = KINGDOMS.find(k => k.id === stg.kid); return toast(n === 1 && K.need ? `🔒 ชนะบอสด่าน ${SL.gNum(...K.need)} ก่อน` : '🔒 ผ่านด่านก่อนหน้าก่อน') } stagePop(stg.kid, n);
 });
 function stagePop(kid, n) {
   const st = STAGES[kid][n - 1], b = SL.best(S, kid, n), team = S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean), q0 = EL.newRun(kid, n, 0).q, M = ITEMS[st.mat[0]];
   const foes = SL.foes(kid, n).map(e => { const sp = e.wild != null ? SPECIES[e.wild] : FOES[e.k]; return `<div class="cell"><span>${sp.ic}</span><b>Lv ${e.lv}</b><small>${e.guardian ? (st.boss ? '👑 บอส' : '⚔️ ตัวคุม') : 'ธาตุ' + ELEM[sp.el]}</small></div>` }).join('');
   const cond = q0.map((q, i) => `<div class="scond ${b > i ? 'on' : ''}"><i>★</i>${EL.qText(q)}${i ? '' : ' <b style="color:#c0503a">(หลัก)</b>'}</div>`).join('');
-  pop(`<h2>${st.boss ? '👑 ' : st.g ? '⚔️ ' : ''}ด่าน ${n}</h2><div class="sstar big" style="text-align:center">${starRow(b)}</div>
+  pop(`<h2>${st.boss ? '👑 ' : st.g ? '⚔️ ' : ''}ด่าน ${SL.gNum(kid, n)}</h2><div class="sstar big" style="text-align:center">${starRow(b)}</div>
     <div class="s" style="text-align:center;margin:2px 0 6px">🗺️ แผนที่สุ่มใหม่ทุกครั้ง · สำรวจ ${RUN_SEC / 60} นาที · นาทีสุดท้ายมอนสเตอร์วิ่งเข้าหา<br>ชนะหัวหน้า = จบด่านทันที · ทำเควสรองก่อนไปหาหัวหน้า</div>
     <div class="s" style="margin:6px 2px 4px">เควส = ดาว (ต้องทำเควสหลักถึงผ่าน)</div>${cond}
     <div class="s" style="margin:8px 2px 4px">${st.g ? (st.boss ? 'บอส' : 'ตัวคุม') : 'หัวหน้าด่าน'} (ออกมาทีละตัว · ชนะภายใน ${BAT_SEC / 60} นาที)</div><div class="grid">${foes}</div>
-    <div class="s" style="margin:8px 2px 4px">รางวัล</div><div class="row" style="background:#fff3c8"><span class="ic">🎒</span><div><b>ของที่เก็บได้ในด่าน</b><div class="s">วัตถุดิบเด่น ${M.ic} ${M.name}${b ? '' : ` · ผ่านครั้งแรก 🪙 +${FIRST_COIN(n, st)}${st.bp ? ' · 📜 แบบแปลน' : ''}`}</div></div></div>${(() => { const sp = SL.shardSp(kid, n), ok = SL.shardReady(S, kid, n); if (sp == null) return ''; return `<div class="row" style="background:#f4ecff"><span class="ic">${pic(sp)}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} ×${STAGE_SHARD}</b><div class="s">ชนะหัวหน้าด่าน · ด่านละครั้งต่อสัปดาห์ · ${ok ? 'สัปดาห์นี้ยังไม่ได้รับ' : '✓ รับแล้ว · รีเซ็ตวันจันทร์'}</div></div></div>` })()}
+    <div class="s" style="margin:8px 2px 4px">รางวัล</div><div class="row" style="background:#fff3c8"><span class="ic">🎒</span><div><b>ของที่เก็บได้ในด่าน</b><div class="s">วัตถุดิบเด่น ${M.ic} ${M.name}${b ? '' : ` · ผ่านครั้งแรก 🪙 +${FIRST_COIN(SL.gNum(kid, n), st)}${st.bp ? ' · 📜 แบบแปลน' : ''}`}</div></div></div>${(() => { const sp = SL.shardSp(kid, n), ok = SL.shardReady(S, kid, n); if (sp == null) return ''; return `<div class="row" style="background:#f4ecff"><span class="ic">${pic(sp)}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} ×${STAGE_SHARD}</b><div class="s">ชนะหัวหน้าด่าน · ด่านละครั้งต่อสัปดาห์ · ${ok ? 'สัปดาห์นี้ยังไม่ได้รับ' : '✓ รับแล้ว · รีเซ็ตวันจันทร์'}</div></div></div>` })()}
     <div class="s" style="margin:8px 2px 4px">ทีม</div><div style="display:flex;gap:6px">${team.map(p => `<span class="pill">${pic(p.sp, 22)} Lv ${p.lv}</span>`).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big" data-go style="flex:2">🗺️ ออกสำรวจ</div></div>`,
     e => { if (e.target.closest('[data-go]')) { close(); startStage(kid, n) } });
@@ -186,9 +186,9 @@ function startStage(kid, n, seed) {
   const st = STAGES[kid][n - 1], L = st.foes[0];
   if (!ex) ex = createExploreView({ renderer: R, canvas: cv, overlay: ov, hooks: { onPick: exPick, onMob: exMob, onLead: exLead } });
   run = EL.newRun(kid, n, seed); exEnding = false; run.auto = localStorage.getItem('kealeefarm_exauto') === '1';
-  ex.start({ seed: run.seed, look: S.look, mat: st.mat[0], mobs: mobKinds(st), lead: { k: L[0], wild: L[0] === 'pet' ? L[2] : undefined, big: !!st.g, ic: st.boss ? '👑' : st.g ? '⚔️' : '⭐', label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน' } });
-  stg = null; $('stgUi').classList.remove('on'); if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
-  ex.setAuto(run.auto); exResume(); toast(run.auto ? `🤖 ออโต้ · เก็บของ ${RUN_SEC / 60} นาที แล้ว${st.boss ? 'บอส' : 'หัวหน้า'}จะมาเอง` : `🗺️ ด่าน ${n} · ตามลูกศร ${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ไปหาหัวหน้าด่าน`);
+  ex.start({ seed: run.seed, look: S.look, theme: kid, mat: st.mat[0], mobs: mobKinds(st), lead: { k: L[0], wild: L[0] === 'pet' ? L[2] : undefined, big: !!st.g, ic: st.boss ? '👑' : st.g ? '⚔️' : '⭐', label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน' } });
+  stg = null; $('stgUi').className = ''; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
+  ex.setAuto(run.auto); exResume(); toast(run.auto ? `🤖 ออโต้ · เก็บของ ${RUN_SEC / 60} นาที แล้ว${st.boss ? 'บอส' : 'หัวหน้า'}จะมาเอง` : `🗺️ ด่าน ${SL.gNum(kid, n)} · ตามลูกศร ${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ไปหาหัวหน้าด่าน`);
 }
 function exResume(g = 0) { mode = 'explore'; ex.setActive(true); ex.grace(g); resize(); $('exHud').classList.add('on'); exHud() }
 const exItems = got => Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ');
@@ -210,9 +210,9 @@ function exHud() {
   if (!H.firstChild || H._run !== run) { H._run = run; H.innerHTML = '<div class="atop"><span class="pill tap" data-ex="quit">🏳️ ออก</span><span class="pill exTime"></span><span class="pill tap exAuto" data-ex="auto">🤖 ออโต้</span><span class="pill exNo"></span></div><div class="exQ"></div><div class="exBag"></div><div class="exE"></div>' }
   const q = s2 => H.querySelector(s2); q('.exTime').textContent = `⏱️ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; q('.exTime').classList.toggle('red', EL.chase(run));
   q('.exAuto').classList.toggle('on', !!run.auto);
-  setH(q('.exNo'), `${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ด่าน ${run.n}`);
+  setH(q('.exNo'), `${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ด่าน ${SL.gNum(run.kid, run.n)}`);
   setH(q('.exQ'), run.q.map((x, i) => `<div class="${EL.done(x) ? 'ok' : ''}"><i>★</i><span>${EL.qText(x)}${i ? '' : ' <b>(หลัก)</b>'}</span><span class="n">${Math.min(x.n, x.need)}/${x.need}</span></div>`).join(''));
-  setH(q('.exBag'), ['coin', 'wood', 'stone', 'fiber'].map(k => `<span class="pill">${ITEMS[k].ic} ${run.bag[k] || 0}</span>`).join(''));
+  setH(q('.exBag'), (run.kid === 'k2' ? ['coin', 'clay', 'reed', 'wood'] : ['coin', 'wood', 'stone', 'fiber']).map(k => `<span class="pill">${ITEMS[k].ic} ${run.bag[k] || 0}</span>`).join(''));
   setH(q('.exE'), EL.leadDone(run) ? '<div class="btn big exEnd" data-ex="end">🏁 จบด่าน</div>' : '');
 }
 let exWarned = false;
@@ -234,7 +234,7 @@ function exEnd() {
   if (exEnding) return; exEnding = true; ex.setActive(false); ex.freeze(true); $('exHud').classList.remove('on');
   const { kid, n } = run, st = EL.stage(run), res = EL.result(run), rec = SL.record(S, kid, n, res.stars), hasNext = n < STAGES[kid].length, why = { time: '⏰ หมดเวลา', lose: '😵 แพ้', quit: '🏳️ ออกจากด่าน', done: '⚔️ ชนะหัวหน้าด่าน' }[run.over] || '';
   const got = { ...res.got }; let extra = '';
-  if (rec.first) { const bonus = FIRST_COIN(n, st); got.coin = (got.coin || 0) + bonus; extra += `<div class="s" style="text-align:center">🪙 รวมโบนัสผ่านครั้งแรก +${bonus}</div>`;
+  if (rec.first) { const bonus = FIRST_COIN(SL.gNum(kid, n), st); got.coin = (got.coin || 0) + bonus; extra += `<div class="s" style="text-align:center">🪙 รวมโบนัสผ่านครั้งแรก +${bonus}</div>`;
     if (st.bp) { const keys = F.grantBlueprint(S, st.bp); navBadge(); extra += `<div class="row" style="background:#fff3c8"><span class="ic">📜</span><div style="flex:1"><b>ได้แบบแปลน!</b><div class="s">${keys ? 'ปลดล็อก: ' + bpUnlocks(st.bp) : 'บันทึกแล้ว'}</div></div></div>` } }
   if (res.ok && SL.shardSp(kid, n) != null) { const sh = SL.claimShard(S, kid, n), sp = SL.shardSp(kid, n);
     extra += sh ? `<div class="row" style="background:#f4ecff"><span class="ic">${pic(sp)}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} +${sh.n}</b><div class="s">มี ${S.shard[sp]} ชิ้น · ${PL.has(S, sp) ? 'ใช้อัปดาวที่ 🐾' : `แลกน้องได้ที่ 🛒 → 🧩 (ต้องใช้ ${PL.tradeCost(sp)})`}</div></div></div>`
@@ -242,7 +242,7 @@ function exEnd() {
   for (const [k, v] of Object.entries(got)) S.inv[k] = (S.inv[k] || 0) + v; save(S);
   const cond = run.q.map((q, i) => `<div class="scond ${res.ok && EL.done(q) ? 'on' : ''}"><i>★</i>${EL.qText(q)} <span class="s">${Math.min(q.n, q.need)}/${q.need}</span></div>`).join(''), cells = itemCells(got);
   let then = null;
-  const html = res.ok ? `<h2>🏆 ผ่านด่าน ${n}!</h2><div class="s" style="text-align:center">${why}</div><div class="sstar big" style="text-align:center">${starRow(res.stars)}</div>${cond}${rec.gain ? `<div class="s" style="text-align:center;margin:4px 0">⭐ +${rec.gain} ดาวใหม่</div>` : ''}
+  const html = res.ok ? `<h2>🏆 ผ่านด่าน ${SL.gNum(kid, n)}!</h2><div class="s" style="text-align:center">${why}</div><div class="sstar big" style="text-align:center">${starRow(res.stars)}</div>${cond}${rec.gain ? `<div class="s" style="text-align:center;margin:4px 0">⭐ +${rec.gain} ดาวใหม่</div>` : ''}
       <div class="s" style="margin:8px 2px 4px">ของที่ได้</div><div class="grid">${cells || '<div class="s">ไม่มี</div>'}</div>${extra}
       <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big off" data-rs="retry" style="flex:1">🔁 อีกครั้ง</div>${hasNext ? '<div class="btn big" data-rs="next" style="flex:1">ด่านถัดไป ▶</div>' : '<div class="btn big" data-x style="flex:1">แผนที่</div>'}</div>`
     : `<h2>${why || '😵 ไม่ผ่าน'}</h2><div class="s" style="text-align:center;margin:4px 0 8px">ยังไม่ชนะหัวหน้าด่าน · ได้ของ ${FAIL_PART * 100}% จากที่เก็บมา</div>${cond}
@@ -264,7 +264,7 @@ function startBattle(enc, ctx, msg) {
   bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm })), { cap: 0 });
   bctx = ctx; ctx.left = BAT_SEC; bbusy = false; bbag = false;
   mode = 'battle'; bv.start(bat); bv.setActive(true); resize(); $('batHud').classList.add('on');
-  toast(msg || (ctx.guard ? (enc[0].k === 'kingStump' ? `👑 บอส! ชนะภายใน ${BAT_SEC / 60} นาที` : `⚔️ ตัวคุม! ชนะภายใน ${BAT_SEC / 60} นาที`) : `⭐ หัวหน้าด่าน ${enc.length} ตัว · ชนะภายใน ${ctx.cap} เทิร์น`)); runBattle();
+  toast(msg || (ctx.guard ? (FOES[enc[0].k] && FOES[enc[0].k].boss ? `👑 บอส! ชนะภายใน ${BAT_SEC / 60} นาที` : `⚔️ ตัวคุม! ชนะภายใน ${BAT_SEC / 60} นาที`) : `⭐ หัวหน้าด่าน ${enc.length} ตัว · ชนะภายใน ${ctx.cap} เทิร์น`)); runBattle();
 }
 async function runBattle() {
   while (bat && !bat.over) {
@@ -626,7 +626,7 @@ function makeIcons() {
     /* ชุด 1 เงิน/วัตถุดิบ · ชุด 2 ผัก · ชุด 4 เมนู/ปุ่ม = แทนอีโมจิ · ชุด 3 สิ่งก่อสร้าง/ของแต่งบ้าน = โมเดลจริง ใช้บนการ์ด (bic/fic) */
     const set3 = [...Object.keys(BUILD).filter(k => k !== 'house' && BUILD_PARTS[k] || k === 'woodtree').map(k => ['b:' + k, 'b:' + k, '', k === 'woodtree' ? WOODTREE_PARTS[2] : BUILD_PARTS[k], 0, {}, .86]),
       ...Object.keys(FURN).filter(k => FURN_PARTS[k]).map(k => ['f:' + k, 'f:' + k, '', FURN_PARTS[k], 0, {}, .86])];
-    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
+    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
       const m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0, ...opt })); if (flat) { m.quaternion.copy(cam.quaternion); m.rotateY(.3) }
       m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar((fit || (flat ? 1.18 : 1)) / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0));
       sc.add(m); r.render(sc, cam); ICO[e] = r.domElement.toDataURL(); sc.remove(m) }
@@ -634,7 +634,7 @@ function makeIcons() {
   } catch (e) { }
   resize(); /* คืนความหนาเส้นขอบของฉากหลัก */
 }
-const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
+const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
 const ICO_RE = new RegExp(`(?:${ICO_SRC})\uFE0F?`, 'u'), ICO_RE_G = new RegExp(`((?:${ICO_SRC})\uFE0F?)`, 'u');
 const bic = k => ICO['b:' + k] ? `<img class="ico icb" src="${ICO['b:' + k]}" alt="">` : BUILD[k].ic, fic = k => ICO['f:' + k] ? `<img class="ico icb" src="${ICO['f:' + k]}" alt="">` : FURN[k].ic;
 function icoText(n) {

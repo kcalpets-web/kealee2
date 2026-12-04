@@ -1,13 +1,14 @@
 // KEALEE FARM · 🏆 ความสำเร็จ (ผู้ออกแบบ 4 ธ.ค.): ทำครบ → กดรับ 💎 เอง · ได้ครั้งเดียวต่อข้อ · s.ach = [id ที่รับแล้ว]
-import { STAGES } from '../data/stages.js';
+import { STAGES, KINGDOMS } from '../data/stages.js';
 import * as SL from '../stage/logic.js';
 import { give } from '../farm/logic.js';
 
 const tier = (id, ic, t, v, steps) => steps.map(([n, gem]) => ({ id: `${id}${n}`, ic, t: t(n), need: n, gem, v }));
 export const ACH = [
-  ...STAGES.k1.map((st, i) => ({ id: `s3-k1-${i + 1}`, ic: '⭐', t: `ด่าน ${i + 1} ครบ ⭐⭐⭐`, need: 3, gem: 10, v: s => SL.best(s, 'k1', i + 1) })),
-  { id: 'stars-k1', ic: '🌟', t: 'อาณาจักรแรกครบ 45 ดาว', need: STAGES.k1.length * 3, gem: 100, v: s => SL.stars(s, 'k1') },
-  { id: 'boss-k1', ic: '👑', t: `ชนะบอสด่าน ${STAGES.k1.length}`, need: 1, gem: 50, v: s => SL.best(s, 'k1', STAGES.k1.length) ? 1 : 0 },
+  ...KINGDOMS.flatMap((K, ki) => { const L = STAGES[K.id], last = SL.gNum(K.id, L.length); return [
+    ...L.map((st, i) => ({ id: `s3-${K.id}-${i + 1}`, ic: '⭐', t: `ด่าน ${SL.gNum(K.id, i + 1)} ครบ ⭐⭐⭐`, need: 3, gem: 10 + ki * 5, v: s => SL.best(s, K.id, i + 1) })),
+    { id: `stars-${K.id}`, ic: '🌟', t: `${K.name} ครบ ${L.length * 3} ดาว`, need: L.length * 3, gem: 100 + ki * 50, v: s => SL.stars(s, K.id) },
+    { id: `boss-${K.id}`, ic: '👑', t: `ชนะบอสด่าน ${last}`, need: 1, gem: 50 + ki * 30, v: s => SL.best(s, K.id, L.length) ? 1 : 0 }] }),
   ...tier('lv', '🧑‍🌾', n => `ชาวสวน Lv ${n}`, s => s.lv, [[5, 20], [10, 40], [15, 60], [20, 100]]),
   ...tier('pets', '🐾', n => `มีน้อง ${n} ชนิด`, s => (s.pets || []).length, [[10, 20], [20, 40], [40, 80], [60, 150]]),
   ...tier('harv', '🥕', n => `เก็บผัก ${n} ครั้ง`, s => (s.stat || {}).harvest || 0, [[50, 10], [200, 30], [1000, 60]]),

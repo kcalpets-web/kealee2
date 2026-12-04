@@ -73,6 +73,7 @@ export const NEW_CROP_PARTS = {
   morning: () => rows((x, z) => [P('cyl', [.03, .3, .03], [x, .25, z], 0x7ab84a), P('drop', [.14, .2, .06], [x + .06, .38, z], 0x5ab84a, { r: [0, 0, -.5] }), P('drop', [.14, .2, .06], [x - .06, .33, z], 0x6ac84a, { r: [0, 0, .5] })]),
   tomato: () => rows((x, z) => [P('cone', [.2, .3, .2], [x, .3, z], 0x4a9a3a), P('sphere', [.13, .12, .13], [x + .05, .2, z + .05], 0xe8403a), P('sphere', [.1, .09, .1], [x - .06, .3, z], 0xf05a3a)]),
 };
+Object.assign(BUILD_PARTS, WATER_PARTS);
 
 export const DEBRIS_PARTS = {
   weed: () => [P('cone', [.2, .3, .2], [-.12, .15, 0], 0x6aa840), P('cone', [.18, .26, .18], [.1, .13, .08], 0x7ab84a), P('cone', [.16, .22, .16], [.04, .11, -.12], 0x5a9a3a)],
@@ -93,6 +94,7 @@ export const CROP_PARTS = {
   cabbage: () => rows((x, z) => [P('sphere', [.26, .22, .26], [x, .24, z], 0x8acc6a), P('sphere', [.16, .14, .16], [x, .3, z], 0xb8e890)]),
   pumpkin: () => [P('sphere', [.56, .4, .52], [0, .3, 0], 0xf08a2a, { k: .85 }), P('cyl', [.06, .12, .06], [0, .55, 0], 0x6a8a3a), P('sphere', [.2, .04, .14], [.12, .52, .06], 0x5aa84a)],
 };
+Object.assign(CROP_PARTS, NEW_CROP_PARTS);
 // ต้นไม้ตัดได้ 3 ระยะ: 0 ต้นกล้า · 1 ต้นอ่อน · 2 โตเต็มที่ (ตัดได้)
 export const WOODTREE_PARTS = [
   () => [P('disc', [.5, .06, .5], [0, .03, 0], 0x7a5232), P('cyl', [.04, .2, .04], [0, .12, 0], 0x6a8a3a), P('sphere', [.2, .06, .12], [.06, .22, 0], 0x6ac84a, { r: [0, 0, .4] }), P('sphere', [.2, .06, .12], [-.06, .22, 0], 0x5ab83a, { r: [0, 0, -.4] })],
@@ -106,6 +108,12 @@ export const NODE_PARTS = {
   bush: [() => [P('sphere', [.7, .5, .66], [0, .28, 0], 0x3e8a3a), ...[[.22, .4, .2], [-.2, .45, .15], [.05, .55, -.1], [-.1, .32, .28], [.25, .3, -.15]].map(([x, y, z]) => P('sphere', [.1, .1, .1], [x, y, z], 0x5a5ad8))], () => [P('sphere', [.6, .36, .56], [0, .2, 0], 0x5a7a3a)]],
   grass: [() => [-.18, 0, .18].flatMap((x, i) => [P('cone', [.16, .5, .16], [x, .25, (i - 1) * .1], 0x6ab84a, { r: [0, 0, x] }), P('cone', [.12, .38, .12], [x + .08, .19, (i - 1) * .1 + .12], 0x7ac85a)]), () => [P('cone', [.2, .12, .2], [0, .06, 0], 0x8a9a5a)]],
 };
+// อาณาจักร 2 บึงริมน้ำ: กองดินเหนียว · กอกก (พร้อมเก็บ / เก็บแล้ว) · แอ่งน้ำ
+Object.assign(NODE_PARTS, {
+  clay: [() => [P('rbox', [.8, .34, .7], [0, .17, 0], 0xb8805a, { k: .7 }), P('rbox', [.44, .26, .4], [.12, .4, -.05], 0xc8906a, { k: .7 }), P('sphere', [.16, .1, .14], [-.25, .3, .2], 0xd8a07a)], () => [P('disc', [.6, .06, .5], [0, .03, 0], 0x9a6a4a)]],
+  reed: [() => [-.2, -.07, .07, .2, 0].flatMap((x, i) => [P('cyl', [.05, .9, .05], [x, .45, (i % 2) * .12 - .06], 0x7ab04a, { r: [0, 0, x * .5] }), ...(i % 2 ? [] : [P('cyl', [.09, .22, .09], [x * 1.2, .86, (i % 2) * .12 - .06], 0x8a5a34)])]), () => [-.1, .1].map(x => P('cyl', [.05, .14, .05], [x, .07, 0], 0x8a9a5a))],
+});
+export const SWAMP_PARTS = { puddle: () => [P('disc', [1.4, .03, 1], [0, .015, 0], 0x6ac0e0), P('disc', [.3, .035, .24], [.3, .03, .1], 0x5ab84a)], lily: () => [P('disc', [.9, .03, .8], [0, .015, 0], 0x6ac0e0), P('disc', [.3, .035, .26], [-.1, .03, 0], 0x5ab84a), P('cone', [.12, .12, .12], [-.1, .1, 0], 0xf8a0c0)] };
 export const EDGE_PARTS = { edgeTree: s => tree(s, 0x3e8a48), bigTree: () => tree(1.35, 0x3e8a48), bigRock: () => DEBRIS_PARTS.bigRock() };
 // ไข่ (สีตามธาตุ) · ready = ร้าวพร้อมฟัก
 const EGG_COL = { leaf: [0xbfe8a0, 0x6ab84a], fire: [0xffd0a0, 0xf08a3a], water: [0xc8ecff, 0x4ab0e6], earth: [0xe0d6c4, 0x9a7ad8], wind: [0xf4f6ff, 0x9ad0ff], bolt: [0xfff2b0, 0xffc830] };

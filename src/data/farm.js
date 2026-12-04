@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.19.1';
+export const VER = '0.20.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -17,13 +17,15 @@ export const CROPS = {
   wheat: { name: 'ข้าวสาลี', ic: '🌾', sec: 180, seed: 30, xp: 4, lv: 2 },
   cabbage: { name: 'กะหล่ำ', ic: '🥬', sec: 600, seed: 80, xp: 8, lv: 3, bp: 'k1a3' },
   pumpkin: { name: 'ฟักทอง', ic: '🎃', sec: 1800, seed: 300, xp: 16, lv: 5, bp: 'k1boss' },
+  morning: { name: 'ผักบุ้ง', ic: '🥗', sec: 900, seed: 120, xp: 10, lv: 8, bp: 'k2a2' }, /* อาณาจักร 2 (ผู้ออกแบบ 4 ธ.ค.) */
+  tomato: { name: 'มะเขือเทศ', ic: '🍅', sec: 2700, seed: 450, xp: 20, lv: 9, bp: 'k2a4' },
 };
 // ราคาขาย = ราคาเมล็ด +20% เป็นมาตรฐาน (ผู้ออกแบบ 4 ธ.ค.) · ผักใหม่ใส่แค่ seed ก็พอ
 export const SELL_MARGIN = 1.2;
 for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * SELL_MARGIN);
 export const ITEMS = {
   coin: { name: 'เหรียญ', ic: '🪙' }, gem: { name: 'เพชร', ic: '💎' }, wood: { name: 'ไม้', ic: '🪵' }, stone: { name: 'หิน', ic: '🪨' }, fiber: { name: 'หญ้าแห้ง', ic: '🌿' },
-  plank: { name: 'ไม้แผ่น', ic: '🪜' }, brick: { name: 'อิฐ', ic: '🧱' }, rope: { name: 'เชือก', ic: '🪢' }, /* ทำที่โต๊ะช่าง */
+  plank: { name: 'ไม้แผ่น', ic: '🪜' }, clay: { name: 'ดินเหนียว', ic: '🏺' }, reed: { name: 'ป่านกก', ic: '🎋' }, brick: { name: 'อิฐ', ic: '🧱' }, rope: { name: 'เชือก', ic: '🪢' }, /* ทำที่โต๊ะช่าง */
   ...Object.fromEntries(Object.entries(CROPS).map(([k, c]) => [k, { name: c.name, ic: c.ic, crop: 1 }])),
 };
 
@@ -43,6 +45,9 @@ export const BUILD = {
   statue: { name: 'รูปปั้นหิน', ic: '🗿', w: 1, d: 1, cost: { stone: 15 }, lv: 7, cat: 'deco' },
   well: { name: 'บ่อบาดาล', ic: '⛲', w: 1, d: 1, cost: { brick: 6, rope: 2, coin: 100 }, lv: 5, cat: 'deco' }, /* ใช้ของจากโต๊ะช่าง (ผู้ออกแบบ 4 ธ.ค.) */
   gazebo: { name: 'ศาลาพักผ่อน', ic: '⛺', w: 2, d: 2, cost: { plank: 10, rope: 6, coin: 200 }, lv: 6, cat: 'deco' },
+  bridge: { name: 'สะพานไม้', ic: '🌉', w: 2, d: 1, cost: { plank: 6, rope: 2, coin: 150 }, lv: 8, bp: 'k2a1', cat: 'deco' }, /* ธีมน้ำ อาณาจักร 2 */
+  lotus: { name: 'กอบัว', ic: '🪷', w: 1, d: 1, cost: { clay: 4, reed: 2, coin: 80 }, lv: 8, bp: 'k2a3', cat: 'deco' },
+  boat: { name: 'เรือน้อย', ic: '⛵', w: 2, d: 1, cost: { plank: 10, rope: 6, reed: 6, coin: 400 }, lv: 9, bp: 'k2boss', cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 300 }, lv: 7, cat: 'deco' },
   workbench: { name: 'โต๊ะช่าง', ic: '🔨', w: 2, d: 1, cost: { wood: 12, stone: 6 }, lv: 4, cat: 'farm' },
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 4, cat: 'farm' },
@@ -56,6 +61,8 @@ export const BLUEPRINTS = {
   k1a1: { from: 'ผ่านด่าน 3 ⚔️ · อาณาจักรแรก' }, k1a2: { from: 'ผ่านด่าน 6 ⚔️ · อาณาจักรแรก' },
   k1a3: { from: 'ผ่านด่าน 9 ⚔️ · อาณาจักรแรก' }, k1a4: { from: 'ผ่านด่าน 12 ⚔️ · อาณาจักรแรก' },
   k1boss: { from: 'ชนะบอส ด่าน 15 👑 · อาณาจักรแรก' },
+  k2a1: { from: 'ผ่านด่าน 18 ⚔️ · บึงริมน้ำ' }, k2a2: { from: 'ผ่านด่าน 21 ⚔️ · บึงริมน้ำ' }, k2a3: { from: 'ผ่านด่าน 24 ⚔️ · บึงริมน้ำ' },
+  k2a4: { from: 'ผ่านด่าน 27 ⚔️ · บึงริมน้ำ' }, k2boss: { from: 'ชนะบอส ด่าน 30 👑 · บึงริมน้ำ' },
 };
 // สิ่งกีดขวางในพื้นที่ใหม่ · แตะเพื่อเคลียร์
 // ของงอกใหม่เองในฟาร์ม: ทุก REGROW_SEC วินาทีงอก 1 ชิ้นในช่องว่าง (รวมตอนปิดเกม) · ค้างได้สูงสุด REGROW_CAP ชิ้น · ไม่มีก้อนใหญ่
