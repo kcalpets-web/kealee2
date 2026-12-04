@@ -153,12 +153,14 @@ function closeStages() { if (!stg) return; stg = null; $('stgUi').className = ''
 const STEP = 100, BASE = 110, nodeX = i => 50 + Math.sin(i * .95) * 28; // ด่านที่ i (เริ่ม 0) · % จากซ้าย
 function drawStages(scroll) {
   const kid = stg.kid, K = KINGDOMS.find(k => k.id === kid), L = STAGES[kid], H = BASE * 2 + (L.length - 1) * STEP, cur = SL.next(S, kid), y = i => H - BASE - i * STEP;
-  const pts = L.map((_, i) => `${nodeX(i)},${y(i)}`).join(' '), done = L.map((_, i) => SL.best(S, kid, i + 1) > 0);
-  const deco = Array.from({ length: L.length * 2 }, (_, i) => { const side = i % 2 ? 1 : -1, x = 50 + side * (36 + (i * 37 % 9)), t = (kid === 'k2' ? ['🪷', '🌾', '🐸', '💧', '🎋', '🌿'] : ['🌳', '🌲', '🌼', '🪨', '🌷', '🍄'])[i * 5 % 6]; return `<span class="sdeco" style="left:${x}%;top:${y(i / 2) - 30 + (i * 13 % 40)}px">${t}</span>` }).join('');
+  const done = L.map((_, i) => SL.best(S, kid, i + 1) > 0);
+  /* ทางเดินหิน (ผู้ออกแบบ 4 ธ.ค.): ก้อนหินเรียงตามทาง · ช่วงที่ผ่านแล้วเป็นสีทอง · ไม่มีไอคอนประดับข้างทาง */
+  $('stgUi').className = 'on ' + kid; const W = $('stgUi').clientWidth || 390, stones = L.slice(1).flatMap((_, i) => { const x0 = nodeX(i) * W / 100, y0 = y(i), x1 = nodeX(i + 1) * W / 100, y1 = y(i + 1), d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(d / 18)), nx = -(y1 - y0) / d, ny = (x1 - x0) / d;
+    return Array.from({ length: n - 1 }, (_, j) => { const t = (j + 1) / n, o = (j % 2 ? 5 : -5), sz = 15 + (i * 7 + j * 5) % 6; return `<i class="sst ${i < cur - 1 ? 'on' : ''}" style="left:${x0 + (x1 - x0) * t + nx * o}px;top:${y0 + (y1 - y0) * t + ny * o}px;width:${sz + 4}px;height:${sz}px;transform:translate(-50%,-50%) rotate(${(i * 37 + j * 53) % 60 - 30}deg)"></i>` }) }).join('');
   const nodes = L.map((st, i) => { const n = i + 1, b = SL.best(S, kid, n), open = SL.isOpen(S, kid, n), c = st.boss ? 'boss' : st.g ? 'guard' : '';
     return `<div class="snode ${c} ${b ? 'done' : open ? 'cur' : 'lock'}" data-sn="${n}" style="left:${nodeX(i)}%;top:${y(i)}px"><b>${open ? (st.boss ? '👑' : st.g ? '⚔️' : SL.gNum(kid, n)) : '🔒'}</b>${st.g && open ? `<small>${SL.gNum(kid, n)}</small>` : ''}${st.mat ? `<span class="smat">${ITEMS[st.mat[0]].ic}</span>` : ''}<div class="sstar">${open ? starRow(b) : ''}</div>${st.bp && !b ? `<span class="sbp" ${nodeX(i) > 50 ? 'style="left:auto;right:62px"' : ''}>📜</span>` : ''}</div>` }).join('');
-  $('stgUi').className = 'on ' + kid; $('stgUi').innerHTML = `<div class="stop"><span class="pill tap" data-sg="back">↩ ฟาร์ม</span>${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k-1">◀</span>` : ''}<span class="pill">${K.ic} ${K.name}${SL.kOpen(S, kid) ? '' : ' 🔒'}</span>${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k1">▶</span>` : ''}<span class="pill">⭐ ${SL.stars(S, kid)}/${STAR_MAX(kid)}</span></div>
-    <div class="smap"><div class="spath" style="height:${H}px">${deco}<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none"><polyline points="${pts}" class="sl"/><polyline points="${L.slice(0, Math.max(1, cur)).map((_, i) => `${nodeX(i)},${y(i)}`).join(' ')}" class="sl on"/></svg>${nodes}</div></div>
+  $('stgUi').innerHTML = `<div class="stop"><span class="pill tap" data-sg="back">↩ ฟาร์ม</span>${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k-1">◀</span>` : ''}<span class="pill">${K.ic} ${K.name}${SL.kOpen(S, kid) ? '' : ' 🔒'}</span>${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k1">▶</span>` : ''}<span class="pill">⭐ ${SL.stars(S, kid)}/${STAR_MAX(kid)}</span></div>
+    <div class="smap"><div class="spath" style="height:${H}px">${stones}${nodes}</div></div>
 `;
   if (scroll) { const m = $('stgUi').querySelector('.smap'); m.scrollTop = y(cur - 1) - m.clientHeight * .6 }
 }
