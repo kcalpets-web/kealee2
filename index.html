@@ -119,9 +119,10 @@ body:not(.navBar) #nav:not(.hide){display:grid;grid-template-rows:repeat(5,50px)
 .abot{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}
 .atop{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between}.atop .full{background:#ffb0a0}
 #expUi{position:absolute;inset:0;display:none;pointer-events:none}#expUi.on{display:block}#expUi>*{pointer-events:auto}
-.etop{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between}
-.esub{position:absolute;top:calc(48px + env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none!important}
-.ecard{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));background:#fffbf0;border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.etop{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex}
+.esub{position:absolute;top:calc(44px + env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none!important}
+.eback{position:absolute;left:8px;right:8px;height:62px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:800;color:#5a4a30;background:rgba(255,251,240,.95);border-radius:18px;box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer}.eback b{font-size:18px}
+.ecard{position:absolute;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom));background:#fffbf0;border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
 .etag{position:absolute;transform:translate(-50%,-50%);text-align:center;background:rgba(255,253,245,.94);border-radius:12px;padding:5px 10px;font-size:12px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.15);line-height:1.35;pointer-events:auto;cursor:pointer;white-space:nowrap}
 .etag b{font-size:18px;display:block}.etag small{font-weight:400;font-size:11px}.etag.sel{background:#ffd24a;outline:3px solid #fff}.etag.lock{background:rgba(225,218,200,.9);font-size:11px}
 .badge{position:absolute;transform:translate(-50%,-100%);font-size:18px;animation:bob 1s ease-in-out infinite}

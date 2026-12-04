@@ -829,11 +829,12 @@ function closeExpand() { expSel = null; view.setExpand(null); $('expUi').classLi
 function drawExpand() {
   const c = F.expandCost(S), slots = F.expandSlots(S); view.setExpand(slots, expSel, cost(c));
   const ok = expSel && F.canPay(S, c), dir = expSel ? DIRS[(expSel[1] + 1) * 3 + expSel[0] + 1] : '';
-  $('expUi').innerHTML = `<div class="etop"><span class="pill tap" data-ex="back">← กลับ</span><span class="pill">↔️ เลือกพื้นที่ขยาย</span><span class="pill">🪙 ${fmt(S.inv.coin)}</span></div>
-    <div class="esub"><span class="pill" style="font-size:12px">แปลงที่ ${S.chunks.length + 1} / 9 · แปลงละ 12×12 · ต้องติดกับฟาร์มที่มีอยู่</span></div>
+  $('expUi').innerHTML = `<div class="etop"><div class="res"><span class="pill">🪙 <b>${fmt(S.inv.coin)}</b></span><span class="pill">💎 <b>${fmt(S.inv.gem || 0)}</b></span><span class="pill">🪵 <b>${fmt(S.inv.wood || 0)}</b></span><span class="pill">🪨 <b>${fmt(S.inv.stone || 0)}</b></span></div></div>
+    <div class="esub"><span class="pill">↔️ เลือกพื้นที่ขยาย</span><br><span class="pill" style="font-size:12px;margin-top:6px">แปลงที่ ${S.chunks.length + 1} / 9 · แปลงละ 12×12 · ต้องติดกับฟาร์มที่มีอยู่</span></div>
     <div class="ecard">${expSel ? `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:30px">🌳</span><div style="flex:1"><b style="font-size:16px">แปลงใหม่ · ทิศ${dir}</b><div class="s">มีหิน ต้นไม้ หญ้า ให้เคลียร์ · ก้อนใหญ่/ต้นใหญ่ใช้เวลานานแต่ได้ของเยอะ</div></div></div>
       <div style="display:flex;gap:8px;margin-top:10px"><div class="btn sec" data-ex="back" style="flex:1">ยกเลิก</div><div class="btn ${ok ? '' : 'off'}" data-ex="go" style="flex:2">ขยาย ${cost(c)}</div></div>${ok ? '' : `<div class="s" style="text-align:center;margin-top:6px;color:#c0503a">ของไม่พอ · มี 🪙${fmt(S.inv.coin)} 🪵${S.inv.wood} 🪨${S.inv.stone}</div>`}`
-      : `<div style="text-align:center"><b>แตะแปลงที่มีกรอบ ＋ เพื่อเลือก</b><div class="s" style="margin-top:4px">ราคาแปลงนี้ ${cost(c)} · แปลงต่อไปแพงขึ้น</div></div>`}</div>`;
+      : `<div style="text-align:center"><b>แตะแปลงที่มีกรอบ ＋ เพื่อเลือก</b><div class="s" style="margin-top:4px">ราคาแปลงนี้ ${cost(c)} · แปลงต่อไปแพงขึ้น</div></div>`}</div>
+    <div class="eback tap" data-ex="back"><b>◀</b>กลับ</div>`; /* ปุ่มกลับแถบล่างแบบเดียวกับร้าน (ผู้ออกแบบ 5 ธ.ค.) */
 }
 const DIRS = ['ตะวันตกเฉียงเหนือ', 'เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันตก', '', 'ตะวันออก', 'ตะวันตกเฉียงใต้', 'ใต้', 'ตะวันออกเฉียงใต้'];
 function onExpandTap(c) {
