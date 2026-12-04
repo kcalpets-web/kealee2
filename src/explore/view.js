@@ -1,6 +1,6 @@
 // KEALEE FARM · ฉาก 3D แผนที่ไม่รู้จบ (ผู้ออกแบบ 5 ธ.ค.) · ต่อจากต้นแบบ tools/art/explore.html
 // แผนที่เป็นก้อน CH×CH สุ่มจาก seed ของรอบ (สร้างเมื่อเข้าใกล้ · ลบเมื่อไกล) · ชาวสวนเดินคนเดียว (น้องออกมาเฉพาะตอนสู้)
-// ลากนิ้วตรงไหนก็ได้ = จอยสติ๊ก · แตะของ = เดินไปเอง · ต้นไม้/หิน/หญ้า/จุดขุด = ค้างทำงานแบบในฟาร์ม (แถบ + ของสั่น → ตอ) · หีบ/น้องหลง = เดินชนเก็บ · ชนมอนสเตอร์/หัวหน้า = เข้าฉากสู้ (hooks) · ลูกศรชี้หัวหน้า · เรดาร์ของซ่อน
+// แตะพื้น = เดินไปตรงนั้น (ไม่มีจอยสติ๊ก) · แตะของ = เดินไปเอง · ต้นไม้/หิน/หญ้า/จุดขุด = ค้างทำงานแบบในฟาร์ม (แถบ + ของสั่น → ตอ) · หีบ/น้องหลง = เดินชนเก็บ · ชนมอนสเตอร์/หัวหน้า = เข้าฉากสู้ (hooks) · ลูกศรชี้หัวหน้า · เรดาร์ของซ่อน
 import * as THREE from '../../lib/three.module.min.js';
 import { make, model, NODE_PARTS, EDGE_PARTS, DEBRIS_PARTS } from '../art/models.js';
 import { farmerRig, animFarmer, makeDust } from '../art/rig.js';
@@ -25,8 +25,8 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   const dust = makeDust(THREE, scene);
   const M = (k, fn, sh = .25) => make(THREE, 'ex_' + k, fn, { shadow: sh });
   // ชั้น HTML ของฉากนี้ (ลูกศร · เรดาร์ · จอย · ป้าย · ตัวเลขลอย)
-  const ui = document.createElement('div'); ui.className = 'exOv'; ui.innerHTML = '<div class="exArrow"><b></b><span></span><small></small></div><div class="exRadar"><span class="me"></span></div><div class="exJoy"><i></i></div><div class="exTag"></div><span class="pill exDist"></span><span class="pill exHint">ลากนิ้วที่ไหนก็ได้เพื่อเดิน</span>'; overlay.appendChild(ui);
-  const arrow = ui.querySelector('.exArrow'), radar = ui.querySelector('.exRadar'), joyEl = ui.querySelector('.exJoy'), tag = ui.querySelector('.exTag'), dist = ui.querySelector('.exDist'), hint = ui.querySelector('.exHint');
+  const ui = document.createElement('div'); ui.className = 'exOv'; ui.innerHTML = '<div class="exArrow"><b></b><span></span><small></small></div><div class="exRadar"><span class="me"></span></div><div class="exTag"></div><span class="pill exDist"></span><span class="pill exHint">แตะพื้นเพื่อเดิน · แตะของเพื่อเก็บ</span>'; overlay.appendChild(ui);
+  const arrow = ui.querySelector('.exArrow'), radar = ui.querySelector('.exRadar'), tag = ui.querySelector('.exTag'), dist = ui.querySelector('.exDist'), hint = ui.querySelector('.exHint');
   ui.style.display = 'none';
 
   let cfg = null, seed = 0, chunks = new Map(), world = null, farmer = null, lead = null, active = false, grace = 0, walked = 0, face = 0, frozen = false;
@@ -73,23 +73,26 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   // เริ่มรอบใหม่ · c = { seed, look, mat, mobs:[ชนิด], lead:{ k, wild?, label, big } }
   function start(c) {
     cfg = c; seed = c.seed; if (world) { for (const ch of chunks.values()) dropChunk(ch); scene.remove(world) } chunks = new Map(); world = new THREE.Group(); scene.add(world); done.clear();
-    pos.set(0, 0); vel.set(0, 0); walked = 0; grace = 0; face = 0; frozen = false; mv.set(0, 0); joy = null; auto = null; goal = null; stopWork(); aTgt = null; skip.clear(); stuckT = 0;
+    pos.set(0, 0); vel.set(0, 0); walked = 0; grace = 0; face = 0; frozen = false; joy = null; auto = null; goal = null; setDest(null); stopWork(); aTgt = null; skip.clear(); stuckT = 0;
     if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root);
     if (lead) scene.remove(lead.o); const a = hash(1, 2, 3) * Math.PI * 2, L = c.lead;
     const o = L.wild != null ? M('pet' + L.wild, PETS[L.wild][2], .3) : M('mob' + L.k, MOBS[L.k], .3); o.scale.setScalar(SZ * 1.15 * (L.big ? 1.7 : 1.4));
     lead = { x: Math.cos(a) * LEAD_D, z: Math.sin(a) * LEAD_D, o, alive: true }; o.position.set(lead.x, 0, lead.z); o.visible = !autoOn; scene.add(o); tag.textContent = L.label; hint.style.display = ''; clearTimeout(hintT); hintT = setTimeout(() => hint.style.display = 'none', 5000);
     stream();
   }
-  // แตะตรงไหนก็ได้แล้วลาก = จอยสติ๊ก
+  // เดิน = แตะ (ผู้ออกแบบ 4 ธ.ค.: เลิกใช้จอยสติ๊ก) · แตะของ = เดินไปเก็บ · แตะพื้น = เดินไปจุดนั้น (มีวงบอกจุด) · ลากนิ้ว = ไม่ทำอะไร
   const rel = e => { const r = overlay.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
-  canvas.addEventListener('pointerdown', e => { if (!active) return; const [x, y] = rel(e); joy = { x, y, id: e.pointerId, t: performance.now(), far: 0 }; Object.assign(joyEl.style, { display: 'block', left: x + 'px', top: y + 'px' }); hint.style.display = 'none' });
-  addEventListener('pointermove', e => { if (!active || !joy || e.pointerId !== joy.id) return; const [x, y] = rel(e); let dx = x - joy.x, dy = y - joy.y; const L = Math.hypot(dx, dy), m = Math.min(L, 45); joy.far = Math.max(joy.far, L); if (L > 0) { dx = dx / L * m; dy = dy / L * m } joyEl.firstChild.style.transform = `translate(${dx}px,${dy}px)`; mv.set(dx / 45, dy / 45) });
-  const up = e => { if (!joy || (e && e.pointerId !== joy.id)) return; if (e && e.type === 'pointerup' && joy.far < 12 && performance.now() - joy.t < 400) tap(joy.x, joy.y); joy = null; mv.set(0, 0); joyEl.style.display = 'none'; joyEl.firstChild.style.transform = '' };
+  canvas.addEventListener('pointerdown', e => { if (!active) return; const [x, y] = rel(e); joy = { x, y, id: e.pointerId }; hint.style.display = 'none' });
+  const up = e => { if (!joy || (e && e.pointerId !== joy.id)) return; if (e && e.type === 'pointerup') { const [x, y] = rel(e); if (Math.hypot(x - joy.x, y - joy.y) < 14) tap(joy.x, joy.y) } joy = null };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  const mark = new THREE.Mesh(RING, RINGM), ray = new THREE.Raycaster(), GP = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(); mark.rotation.x = -Math.PI / 2; mark.position.y = .03; mark.visible = false; scene.add(mark);
+  let dest = null, destT = 0;
+  function groundPt(x, y) { const r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); ray.setFromCamera({ x: (x + o.left - r.left) / r.width * 2 - 1, y: -((y + o.top - r.top) / r.height * 2 - 1) }, cam); return ray.ray.intersectPlane(GP, hit) ? [hit.x, hit.z] : null }
+  function setDest(p) { dest = p; destT = 0; mark.visible = !!p; if (p) mark.position.set(p[0], .03, p[1]) }
 
   // แตะใกล้ของ (≤ 48px บนจอ) = เดินไปเอง · แตะที่ว่าง = ยกเลิก
   function tap(x, y) { let best = null, bd = 48; for (const c of near()) for (const it of c.items) { if (done.has(it.id) || it.t === 'mob') continue; const [a, b] = scr(it.x, .3, it.z), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = it } }
-    goal = best; if (best && busy && busy.it !== best) stopWork() }
+    goal = best; if (best && busy && busy.it !== best) stopWork(); if (best) { setDest(null); return } const g = groundPt(x, y); if (g) { stopWork(); setDest(g) } }
   const reach = it => it.t === 'res' ? 1.05 : it.t === 'chest' ? 1 : .75;
   function startWork(it) { goal = null; const d = document.createElement('div'); d.className = 'prog'; d.innerHTML = '<i></i>'; ui.appendChild(d); busy = { it, t: 0, sec: it.t === 'dig' ? DIG_SEC : RES[it.k][1], ring: d } }
   function stopWork() { if (!busy) return; busy.ring.remove(); busy.it.o.rotation.z = 0; busy = null }
@@ -116,7 +119,8 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   }
   function setAuto(b) { autoOn = b; aTgt = null; goal = null; stuckT = 0; if (lead && lead.alive) lead.o.visible = !b; if (!b) { arrow.style.display = ''; } }
   function update(dt, chase) {
-    if (!cfg) return; const T = performance.now() / 1000; let ix = mv.x, iz = mv.y; if (auto) [ix, iz] = auto;
+    if (!cfg) return; const T = performance.now() / 1000; let ix = 0, iz = 0; if (auto) [ix, iz] = auto;
+    if (dest && !auto && !frozen) { const dx = dest[0] - pos.x, dz = dest[1] - pos.y, l = Math.hypot(dx, dz); destT += dt; if (l < .3 || (destT > .6 && vel.length() < .3)) setDest(null); else { ix = dx / l; iz = dz / l } }
     const push = Math.hypot(ix, iz) > .1; if (push) goal = null;
     if (busy && push) { const dx = busy.it.x - pos.x, dz = busy.it.z - pos.y; if ((dx * ix + dz * iz) / Math.hypot(dx, dz) / Math.hypot(ix, iz) < .5) stopWork() }
     if (frozen && busy) stopWork();

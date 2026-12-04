@@ -14,6 +14,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // 1) ด่าน 2 = แผนที่ไม่รู้จบ: นาฬิกา · เควส 3 ข้อ · เดินเก็บของ
   await ev(() => { const S = __kf.S; S.pets[0].lv = 3; for (const sp of [0, 2]) { const q = { id: ++S.seq, sp, rar: 'B', lv: 3, exp: 0 }; S.pets.push(q); S.team.push(q.id) } S.stg.best['k1-1'] = 1; __kf.startStage('k1', 2, 7) }); await p.waitForTimeout(1200); await shot('b1-map');
   if (!(await ev(() => document.querySelector('#exHud.on') && __kf.run && __kf.run.q.length === 3 && __kf.run.left < 180))) errs.push('เริ่มด่านแล้วไม่เข้าแผนที่/ไม่มีเควส/นาฬิกาไม่เดิน');
+  /* เดิน = แตะพื้น (ไม่มีจอยสติ๊ก) */ { const [x0, z0] = await ev(() => __kf.ex.pos), w0 = await ev(() => __kf.ex.walked); const [tx, ty] = await ev(() => { const [x, z] = __kf.ex.pos, [a, b] = __kf.ex.scr(x + 2.5, 0, z), r = document.querySelector('.exOv').parentElement.getBoundingClientRect(); return [a + r.left, b + r.top] });
+    await p.mouse.click(tx, ty); await p.waitForTimeout(450); await shot('b0a-tapwalk'); await p.waitForTimeout(1350); const r = await ev(() => ({ pos: __kf.ex.pos, w: __kf.ex.walked, joy: !!document.querySelector('.exJoy') }));
+    if (!(r.pos[0] - x0 > 1 && r.w > w0 && !r.joy)) errs.push('แตะพื้นแล้วไม่เดินไป / ยังมีจอยสติ๊ก ' + JSON.stringify(r)) }
   { const it = await ev(() => { const [x, z] = __kf.ex.pos; return __kf.ex.items().filter(i => i.t === 'res').sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] });
     for (let i = 0; i < 60; i++) { const d = await ev(it => { const [x, z] = __kf.ex.pos, dx = it.x - x, dz = it.z - z, l = Math.hypot(dx, dz); __kf.ex.drive(l > 3 ? [dx / l, dz / l] : null); return l }, it); if (d <= 3) break; await p.waitForTimeout(100) }
     await ev(() => __kf.ex.drive(null)); await p.waitForTimeout(500);
