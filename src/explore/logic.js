@@ -30,9 +30,9 @@ export function pick(run, it) {
 // ชนะการต่อสู้บนแผนที่ (coin = เหรียญจากศัตรู เข้ากระเป๋า)
 export function win(run, lead, coin) { run.wins++; if (lead) run.q[0].n = 1; else bump(run, 'mob'); if (coin) add(run, { coin }) }
 // เดินเวลา (เรียกเฉพาะตอนอยู่บนแผนที่) · หมดเวลา → over
-// run.auto (ออโต้ทั้งด่าน · ผู้ออกแบบ 4 ธ.ค.): ครบเวลาไม่จบรอบ แต่หัวหน้าเกิดแล้วดึงเข้าสู้ทันที (bossTime)
-export function tick(run, dt) { if (run.over) return; run.left = Math.max(0, run.left - dt); if (run.left <= 0 && !(run.auto && !leadDone(run))) run.over = 'time' }
-export const bossTime = run => !!run.auto && !run.over && run.left <= 0 && !leadDone(run);
+// ครบเวลา (ผู้ออกแบบ 5 ธ.ค. · ทั้งเล่นเอง/ออโต้): ยังไม่ชนะหัวหน้า = หัวหน้าโผล่ ดึงเข้าสู้ทันที (bossTime) · ชนะแล้ว = จบรอบ
+export function tick(run, dt) { if (run.over) return; run.left = Math.max(0, run.left - dt); if (run.left <= 0 && leadDone(run)) run.over = 'time' }
+export const bossTime = run => !run.over && run.left <= 0 && !leadDone(run);
 // ผลรวมตอนจบ: ผ่าน (ชนะหัวหน้าแล้ว) = ได้ของทั้งหมด + ดาว · ไม่ผ่าน = ของ FAIL_PART (สุ่มปัดเศษ) · คืน { ok, stars, got }
 export function result(run, rnd = Math.random) {
   const ok = leadDone(run); /* ชนะหัวหน้าแล้ว = ผ่านเสมอ (แพ้/ออกทีหลังก็ได้ของครบ) */

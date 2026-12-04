@@ -10,7 +10,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) }, ev = (f, a) => p.evaluate(f, a);
   await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'สู้'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="1"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600);
   const autoFight = async (n = 160) => { if (!(await ev(() => __kf.bauto))) await ev(() => document.querySelector('[data-bt="auto"]').click()); for (let i = 0; i < n && await ev(() => !!__kf.bat); i++) await p.waitForTimeout(400); await p.waitForTimeout(400) };
-  const toLead = async () => { await ev(() => { const L = __kf.ex.lead; __kf.ex.tp(L.x - 1, L.z) }); for (let i = 0; i < 30 && !(await ev(() => !!__kf.bat)); i++) await p.waitForTimeout(200) }; /* หลังสู้มีเวลาหลบ 3 วิ */
+  const toLead = async () => { await ev(() => { __kf.run.left = .3 }); /* หัวหน้าโผล่ตอนครบ 2 นาที (ผู้ออกแบบ 5 ธ.ค.) */ for (let i = 0; i < 30 && !(await ev(() => !!__kf.bat)); i++) await p.waitForTimeout(200) }; /* หลังสู้มีเวลาหลบ 3 วิ */
   // 1) ด่าน 2 = แผนที่ไม่รู้จบ: นาฬิกา · เควส 3 ข้อ · เดินเก็บของ
   await ev(() => { const S = __kf.S; S.pets[0].lv = 3; for (const sp of [0, 2]) { const q = { id: ++S.seq, sp, rar: 'B', lv: 3, exp: 0 }; S.pets.push(q); S.team.push(q.id) } S.stg.best['k1-1'] = 1; __kf.startStage('k1', 2, 7) }); await p.waitForTimeout(1200); await shot('b1-map');
   if (!(await ev(() => document.querySelector('#exHud.on') && __kf.run && __kf.run.q.length === 3 && __kf.run.left < 180))) errs.push('เริ่มด่านแล้วไม่เข้าแผนที่/ไม่มีเควส/นาฬิกาไม่เดิน');
@@ -62,10 +62,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const c0 = await ev(() => __kf.S.inv.coin); await toLead(); await p.waitForTimeout(900); await autoFight(); await p.waitForTimeout(600); await shot('b7-guard-win');
   if (!(await ev(c => __kf.S.inv.coin - c >= 132 && document.querySelector('#modal.on'), c0))) errs.push('ชนะด่านตัวคุมครั้งแรกแล้วไม่ได้โบนัส');
   await ev(() => document.querySelector('#modal [data-x], #modal [data-rs]').click()); await p.waitForTimeout(600); await ev(() => document.querySelector('#modal.on [data-x]') && document.querySelector('#modal [data-x]').click());
-  // 5) หมดเวลาโดยยังไม่ชนะหัวหน้า → ไม่ผ่าน · ได้ของ 10%
+  // 5) ออกก่อนชนะหัวหน้า → ไม่ผ่าน · ได้ของ 10% · หัวหน้าไม่อยู่บนแผนที่ (ผู้ออกแบบ 5 ธ.ค.)
   await ev(() => { __kf.closeStages(); __kf.startStage('k1', 4) }); await p.waitForTimeout(500);
-  const w0 = await ev(() => { __kf.run.bag = { wood: 30 }; __kf.run.left = .3; return __kf.S.inv.wood || 0 }); await p.waitForTimeout(800); await shot('b8-timeout');
-  if (!(await ev(w => document.querySelector('#modal.on') && document.querySelector('#modal').innerText.includes('หมดเวลา') && __kf.S.inv.wood - w === 3 && !__kf.stageLogic.best(__kf.S, 'k1', 4), w0))) errs.push('หมดเวลาแล้วไม่ได้ของ 10% / ได้ดาว');
+  if (await ev(() => __kf.run.left > 119 && document.querySelector('.exNav [data-ex="quit"]') && document.querySelector('.exNav [data-ex="auto"]'))) {} else errs.push('ด่านไม่ใช่ 2 นาที / ไม่มีแถบเมนูล่าง');
+  if (await ev(() => { const L = __kf.ex.lead; __kf.ex.tp(L.x - 1, L.z); return true })) { await p.waitForTimeout(1500); if (await ev(() => !!__kf.bat)) errs.push('หัวหน้ายังอยู่บนแผนที่ (เดินชนแล้วเข้าสู้)') }
+  const w0 = await ev(() => { __kf.run.bag = { wood: 30 }; return __kf.S.inv.wood || 0 }); await p.click('.exNav [data-ex="quit"]'); await p.waitForTimeout(300); await p.click('#modal [data-q]'); await p.waitForTimeout(800); await shot('b8-timeout');
+  if (!(await ev(w => document.querySelector('#modal.on') && __kf.S.inv.wood - w === 3 && !__kf.stageLogic.best(__kf.S, 'k1', 4), w0))) errs.push('ออกก่อนชนะหัวหน้าแล้วไม่ได้ของ 10% / ได้ดาว');
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(500);
   // 6) แพ้หัวหน้า → ไม่ผ่าน กลับแผนที่ด่าน
   // 6a) 💎 เล่นต่อ (ผู้ออกแบบ 4 ธ.ค.): แพ้ → ป๊อปอัป 💎10 ฟื้นทีม สู้ต่อ · ใช้ได้ครั้งเดียวต่อรอบ

@@ -8,6 +8,7 @@ import { PETS, MOBS } from '../art/creatures.js';
 import { part as P } from '../art/kit.js';
 import { RES, DIG_SEC } from '../data/stages.js';
 
+const ON_MAP = false; /* หัวหน้าไม่อยู่บนแผนที่ โผล่ตอนครบเวลา (ผู้ออกแบบ 5 ธ.ค.) */
 const CH = 12, SZ = .8, SPEED = 3.4, VIEW = 2, LEAD_D = 26, CHASE_R = 16;
 const PROTO = {
   chest: () => [P('rbox', [.7, .42, .5], [0, .21, 0], 0x9a5a2a, { k: .5 }), P('rbox', [.72, .2, .52], [0, .5, 0], 0xb06a32, { k: .6 }), P('box', [.74, .08, .1], [0, .38, 0], 0xf2c040), P('box', [.12, .16, .06], [0, .36, .27], 0xf2c040)],
@@ -87,7 +88,7 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
     if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root);
     if (lead) scene.remove(lead.o); const a = hash(1, 2, 3) * Math.PI * 2, L = c.lead;
     const o = L.wild != null ? M('pet' + L.wild, PETS[L.wild][2], .3) : M('mob' + L.k, MOBS[L.k], .3); o.scale.setScalar(SZ * 1.15 * (L.big ? 1.7 : 1.4));
-    lead = { x: Math.cos(a) * LEAD_D, z: Math.sin(a) * LEAD_D, o, alive: true }; o.position.set(lead.x, 0, lead.z); o.visible = !autoOn; scene.add(o); tag.textContent = L.label; hint.style.display = ''; clearTimeout(hintT); hintT = setTimeout(() => hint.style.display = 'none', 5000);
+    lead = { x: Math.cos(a) * LEAD_D, z: Math.sin(a) * LEAD_D, o, alive: true }; o.position.set(lead.x, 0, lead.z); o.visible = false; scene.add(o); tag.textContent = L.label; hint.style.display = ''; clearTimeout(hintT); hintT = setTimeout(() => hint.style.display = 'none', 5000);
     stream();
   }
   // เดิน = แตะ (ผู้ออกแบบ 4 ธ.ค.: เลิกใช้จอยสติ๊ก) · แตะของ = เดินไปเก็บ · แตะพื้น = เดินไปจุดนั้น (มีวงบอกจุด) · ลากนิ้ว = ไม่ทำอะไร
@@ -136,7 +137,7 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
     if (aTgt.t === 'mob') { goal = null; const dx = aTgt.x - pos.x, dz = aTgt.z - pos.y, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l] }
     goal = aTgt; return [0, 0];
   }
-  function setAuto(b) { autoOn = b; aTgt = null; goal = null; stuckT = 0; if (lead && lead.alive) lead.o.visible = !b; if (!b) { arrow.style.display = ''; } }
+  function setAuto(b) { autoOn = b; aTgt = null; goal = null; stuckT = 0; }
   function update(dt, chase) {
     if (!cfg) return; const T = performance.now() / 1000; let ix = 0, iz = 0; if (auto) [ix, iz] = auto;
     if (dest && !auto && !frozen) { const dx = dest[0] - pos.x, dz = dest[1] - pos.y, l = Math.hypot(dx, dz); destT += dt; if (l < .3 || (destT > .6 && vel.length() < .3)) setDest(null); else { ix = dx / l; iz = dz / l } }
@@ -168,14 +169,14 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
       if (frozen || d > reach(it) || (busy && busy.it === it)) continue;
       if (it.t === 'res' || it.t === 'dig') { if (!busy && (goal === it || (it.t === 'dig' && d < .45 && !push) || (push && ((it.x - pos.x) * ix + (it.z - pos.y) * iz) / d / Math.hypot(ix, iz) > .6))) startWork(it); continue }
       done.add(it.id); const t = hooks.onPick(it); if (t) pop(it.x, it.z, t) }
-    if (lead.alive && !autoOn) { const gd = Math.hypot(lead.x - pos.x, lead.z - pos.y); if (chase && !frozen && grace <= 0 && gd > 1) { const s = 2.4 * dt; lead.x += (pos.x - lead.x) / gd * s; lead.z += (pos.y - lead.z) / gd * s }
+    if (lead.alive && ON_MAP) { const gd = Math.hypot(lead.x - pos.x, lead.z - pos.y); if (chase && !frozen && grace <= 0 && gd > 1) { const s = 2.4 * dt; lead.x += (pos.x - lead.x) / gd * s; lead.z += (pos.y - lead.z) / gd * s }
       lead.o.position.set(lead.x, Math.abs(Math.sin(T * 2)) * .04, lead.z); lead.o.rotation.y = Math.atan2(pos.x - lead.x, pos.y - lead.z);
       if (gd < 1.4 && grace <= 0 && !frozen && !hit) { grace = 99; return hooks.onLead() } }
     if (hit) { grace = 99; hooks.onMob(hit) }
   }
   function drawUi() {
     if (!cfg) return; const W = overlay.clientWidth, H = overlay.clientHeight;
-    if (lead.alive && !autoOn) { const [a, b] = scr(lead.x, 0, lead.z), m = 34, inside = a > m && a < W - m && b > 150 && b < H - 130, d = Math.round(Math.hypot(lead.x - pos.x, lead.z - pos.y));
+    if (lead.alive && ON_MAP) { const [a, b] = scr(lead.x, 0, lead.z), m = 34, inside = a > m && a < W - m && b > 150 && b < H - 130, d = Math.round(Math.hypot(lead.x - pos.x, lead.z - pos.y));
       const [ta, tb] = scr(lead.x, 2.8, lead.z); Object.assign(tag.style, { left: ta + 'px', top: tb + 'px', display: inside ? '' : 'none' });
       if (inside) arrow.style.display = 'none'; else { const cx = W / 2, cy = H / 2, ang = Math.atan2(b - cy, a - cx), rx = cx - m, ry = cy - 150, k = Math.min(rx / Math.abs(Math.cos(ang) || 1e-6), ry / Math.abs(Math.sin(ang) || 1e-6));
         Object.assign(arrow.style, { display: 'flex', left: cx + Math.cos(ang) * k + 'px', top: cy + Math.sin(ang) * k + 'px' }); arrow.firstChild.style.transform = `rotate(${ang + Math.PI / 2}rad)`; arrow.children[1].textContent = cfg.lead.ic; arrow.lastChild.textContent = d + ' ม.' } }

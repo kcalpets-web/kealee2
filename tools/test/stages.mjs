@@ -24,9 +24,11 @@ for (const [kid, L] of Object.entries(STAGES)) L.forEach((st, i) => { ok(st.q &&
   EL.pick(r, { t: 'lost', sp: 0 }); ok(EL.stars(r) === 3, 'ครบ 3 เควส = 3 ดาว'); r.over = 'done'; const res = EL.result(r); ok(res.ok && res.stars === 3 && res.got.coin === r.bag.coin && res.got.stone === r.bag.stone, 'ผ่าน = ได้ของครบ') }
 { const r = EL.newRun('k1', 1, 1); for (let i = 0; i < 3; i++) EL.pick(r, { t: 'res', k: 'fiber' }); EL.pick(r, { t: 'res', k: 'wood' }); ok(EL.done(r.q[1]) && r.q[1].k === 'mat' && r.bag.fiber === 6 && r.bag.wood === 3, 'เก็บวัตถุดิบ (ไม้ 3 · หิน 2 · หญ้า 2 ต่อจุด) นับเควส ' + JSON.stringify(r.bag));
   EL.pick(r, { t: 'dig' }); ok(r.bag.fiber === 9, 'ขุด = วัตถุดิบประจำด่าน');
-  EL.tick(r, 100); ok(!EL.chase(r) && !r.over, 'ยังไม่ถึงนาทีสุดท้าย'); EL.tick(r, 30); ok(EL.chase(r), 'นาทีสุดท้าย'); EL.tick(r, 60); ok(r.over === 'time' && r.left === 0, 'หมดเวลา');
+  ok(r.left === 120, 'สำรวจ 2 นาที'); EL.tick(r, 70); ok(!EL.chase(r) && !r.over, 'ยังไม่ถึงช่วงท้าย'); EL.tick(r, 20); ok(EL.chase(r), 'ช่วงท้าย (40 วิ) มอนสเตอร์วิ่งเข้าหา'); EL.tick(r, 60); ok(!r.over && r.left === 0 && EL.bossTime(r), 'ครบเวลา = หัวหน้าโผล่ เข้าสู้ (ไม่จบรอบ)');
+  r.over = 'lose';
   r.bag = { wood: 30, coin: 25 }; const res = EL.result(r, () => .99); ok(!res.ok && res.stars === 0 && res.got.wood === 3 && res.got.coin === 2, 'ไม่ผ่าน = 10% ' + JSON.stringify(res.got));
   ok(EL.result(r, () => 0).got.coin === 3, 'เศษสุ่มปัดขึ้น'); ok(!Object.keys(EL.pick(r, { t: 'chest' })).length, 'จบรอบแล้วเก็บไม่ได้') }
+{ const r = EL.newRun('k1', 1, 1); EL.tick(r, 200); EL.win(r, true, 0); ok(!EL.bossTime(r), 'ชนะหัวหน้าแล้วไม่ดึงซ้ำ'); EL.tick(r, 0); ok(r.over === 'time' && EL.result(r).ok, 'ชนะหัวหน้าตอนครบเวลา = จบรอบ ผ่าน') }
 // เพดานเทิร์น: ครบแล้วยังไม่ชนะ = แพ้
 { const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 1 }, 0)], [BL.foeUnit('stump', 1, 0, { gm: { hp: 12, pow: .2 } })], { cap: 4 }); let g = 0; while (!B.over && g++ < 99) BL.act(B, BL.ai(B)); ok(B.over === 'lose' && B.capped && B.round === 4, 'ครบเพดานเทิร์น = แพ้') }
 { const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 15 }, 0)], SL.foes('k1', 1).map((e, i) => BL.foeUnit(e.k, e.lv, i, e)), { cap: LEAD_CAP(STAGES.k1[0]) }); let g = 0; while (!B.over && g++ < 99) BL.act(B, BL.ai(B)); ok(B.over === 'win' && !B.capped, 'ชนะก่อนครบเทิร์น') }
