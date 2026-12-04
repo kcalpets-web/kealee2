@@ -331,13 +331,14 @@ async function endBattle() {
 }
 // เลเวลอัป → ป๊อปอัปบอกของที่ปลดล็อกให้ซื้อในร้าน (ไม่ได้แจก · ผู้ออกแบบ 4 ธ.ค.)
 function lvUp(n) {
-  if (!n) return; hud(); if (ROOM_COST.some(r => r.lv > S.lv - n && r.lv <= S.lv)) toast('🏠 ต่อเติมบ้านห้องใหม่ได้แล้ว'); const got = newList(), furn = Object.entries(FURN).filter(([, f]) => f.lv > S.lv - n && f.lv <= S.lv && !F.lockOf(S, f)); navBadge();
-  if (!got.length && !furn.length || modal.classList.contains('on')) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); if (got.length) toast(`🛒 ของใหม่ในร้าน ${got.length} ชิ้น`); return }
+  if (!n) return; hud(); const crossed = lv => lv > S.lv - n && lv <= S.lv, room = ROOM_COST.some(r => crossed(r.lv)), exp = !!F.expandCost(S) && crossed(F.expandLv(S)); /* ขยายฟาร์ม/ต่อห้องตามเลเวล (ผู้ออกแบบ 4 ธ.ค.) */
+  const got = newList(), furn = Object.entries(FURN).filter(([, f]) => crossed(f.lv) && !F.lockOf(S, f)); navBadge();
+  if (!got.length && !furn.length && !room && !exp || modal.classList.contains('on')) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); if (got.length) toast(`🛒 ของใหม่ในร้าน ${got.length} ชิ้น`); if (exp) toast('🌾 ขยายฟาร์มได้แล้ว'); if (room) toast('🏠 ต่อเติมบ้านห้องใหม่ได้แล้ว'); return }
   const cell = (ic, nm, sub) => `<div class="cell"><span>${ic}</span><small>${nm}</small><small class="s">${sub}</small></div>`;
   pop(`<h2>⭐ ชาวสวน Lv ${S.lv}!</h2><div class="s" style="text-align:center;margin-bottom:8px">ปลดล็อกให้ซื้อในร้านแล้ว</div>
-    <div class="grid">${got.map(q => cell(q.ic, q.nm, q.it.cost ? cost(q.it.cost) : q.it.seed ? '🪙' + q.it.seed : q.it.gem ? '💎' + q.it.gem : q.it.coin ? '🪙' + q.it.coin : '')).join('')}${furn.map(([k, f]) => cell(fic(k), f.name, '🪙' + f.coin + ' · ร้านในบ้าน')).join('')}</div>
-    ${got.length ? '<div class="btn big" data-go style="margin-top:12px">🛒 ไปดูที่ร้าน</div>' : ''}<div class="btn big sec" data-x style="margin-top:8px">${got.length ? 'ไว้ทีหลัง' : 'ตกลง'}</div>`, e => {
-    if (!e.target.closest('[data-go]')) return; close(); bcat = got[0].cat; nav('build');
+    <div class="grid">${exp ? cell('🌾', 'ขยายฟาร์ม', `แปลงที่ ${S.chunks.length + 1} · ร้าน`) : ''}${room ? cell('🏠', 'ต่อเติมบ้าน', 'ห้องใหม่ · ในบ้าน') : ''}${got.map(q => cell(q.ic, q.nm, q.it.cost ? cost(q.it.cost) : q.it.seed ? '🪙' + q.it.seed : q.it.gem ? '💎' + q.it.gem : q.it.coin ? '🪙' + q.it.coin : '')).join('')}${furn.map(([k, f]) => cell(fic(k), f.name, '🪙' + f.coin + ' · ร้านในบ้าน')).join('')}</div>
+    ${got.length || exp ? '<div class="btn big" data-go style="margin-top:12px">🛒 ไปดูที่ร้าน</div>' : ''}<div class="btn big sec" data-x style="margin-top:8px">${got.length || exp ? 'ไว้ทีหลัง' : 'ตกลง'}</div>`, e => {
+    if (!e.target.closest('[data-go]')) return; close(); if (!got.length) return openExpand(); bcat = got[0].cat; nav('build');
   });
 }
 function onUse(o) {
@@ -798,14 +799,14 @@ function sellPop() {
 function housePop() {
   const n = F.expandCost(S);
   pop(`<h2>🏡 บ้านของ ${esc(S.name)}</h2>
-    <div class="row"><span class="ic">⭐</span><div style="flex:1"><b>ชาวสวน Lv ${S.lv}</b><div class="bar" style="margin-top:4px"><i style="width:${S.xp / xpNeed(S.lv) * 100}%"></i></div><div class="s">XP ${S.xp} / ${xpNeed(S.lv)} · ได้จากเก็บผัก เคลียร์พื้นที่ สร้างของ</div></div></div>
-    <div class="row"><span class="ic">🌾</span><div style="flex:1"><b>ฟาร์ม ${S.chunks.length} / 9 แปลง</b><div class="s">${n ? `แปลงถัดไป: ${cost(n)} · เลือกทิศเองได้` : 'ขยายครบแล้ว'}</div></div>${n ? `<div class="btn" data-e>ขยาย</div>` : ''}</div>
+    <div class="row"><span class="ic">⭐</span><div style="flex:1"><b>ชาวสวน Lv ${S.lv}</b><div class="bar" style="margin-top:4px"><i style="width:${S.xp / xpNeed(S.lv) * 100}%"></i></div><div class="s">XP ${S.xp} / ${xpNeed(S.lv)} · ได้จากเก็บผัก เลี้ยงน้อง เคลียร์พื้นที่ สร้างของ</div></div></div>
+    <div class="row"><span class="ic">🌾</span><div style="flex:1"><b>ฟาร์ม ${S.chunks.length} / 9 แปลง</b><div class="s">${n ? (F.expandLock(S) ? `🔒 แปลงถัดไปขยายได้ที่ชาวสวน Lv ${F.expandLv(S)}` : `แปลงถัดไป: ${cost(n)} · เลือกทิศเองได้`) : 'ขยายครบแล้ว'}</div></div>${n && !F.expandLock(S) ? `<div class="btn" data-e>ขยาย</div>` : ''}</div>
     <div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => { if (e.target.closest('[data-e]')) { close(); openExpand() } });
 }
 // ---------- ขยายฟาร์ม: เลือกแปลงจาก 8 ช่องรอบฟาร์ม (แปลงละ 12×12) ----------
 let expSel = null;
 function openExpand() {
-  const c = F.expandCost(S); if (!c) return toast('ขยายฟาร์มครบ 9 แปลงแล้ว');
+  const c = F.expandCost(S); if (!c) return toast('ขยายฟาร์มครบ 9 แปลงแล้ว'); if (F.expandLock(S)) return toast(`🔒 ขยายฟาร์มครั้งถัดไปที่ชาวสวน Lv ${F.expandLv(S)}`);
   if (build) nav('farm'); expSel = null; $('expUi').classList.add('on'); $('nav').style.display = 'none'; $('hud').style.display = 'none'; view.hideTools(); drawExpand();
 }
 function closeExpand() { expSel = null; view.setExpand(null); $('expUi').classList.remove('on'); $('nav').style.display = ''; $('hud').style.display = ''; hud() }

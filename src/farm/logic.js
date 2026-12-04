@@ -1,7 +1,7 @@
 // KEALEE FARM · ตรรกะฟาร์ม (ไม่มีภาพ · ทดสอบใน node ได้)
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
 import { RECIPES } from '../data/craft.js';
-import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed } from '../data/farm.js';
+import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -182,6 +182,8 @@ export function regrow(s, now = Date.now(), rnd = Math.random) {
 // ---------- ขยายฟาร์ม ----------
 // แปลงรอบๆ ในตาราง 3×3 · ok = ซื้อได้ (ติดขอบกับแปลงที่มี) · มุมต้องมีแปลงข้างๆ ก่อน
 export const expandCost = s => EXPAND_COST[s.chunks.length - 1] || null;
+export const expandLv = s => EXPAND_LV[s.chunks.length - 1] || 0;
+export const expandLock = s => s.lv < expandLv(s) ? { lv: expandLv(s) } : null;
 export function expandSlots(s) {
   const out = [];
   for (let cx = -MAX_R; cx <= MAX_R; cx++) for (let cz = -MAX_R; cz <= MAX_R; cz++) {
@@ -193,7 +195,7 @@ export function expandSlots(s) {
 }
 export function expandAt(s, cx, cz, rnd = Math.random) {
   const slot = expandSlots(s).find(q => q.c[0] === cx && q.c[1] === cz), cost = expandCost(s);
-  if (!slot || !slot.ok || !cost || !pay(s, cost)) return false;
+  if (!slot || !slot.ok || !cost || expandLock(s) || !pay(s, cost)) return false;
   s.chunks.push([cx, cz]); spawnDebris(s, cx, cz, DEBRIS_PER_CHUNK, rnd); return true;
 }
 // เซฟเก่า (ขยายแบบ 12 → 16 → 20) → แปลงเป็นระบบแปลง: ให้แปลง 4 ทิศที่ครอบพื้นที่เดิม

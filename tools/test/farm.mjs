@@ -25,6 +25,7 @@ const bal = s.inv.coin; ok(F.remove(s, r.o.id) && s.inv.coin === bal + 10, 'เ�
 const p = F.pathTo(s, [0, 1], F.around(s, house)); ok(p && p.length > 1, 'หาทางไปบ้านได้ ' + (p && p.length) + ' ก้าว');
 // ขยาย
 s.inv.coin = 99999; s.inv.wood = 999; s.inv.stone = 999; const n0 = s.debris.length;
+ok(!F.expandAt(s, 0, -1, rnd) && F.expandLock(s).lv === 3, 'Lv 1 ยังขยายไม่ได้ (ครั้งแรก Lv 3)'); s.lv = 20; /* ขยายตามเลเวล (ผู้ออกแบบ 4 ธ.ค.) */
 ok(!F.expandAt(s, 1, -1, rnd), 'มุมซื้อไม่ได้ถ้ายังไม่มีแปลงข้างๆ'); ok(F.expandSlots(s).filter(q => q.ok).length === 4, 'ตอนแรกเลือกได้ 4 ทิศ');
 ok(F.expandAt(s, 0, -1, rnd) && s.chunks.length === 2 && s.debris.length > n0, 'ขยายแปลงเหนือ + สิ่งกีดขวางใหม่');
 ok(F.inside(s, 0, -10) && !F.inside(s, 0, -20) && !F.inside(s, 10, 0), 'ช่องในแปลงใหม่อยู่ในฟาร์ม');
