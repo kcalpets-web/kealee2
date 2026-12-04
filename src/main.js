@@ -589,8 +589,10 @@ function onBuildTap(x, z, o) {
 const petName = p => SPECIES[p.sp].name;
 // แลกน้องด้วยเศษ (ผู้ออกแบบ 4 ธ.ค.: อยู่ที่กาชา = ร้าน → 🥚 ไข่) · ชนิดที่ยังไม่มี (เปิดแล้ว หรือมีเศษอยู่)
 const RORD = { B: 0, R: 1, E: 2, L: 3 };
-const tradeCards = () => SPECIES.map((q, sp) => sp).filter(sp => !PL.has(S, sp)).sort((x, y) => (PL.spOpen(S, y) - PL.spOpen(S, x)) || (RORD[SPECIES[x].rar] - RORD[SPECIES[y].rar]) || x - y).map(sp => { const n = (S.shard || {})[sp] || 0, c = PL.tradeCost(sp), open = PL.spOpen(S, sp), ok = n >= c && open;
-  return `<div class="it trd ${ok ? '' : 'poor'} ${open ? '' : 'bp'}" data-tr="${sp}"><b>${open ? pic(sp, 40) : '📜'}${rtag(sp)}</b><div>${SPECIES[sp].name}</div><small>${open ? `🧩 ${n}/${c}` : lockTxt({ bp: SPECIES[sp].bp, from: BLUEPRINTS[SPECIES[sp].bp].from })}</small>${open ? `<i class="tbar"><i style="width:${Math.min(100, n / c * 100)}%"></i></i>` : ''}</div>` }).join('');
+// น้องไม่ต้องใช้แบบแปลนแล้ว (ผู้ออกแบบ 4 ธ.ค.) · ยังไม่มีเศษ = เงาลางๆ · มีเศษแล้ว = เห็นตัวชัด · เรียง: แลกได้ → ใกล้ครบ → ระดับ
+const tradeCards = () => SPECIES.map((q, sp) => sp).filter(sp => !PL.has(S, sp)).map(sp => ({ sp, n: (S.shard || {})[sp] || 0, c: PL.tradeCost(sp) }))
+  .sort((x, y) => (y.n >= y.c) - (x.n >= x.c) || y.n / y.c - x.n / x.c || RORD[SPECIES[x.sp].rar] - RORD[SPECIES[y.sp].rar] || x.sp - y.sp).map(({ sp, n, c }) => { const ok = n >= c;
+  return `<div class="it trd ${ok ? '' : 'poor'}" data-tr="${sp}"><b>${pic(sp, 40).replace('class="pic"', `class="pic${n ? '' : ' sil'}"`)}${rtag(sp)}</b><div>${SPECIES[sp].name}</div><small>🧩 ${n}/${c}</small><i class="tbar"><i style="width:${Math.min(100, n / c * 100)}%"></i></i></div>` }).join('');
 const oddsTxt = e => Object.entries(e.odds).filter(([, w]) => w > 0).map(([r, w]) => `${RAR[r].tag}${w}%`).join(' ');
 // รูปน้องบนการ์ด: วาดจากโมเดลจริงครั้งเดียวแล้วเก็บไว้ (renderer เล็กแยก · ปิดเส้นขอบเพราะภาพเล็ก)
 const PIC = {}; let picR = null, picSc = null, picCam = null;

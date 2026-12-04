@@ -10,11 +10,11 @@ const s = F.newFarm('ทดสอบ', {}, Math.random);
 ok(!s.objs.some(o => o.k === 'nest'), 'ฟาร์มใหม่ไม่มีรังฟักไข่ (ไข่ = กาชา เปิดเลย)');
 const p0 = P.starter(s, 1); ok(p0 && p0.sp === 1 && p0.lv === 1 && p0.b === 0 && p0.st === 0 && s.team.includes(p0.id), 'เลือกถ่านแดงเป็นตัวแรก → Lv 1 ขอบเทา เข้าทีม'); ok(!P.starter(s, 0), 'เลือกตัวแรกซ้ำไม่ได้');
 s.inv.gem = 5000; ok(!P.openEgg(s, 'egg2') && s.inv.gem === 5000, 'ไข่ทองล็อกจนถึง Lv 5');
-// สุ่ม: ยังไม่มีแบบแปลน = ได้แค่ Basic · มีแบบแปลนแล้วถึงจะได้ Rare/Epic
-{ const got = new Set(), nB = SPECIES.filter(q => q.rar === 'B').length; for (let i = 0; i < 3000; i++) got.add(P.roll(s, 'egg', Math.random)); ok(SPECIES.length === 60 && nB === 24 && [...got].every(sp => SPECIES[sp].rar === 'B') && got.size === nB, `ไม่มีแบบแปลน → สุ่มได้เฉพาะ Basic ${got.size}/${nB} ชนิด`) }
+// สุ่ม: น้องไม่ต้องใช้แบบแปลน (ผู้ออกแบบ 4 ธ.ค.) → ได้ทุกระดับตามโอกาสตั้งแต่แรก
+{ const got = new Set(), nB = SPECIES.filter(q => q.rar === 'B').length; for (let i = 0; i < 3000; i++) got.add(P.roll(s, 'egg', Math.random)); ok(SPECIES.length === 60 && nB === 24 && SPECIES.every(q => !q.bp) && [...got].some(sp => SPECIES[sp].rar === 'R') && [...got].some(sp => SPECIES[sp].rar === 'E'), `ไม่ต้องมีแบบแปลน → สุ่มได้ R/E ตั้งแต่แรก (${got.size} ชนิด)`) }
 { const t = { ...s, bp: ['k1a2', 'k1a3', 'k1boss'] }, n = {}; for (let i = 0; i < 4000; i++) { const sp = P.roll(t, 'egg', Math.random); n[sp] = (n[sp] || 0) + 1 }
   const sum = r => Object.entries(n).filter(([sp]) => SPECIES[sp].rar === r).reduce((a, [, v]) => a + v, 0), B = sum('B'), R = sum('R'), E = sum('E'); ok(Math.abs(B / 4000 - .8) < .04 && Math.abs(R / 4000 - .17) < .03 && E > 40 && E < 200, `โอกาสไข่สุ่ม B ${B} R ${R} E ${E} (80/17/3%)`) }
-ok(SPECIES[P.roll(s, 'egg', () => .999)].rar === 'B' && P.roll(s, 'egg', () => 0) === 0, 'สุ่มขอบล่าง/บนไม่หลุด');
+ok(SPECIES[P.roll(s, 'egg', () => .999)].rar === 'E' && P.roll(s, 'egg', () => 0) === 0, 'สุ่มขอบล่าง/บนไม่หลุด');
 const h1 = P.openEgg(s, 'egg', () => 0); ok(h1 && h1.pet && h1.pet.sp === 0 && h1.pet.lv === 1 && s.inv.gem === 5000 - EGGS.egg.gem, 'ซื้อไข่สุ่ม → เปิดเลย ได้เม็ดจุ๋ม (ชนิดใหม่) Lv 1 · จ่าย 300');
 { const c = s.inv.gem; s.eggs.egg = 1; const q = P.openEgg(s, 'egg', () => .5); ok(q && s.eggs.egg === 0 && s.inv.gem === c, 'มีไข่ในกระเป๋า → เปิดฟรีก่อน'); if (q.pet) { s.pets = s.pets.filter(p => p !== q.pet); s.team = s.team.filter(id => id !== q.pet.id) } else s.shard[q.sp] -= 40 }
 { const t = { ...s, inv: { coin: 9999, gem: 9 }, eggs: {} }; ok(!P.openEgg(t, 'egg') && !P.openEgg10(t, 'egg'), 'เพชรไม่พอเปิดไม่ได้ (เหรียญใช้ไม่ได้)') }
@@ -25,7 +25,7 @@ ok(h2 && !h2.pet && h2.sp === 0 && h2.shard === 40 && s.shard[0] === 40 && s.pet
 // แลกน้องด้วยเศษ
 ok(P.tradeCost(0) === 40 && P.tradeCost(3) === 80 && P.tradeCost(5) === 120, 'ราคาแลก B40 R80 E120');
 s.shard[2] = 39; ok(!P.trade(s, 2), 'เศษไม่พอแลกไม่ได้'); s.shard[2] = 40; const pt = P.trade(s, 2); ok(pt && pt.sp === 2 && s.shard[2] === 0, 'เศษ 40 → แลกหยดใส'); ok(!P.trade(s, 0), 'มีแล้วแลกซ้ำไม่ได้');
-s.shard[3] = 200; ok(!P.trade(s, 3), 'ชนิดที่ยังไม่มีแบบแปลนแลกไม่ได้');
+{ const t = { ...s, pets: [...s.pets], shard: { ...s.shard, 3: 200 }, team: [...s.team] }; ok(P.trade(t, 3), 'แลกน้อง R ได้โดยไม่ต้องมีแบบแปลน') }
 // เพดานเลเวล + EXP เต็มหลอดเดียว
 const p1 = h1.pet; P.gainExp(s, p1.id, 1e6); ok(p1.lv === 10 && capOf(p1) === 10 && p1.exp === petExpNeed(10) && P.isFull(p1), 'ขอบเทาตันที่ Lv 10 · EXP เก็บได้แค่เต็มหลอด');
 ok(P.gainExp(s, p1.id, 100) === 0 && p1.exp === petExpNeed(10), 'ตันแล้วไม่รับ EXP เพิ่ม'); ok(P.buyFood(s, 'kibble', 1) && !P.feed(s, p1.id, 'kibble'), 'ตันแล้วป้อนอาหารไม่ได้ (อาหารไม่หาย)');
@@ -60,7 +60,7 @@ ok(BORDER.map(b => b.cap).join() === '10,15,20,25,30', 'เพดาน เท�
   t.inv.gem = 450; const g = P.openEgg10(t, 'egg2', () => 0); ok(g && rk[SPECIES[sp(g[9])].rar] >= 2, 'ไข่ทอง 10 ครั้ง การันตี E ขึ้นไป');
   let n = 0, first = -1; t.inv.gem = 99999; t.pity = {}; for (let i = 0; i < 60 && first < 0; i++) { const x = P.openEgg(t, 'egg2', () => .01); n++; if (SPECIES[sp(x)].rar === 'L') first = n }
   ok(first === EGGS.egg2.pity && t.pity.egg2 === 0, `ไข่ทองไม่ได้ L → ครั้งที่ ${EGGS.egg2.pity} ได้ L แน่นอน แล้วนับใหม่ (${first})`);
-  const u = F.newFarm('ข', {}, () => .5); u.lv = 9; ok(P.pityLeft(u, 'egg2') === 0, 'ยังไม่มีแบบแปลน L = ไม่นับ pity') }
+  const u = F.newFarm('ข', {}, () => .5); u.lv = 9; ok(P.pityLeft(u, 'egg2') === EGGS.egg2.pity, 'pity นับตั้งแต่แรก (ไม่ต้องมีแบบแปลน)') }
 { const old = F.newFarm('ค', {}, () => .5); delete old.inv.gem; F.migrate(old); ok(old.inv.gem === 100, 'เซฟเก่าได้ 💎100'); F.migrate(old); ok(old.inv.gem === 100, 'ไม่ได้ซ้ำ') }
 // 🏆 ความสำเร็จ
 { const t = F.newFarm('ง', {}, () => .5); ok(AC.readyCount(t) === 0, 'เริ่มเกมยังไม่มีความสำเร็จ'); t.stg = { best: { 'k1-1': 3, 'k1-2': 2 } }; t.lv = 5;
