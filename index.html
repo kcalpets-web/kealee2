@@ -150,6 +150,7 @@ input{font:inherit;width:100%;background:#fff;border:2px solid #e0d6c0;border-ra
 <body>
 <div id="app">
   <canvas id="c"></canvas>
+  <div id="boot" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:50;color:#fff;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.25)"><div style="font-size:26px">KEALEE FARM</div><div id="bootT" style="font-size:15px">กำลังโหลด…</div><div id="bootR" style="display:none;background:#ffd24a;color:#4a2a00;border-radius:12px;padding:10px 18px;border-bottom:3px solid #b8741a;text-shadow:none;cursor:pointer">🔄 โหลดใหม่</div></div>
   <div id="ov"></div>
   <div id="title" class="scr">
     <div class="logo"><b>KEALEE FARM</b><div class="pill" style="margin-top:8px">🌱 ทำฟาร์ม · จับสัตว์ · ผจญภัย</div></div>
@@ -175,5 +176,11 @@ input{font:inherit;width:100%;background:#fff;border:2px solid #e0d6c0;border-ra
   <div id="toast"></div>
   <div id="modal"></div>
 </div>
+<script>
+/* หน้าโหลด: ถ้า 12 วิแล้วเกมยังไม่ขึ้น (เน็ตช้า/แคชค้าง) → ปุ่มโหลดใหม่ ล้างแคช+ตัวออฟไลน์ แล้วรีเฟรช */
+setTimeout(function () { if (window.__kfReady) return; document.getElementById('bootT').textContent = 'โหลดนานกว่าปกติ…'; document.getElementById('bootR').style.display = '' }, 12000);
+document.getElementById('bootR').onclick = function () { document.getElementById('bootT').textContent = 'กำลังล้างแคช…'; var go = function () { location.reload() };
+  Promise.all([window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k) })) }) : 0, navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister() })) }) : 0]).then(go, go) };
+</script>
 <script type="module" src="src/main.js"></script>
 </body></html>
