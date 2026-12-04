@@ -38,18 +38,12 @@ export function migrate(s) {
   for (const o of s.objs || []) if (o.egg && !EGGS[o.egg]) o.egg = OLD_EGG[o.egg] || 'egg';
   s.pv = 2; return s;
 }
-export function buyEgg(s, id) { const e = EGGS[id]; if (!e || lockOf(s, e) || !pay(s, { coin: e.coin })) return false; ensure(s).eggs[id] = (s.eggs[id] || 0) + 1; return true }
 export function buyFood(s, k, n = 1) { const f = FOODS[k]; if (!f || lockOf(s, f) || !pay(s, { coin: f.coin * n })) return false; ensure(s).food[k] = (s.food[k] || 0) + n; return true }
-// รังฟักไข่ (สิ่งก่อสร้าง 'nest'): o.egg = ชนิดไข่ · o.at = เวลาเริ่มฟัก
-export function incubate(s, nestId, eggId, now = Date.now()) {
-  const o = s.objs.find(q => q.id === nestId); ensure(s); if (!o || o.k !== 'nest' || o.egg || !(s.eggs[eggId] > 0)) return false;
-  s.eggs[eggId]--; o.egg = eggId; o.at = now; return true;
-}
-export const hatchLeft = (o, now = Date.now()) => o.egg ? Math.max(0, EGGS[o.egg].sec - (now - o.at) / 1000) : 0;
-// ฟัก → { pet } (ชนิดใหม่) | { sp, shard } (ซ้ำ)
-export function hatch(s, nestId, now = Date.now(), rnd = Math.random) {
-  const o = s.objs.find(q => q.id === nestId); if (!o || !o.egg || hatchLeft(o, now) > 0) return null;
-  const sp = roll(s, o.egg, rnd); delete o.egg; delete o.at; s.stat.hatch = (s.stat.hatch || 0) + 1; return gain(s, sp);
+// ไข่ = กาชา (ผู้ออกแบบ 4 ธ.ค.): ซื้อแล้วเปิดเลย ไม่ต้องฟัก · มีไข่ในกระเป๋า (จากเซฟเก่า/รางวัล) ใช้ก่อน ไม่เสียเหรียญ · คืน gain() หรือ null (ล็อก/เหรียญไม่พอ)
+export function openEgg(s, id, rnd = Math.random) {
+  const e = EGGS[id]; ensure(s); if (!e || lockOf(s, e)) return null;
+  if (s.eggs[id] > 0) s.eggs[id]--; else if (!pay(s, { coin: e.coin })) return null;
+  const sp = roll(s, id, rnd); s.stat = s.stat || {}; s.stat.hatch = (s.stat.hatch || 0) + 1; return gain(s, sp);
 }
 export function setTeam(s, petId, on) {
   ensure(s); const i = s.team.indexOf(petId);

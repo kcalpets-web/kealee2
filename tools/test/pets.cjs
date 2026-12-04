@@ -13,10 +13,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // 1) ร้าน → ไข่สุ่ม
   await ev(() => { __kf.S.inv.coin = 9999; __kf.nav('build') }); await p.click('[data-cat="egg"]'); await p.waitForTimeout(300); await shot('p1-shop-egg');
   if (!(await ev(() => document.getElementById('buildBar').innerText.includes('ไข่สุ่ม')))) errs.push('ร้านไม่มีไข่สุ่ม');
-  await p.click('[data-buy="egg:egg"]'); await p.waitForTimeout(200); if (!(await ev(() => __kf.S.eggs.egg === 1))) errs.push('ซื้อไข่สุ่มไม่ได้'); await ev(() => __kf.nav('farm'));
-  // 2) ฟักได้ชนิดที่มีแล้ว → เศษ 40 (บังคับสุ่มได้เม็ดจุ๋มด้วย Math.random = 0)
-  await ev(() => { const S = __kf.S, o = S.objs.find(q => q.k === 'nest'); S.eggs.egg = 0; o.egg = 'egg'; o.at = 0; Math.random0 = Math.random; Math.random = () => 0; __kf.nestUse(o); Math.random = Math.random0 }); await p.waitForTimeout(2400); await shot('p2-dup');
-  if (!(await ev(() => document.getElementById('hatch').innerText.includes('เศษ +40') && __kf.S.shard[0] === 40 && __kf.S.pets.length === 1))) errs.push('ได้ซ้ำแล้วไม่เป็นเศษ 40'); await p.click('#hOk'); await p.waitForTimeout(400);
+  { const c0 = await ev(() => __kf.S.inv.coin); await ev(() => { Math.random0 = Math.random; Math.random = () => 0 }); await p.click('[data-buy="egg:egg"]'); await ev(() => { Math.random = Math.random0 }); await p.waitForTimeout(2400); await shot('p2-dup');
+    if (!(await ev(c => __kf.S.inv.coin === c - 300 && !__kf.S.eggs.egg && document.getElementById('hatch').innerText.includes('เศษ +40') && __kf.S.shard[0] === 40 && __kf.S.pets.length === 1, c0))) errs.push('แตะไข่ในร้านแล้วไม่เปิดเลย/ได้ซ้ำไม่เป็นเศษ 40');
+    await p.click('#hOk'); await p.waitForTimeout(400); if (!(await ev(() => document.querySelector('#buildBar [data-buy="egg:egg"]')))) errs.push('เปิดไข่แล้วไม่กลับหน้าร้าน'); await ev(() => __kf.nav('farm')) }
   // 3) หน้าสัตว์: เม็ดจุ๋มตันขอบเทา + เศษพอแลกถ่านแดง
   await ev(() => { const S = __kf.S, q = S.pets[0]; __kf.petLogic.gainExp(S, q.id, 1e6); S.shard[0] = 160; S.shard[1] = 40; __kf.petsPop() }); await p.waitForTimeout(300); await shot('p3-pets');
   { const t = await modal(); if (!/Lv 10\/10/.test(t) || !t.includes('เลเวลตัน') || t.includes('แลกถ่านแดง')) errs.push('หน้าสัตว์ไม่แสดงเพดาน/ตัน (หรือยังมีช่องแลก): ' + t.slice(0, 200)) }

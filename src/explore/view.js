@@ -36,14 +36,19 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647 + seed * 1274126177) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
   const rngOf = (cx, cz) => { let s = Math.floor(hash(cx, cz) * 2147483646) + 1; return () => (s = s * 16807 % 2147483647) / 2147483647 };
 
+  const smo = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
+  const G0 = new THREE.Color(GROUND[0]), G1 = new THREE.Color(GROUND[1]), G2 = new THREE.Color(GROUND[2]), GM = new THREE.Color(0xbce47e), DC = new THREE.Color(DIRT);
+  function groundAt(wx, wz, c) {
+    const nz = Math.sin(wx * .23 + seed) * Math.cos(wz * .19 - seed) + Math.sin((wx + wz) * .11) * .6; c.copy(G0).lerp(nz > 0 ? G2 : G1, smo(.15, .9, Math.abs(nz)));
+    c.lerp(GM, smo(.25, .75, Math.sin(wx * .05 + seed * .3) * Math.sin(wz * .06 - seed * .2)) * .6); /* ทุ่งสว่าง ไล่เข้ม-อ่อนกว้างๆ */
+    const f = Math.sin(wx * .09 + seed) + Math.sin(wz * .11 - seed * 1.3) + Math.sin((wx - wz) * .06 + seed * .7) * .8; c.lerp(DC, 1 - smo(.13, .26, Math.abs(f))); /* ทางดิน = เส้นศูนย์ของ f */
+  }
   function buildChunk(cx, cz) {
     const r = rngOf(cx, cz), g = new THREE.Group(), x0 = cx * CH, z0 = cz * CH, items = [], solid = [], key = cx + ',' + cz;
-    const geo = new THREE.PlaneGeometry(CH, CH, CH, CH); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, col = [], c = new THREE.Color();
-    const path = r() < .45, pa = r() * Math.PI, meadow = r() < .3;
-    // สีพื้นต่อจุด (ไล่นุ่ม ไม่เป็นเหลี่ยม · ลายแบบ ข.)
-    for (let i = 0; i < p.count; i++) { const lx = p.getX(i), lz = p.getZ(i);
-      const onPath = path && Math.abs(lx * Math.sin(pa) - lz * Math.cos(pa) + Math.sin((lx + lz) * .5) * .8) < .9;
-      const wx = x0 + CH / 2 + lx, wz = z0 + CH / 2 + lz, nz = Math.sin(wx * .23 + seed) * Math.cos(wz * .19 - seed) + Math.sin((wx + wz) * .11) * .6; c.setHex(onPath ? DIRT : GROUND[nz > .45 ? 2 : nz < -.45 ? 1 : 0]); if (meadow && !onPath) c.offsetHSL(.02, .04, .02); col.push(c.r, c.g, c.b) }
+    const geo = new THREE.PlaneGeometry(CH, CH, CH * 2, CH * 2); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, col = [], c = new THREE.Color();
+    const path = r() < .45, pa = r() * Math.PI, meadow = r() < .3; /* path/pa เหลือไว้ให้ลำดับสุ่มของในก้อนเหมือนเดิม */
+    // สีพื้นต่อจุด = ฟังก์ชันของตำแหน่งในโลก (ผู้ออกแบบ 4 ธ.ค.: เดิมเหมือนกระดานต่อกัน) → ต่อกันเนียนข้ามก้อน · ทางดินคดเคี้ยวยาวต่อเนื่อง
+    for (let i = 0; i < p.count; i++) groundAt(x0 + CH / 2 + p.getX(i), z0 + CH / 2 + p.getZ(i), c), col.push(c.r, c.g, c.b);
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
     const gm = new THREE.Mesh(geo, groundMat); gm.position.set(x0 + CH / 2, 0, z0 + CH / 2); g.add(gm);
     const home = cx === 0 && cz === 0, spot = () => [x0 + .8 + r() * (CH - 1.6), z0 + .8 + r() * (CH - 1.6)], clear = (x, z, d) => home && Math.hypot(x, z) < d;

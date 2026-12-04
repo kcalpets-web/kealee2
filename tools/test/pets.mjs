@@ -6,20 +6,20 @@ import { EGGS, BORDER, SPECIES, petExpNeed, capOf, starsOf } from '../../src/dat
 import { petUnit } from '../../src/battle/logic.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', {}, Math.random);
-const nest = s.objs.find(o => o.k === 'nest'); ok(nest, 'ฟาร์มใหม่มีรังฟักไข่ 1 รัง');
+ok(!s.objs.some(o => o.k === 'nest'), 'ฟาร์มใหม่ไม่มีรังฟักไข่ (ไข่ = กาชา เปิดเลย)');
 const p0 = P.starter(s, 1); ok(p0 && p0.sp === 1 && p0.lv === 1 && p0.b === 0 && p0.st === 0 && s.team.includes(p0.id), 'เลือกถ่านแดงเป็นตัวแรก → Lv 1 ขอบเทา เข้าทีม'); ok(!P.starter(s, 0), 'เลือกตัวแรกซ้ำไม่ได้');
-s.inv.coin = 5000; ok(P.buyEgg(s, 'egg') && s.eggs.egg === 1, 'ซื้อไข่สุ่ม'); ok(!P.buyEgg(s, 'egg2'), 'ไข่ทองล็อกจนถึง Lv 5');
+s.inv.coin = 5000; ok(!P.openEgg(s, 'egg2') && s.inv.coin === 5000, 'ไข่ทองล็อกจนถึง Lv 5');
 // สุ่ม: ยังไม่มีแบบแปลน = ได้แค่ Basic · มีแบบแปลนแล้วถึงจะได้ Rare/Epic
 { const got = new Set(), nB = SPECIES.filter(q => q.rar === 'B').length; for (let i = 0; i < 3000; i++) got.add(P.roll(s, 'egg', Math.random)); ok(SPECIES.length === 60 && nB === 24 && [...got].every(sp => SPECIES[sp].rar === 'B') && got.size === nB, `ไม่มีแบบแปลน → สุ่มได้เฉพาะ Basic ${got.size}/${nB} ชนิด`) }
 { const t = { ...s, bp: ['k1a2', 'k1a3', 'k1boss'] }, n = {}; for (let i = 0; i < 4000; i++) { const sp = P.roll(t, 'egg', Math.random); n[sp] = (n[sp] || 0) + 1 }
   const sum = r => Object.entries(n).filter(([sp]) => SPECIES[sp].rar === r).reduce((a, [, v]) => a + v, 0), B = sum('B'), R = sum('R'), E = sum('E'); ok(Math.abs(B / 4000 - .8) < .04 && Math.abs(R / 4000 - .17) < .03 && E > 40 && E < 200, `โอกาสไข่สุ่ม B ${B} R ${R} E ${E} (80/17/3%)`) }
 ok(SPECIES[P.roll(s, 'egg', () => .999)].rar === 'B' && P.roll(s, 'egg', () => 0) === 0, 'สุ่มขอบล่าง/บนไม่หลุด');
-const t0 = 1e12; ok(P.incubate(s, nest.id, 'egg', t0) && s.eggs.egg === 0, 'ใส่ไข่ในรัง'); ok(!P.incubate(s, nest.id, 'egg', t0), 'รังไม่ว่าง ใส่ซ้ำไม่ได้');
-ok(!P.hatch(s, nest.id, t0 + 300e3), 'ยังไม่ครบเวลา ฟักไม่ได้');
-const h1 = P.hatch(s, nest.id, t0 + EGGS.egg.sec * 1000, () => 0); ok(h1 && h1.pet && h1.pet.sp === 0 && h1.pet.lv === 1 && !nest.egg, 'ครบเวลา → ได้เม็ดจุ๋ม (ชนิดใหม่) Lv 1');
+const h1 = P.openEgg(s, 'egg', () => 0); ok(h1 && h1.pet && h1.pet.sp === 0 && h1.pet.lv === 1 && s.inv.coin === 5000 - EGGS.egg.coin, 'ซื้อไข่สุ่ม → เปิดเลย ได้เม็ดจุ๋ม (ชนิดใหม่) Lv 1 · จ่าย 300');
+{ const c = s.inv.coin; s.eggs.egg = 1; const q = P.openEgg(s, 'egg', () => .5); ok(q && s.eggs.egg === 0 && s.inv.coin === c, 'มีไข่ในกระเป๋า → เปิดฟรีก่อน'); if (q.pet) { s.pets = s.pets.filter(p => p !== q.pet); s.team = s.team.filter(id => id !== q.pet.id) } else s.shard[q.sp] -= 40 }
+{ const t = { ...s, inv: { coin: 10 }, eggs: {} }; ok(!P.openEgg(t, 'egg'), 'เหรียญไม่พอเปิดไม่ได้') }
 ok(s.team.length === 2, 'ตัวใหม่เข้าทีมอัตโนมัติ (ทีมยังไม่เต็ม)');
 // ได้ซ้ำ = เศษ 40
-P.buyEgg(s, 'egg'); P.incubate(s, nest.id, 'egg', t0); const h2 = P.hatch(s, nest.id, t0 + EGGS.egg.sec * 1000, () => 0);
+const h2 = P.openEgg(s, 'egg', () => 0);
 ok(h2 && !h2.pet && h2.sp === 0 && h2.shard === 40 && s.shard[0] === 40 && s.pets.filter(p => p.sp === 0).length === 1, 'ได้เม็ดจุ๋มซ้ำ → เศษ 40 (ไม่ได้ตัวที่ 2)');
 // แลกน้องด้วยเศษ
 ok(P.tradeCost(0) === 40 && P.tradeCost(3) === 80 && P.tradeCost(5) === 120, 'ราคาแลก B40 R80 E120');
@@ -47,7 +47,8 @@ P.setTeam(s, p1.id, false); ok(!s.team.includes(p1.id), 'เอาออกจ�
   ok(o.shard[0] === 40 && o.shard[2] === 40 && !o.shard[1], 'ตัวซ้ำเดิม → เศษ 40');
   ok(o.team.join() === '2,4', 'ทีมชี้ตัวที่เก็บไว้ ไม่ซ้ำ ' + o.team); ok(o.eggs.egg === 3 && o.eggs.egg2 === 1 && o.objs[0].egg === 'egg2', 'ไข่เก่า → ไข่สุ่ม/ไข่ทอง (ในรังด้วย)');
   ok(o.pets.every(p => p.rar === undefined) && o.pv === 2, 'ลบ rar ออก'); const c = JSON.stringify(o); P.migrate(o); ok(JSON.stringify(o) === c, 'ย้ายซ้ำไม่เปลี่ยน') }
-const old = { v: 1, seq: 1, objs: [{ id: 1, k: 'house', x: -2, z: -5, r: 0 }], debris: [], chunks: [[0, 0]] }; F.migrate(old); ok(old.objs.some(o => o.k === 'nest'), 'เซฟเก่าได้รังฟักไข่');
+{ const old = { v: 1, seq: 9, inv: { coin: 0 }, eggs: { egg: 1 }, store: { nest: 1 }, objs: [{ id: 1, k: 'house', x: -2, z: -5, r: 0 }, { id: 2, k: 'nest', x: 1, z: -2, r: 0, egg: 'egg2', at: 1 }, { id: 3, k: 'nest', x: 2, z: -2, r: 0 }], debris: [], chunks: [[0, 0]] }; F.migrate(old);
+  ok(!old.objs.some(o => o.k === 'nest') && !old.store.nest && old.eggs.egg2 === 1 && old.eggs.egg === 1 && old.inv.coin === 400 && old.inv.wood === 10, 'เซฟเก่า: เอารังออก · ไข่ในรังคืนกระเป๋า · รังที่ซื้อเพิ่มคืนของ ' + JSON.stringify(old.inv)) }
 ok(BORDER.map(b => b.cap).join() === '10,15,20,25,30', 'เพดาน เทา10 เขียว15 ฟ้า20 ม่วง25 ทอง30');
 { const t = { ...s, bp: ['k1a2', 'k1a3', 'k1boss'] }; let L = 0; for (let i = 0; i < 4000; i++) if (SPECIES[P.roll(t, 'egg2', Math.random)].rar === 'L') L++; ok(L > 60 && L < 200, `ไข่ทองได้ Legendary ~3% (${L}/4000)`) }
 { const names = new Set(SPECIES.map(q => q.name)); ok(names.size === 60 && ['leaf', 'fire', 'water', 'earth', 'wind', 'bolt'].every(e => SPECIES.filter(q => q.el === e).length === 10), 'ภูต 60 ตัว ชื่อไม่ซ้ำ ธาตุละ 10') }

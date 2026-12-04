@@ -4,8 +4,8 @@ import { CROPS, QUESTS } from '../../src/data/farm.js';
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
-ok(s.objs.length === 7 && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย รังฟักไข่ แปลง 4 · สิ่งกีดขวาง 22');
-const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 1 + 4 + 22, 'ไม่มีของซ้อนกัน');
+ok(s.objs.length === 6 && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 4 · สิ่งกีดขวาง 22 (ไม่มีรังฟักไข่)');
+const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 4 + 22, 'ไม่มีของซ้อนกัน');
 // เคลียร์หญ้า 3
 for (const d of s.debris.filter(d => d.k === 'weed').slice(0, 3)) F.clearDebris(s, d.id);
 ok(F.claimQuest(s), 'เควส 1 เคลียร์หญ้า');

@@ -78,7 +78,6 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (o.deb) return make(THREE, 'deb_' + o.k, DEBRIS_PARTS[o.k], { shadow: .32 });
     if (BUILD[o.k].grow) { const st = treeKey(o, now); return make(THREE, 'wt' + st, WOODTREE_PARTS[st], { shadow: st ? .35 : 0 }) }
     const g = make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: o.k === 'plot' || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
-    if (o.k === 'nest' && o.egg) { const rd = Date.now() - o.at >= EGGS[o.egg].sec * 1000, el = SPECIES[EGGS[o.egg].sp].el; const e = make(THREE, 'egg_' + el + rd, () => eggParts(el, rd), { shadow: 0 }); e.position.y = .14; g.add(e) }
     if (o.k === 'plot' && o.crop) { const [c, st] = cropKey(o, now).split(':'); const m = make(THREE, 'crop_' + c + st, () => st === '0' ? CROP_PARTS.sprout() : st === '1' ? CROP_PARTS.grow(c) : CROP_PARTS[c](), { shadow: 0 }); g.add(m) }
     return g;
   }
@@ -86,7 +85,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const s = S(), now = Date.now(); if (JSON.stringify(s.chunks) !== builtSize) buildWorld();
     const live = new Set();
     for (const o of [...s.objs, ...s.debris]) {
-      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (o.k === 'plot' ? cropKey(o, now) : o.k === 'nest' ? 'n' + (o.egg || '') + (o.egg && now - o.at >= EGGS[o.egg].sec * 1000 ? 'r' : '') : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : '');
+      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (o.k === 'plot' ? cropKey(o, now) : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : '');
       let n = nodes.get(o.id); if (n && n.key === key) continue;
       if (n) objs.remove(n.g); const g = nodeFor(o, now), [cx, cz] = center(o); g.position.set(cx, 0, cz); g.rotation.y = -(o.r || 0) * Math.PI / 2;
       objs.add(g); nodes.set(o.id, { g, key, o });
@@ -197,11 +196,17 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
 
   // ---------- ป้ายเหนือแปลงผัก ----------
   const badges = new Map();
+  // ผักพร้อมเก็บ (ผู้ออกแบบ 4 ธ.ค.: ✨ ลอยๆ ไม่เนียน) → ประกายเล็ก 3 ดวงในฉาก เกาะรอบต้นผัก ระยิบระยับ (แทนป้ายอีโมจิ)
+  const spk = new Map(), SPK_G = new THREE.OctahedronGeometry(.11, 0), SPK_M = new THREE.MeshBasicMaterial({ color: 0xfff6a0 }), SPK_P = [[-.28, .34, .2], [.26, .52, -.12], [.04, .74, .24], [-.1, .5, -.26]];
+  function sparkOn(o) { if (spk.has(o.id)) return; const g = new THREE.Group(), [cx, cz] = center(o); SPK_P.forEach(([x, y, z]) => { const m = new THREE.Mesh(SPK_G, SPK_M); m.position.set(x, y, z); m.scale.set(.7, 1.4, .7); g.add(m) }); g.position.set(cx, 0, cz); scene.add(g); spk.set(o.id, g) }
+  function sparkAnim(T) { for (const g of spk.values()) g.children.forEach((m, i) => { const k = Math.max(0, Math.sin(T * 3.2 + i * 2.1)); m.scale.set(.35 + .65 * k, .7 + 1.2 * k, .35 + .65 * k); m.rotation.y = T * 2 + i }) }
   function updBadges(now) {
-    const s = S(), want = new Set();
-    for (const o of s.objs) if ((o.k === 'plot' && o.crop && F.stage(o, now) >= 1) || (BUILD[o.k].grow && F.treeStage(o, now) >= 1) || (o.k === 'nest' && o.egg && now - o.at >= EGGS[o.egg].sec * 1000)) {
+    const s = S(), want = new Set(), wantS = new Set();
+    for (const o of s.objs) if (o.k === 'plot' && o.crop && F.stage(o, now) >= 1) { wantS.add(o.id); sparkOn(o); const g = spk.get(o.id); g.visible = !buildOn && !expandOn }
+    for (const [id, g] of spk) if (!wantS.has(id)) { scene.remove(g); spk.delete(id) }
+    for (const o of s.objs) if ((BUILD[o.k].grow && F.treeStage(o, now) >= 1)) {
       want.add(o.id); let b = badges.get(o.id); if (!b) { b = document.createElement('div'); b.className = 'badge'; overlay.appendChild(b); badges.set(o.id, b) }
-      const [cx, cz] = center(o), [x, y, vis] = toScreen(cx, o.k === 'plot' ? .9 : 1.9, cz); b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.display = vis && !buildOn && !expandOn ? '' : 'none'; b.textContent = o.k === 'plot' ? '✨' : o.k === 'nest' ? '🐣' : '🪓';
+      const [cx, cz] = center(o), [x, y, vis] = toScreen(cx, 1.9, cz); b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.display = vis && !buildOn && !expandOn ? '' : 'none'; b.textContent = '🪓';
     }
     for (const [id, b] of badges) if (!want.has(id)) { b.remove(); badges.delete(id) }
   }
@@ -293,7 +298,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     updPets(dt, T);
     if ((cropT -= dt) <= 0) { cropT = .5; sync() }
     placeTools();
-    if ((badgeT -= dt) <= 0 || moving) { badgeT = .1; updBadges(now) }
+    if ((badgeT -= dt) <= 0 || moving) { badgeT = .1; updBadges(now) } sparkAnim(T);
   }
   function resize(w, h) { cam.aspect = w / h; cam.updateProjectionMatrix() }
   function render() { renderer.render(scene, cam) }

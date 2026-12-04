@@ -32,7 +32,7 @@ export function newFarm(name, look, rnd = Math.random) {
     inv: { coin: 150, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
     objs: [], debris: [],
   };
-  add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0); add(s, 'nest', 1, -2, 0); // รังฟักไข่ให้ฟรี 1 รัง
+  add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
   for (const [x, z] of [[-3, 0], [-2, 0], [-3, 1], [-2, 1]]) add(s, 'plot', x, z, 0);
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
@@ -199,9 +199,11 @@ export function migrate(s) {
     s.chunks = [[0, 0]]; if ((s.size || 12) > 12) s.chunks.push([0, -1], [1, 0], [0, 1], [-1, 0]);
     delete s.size; s.debris = s.debris.filter(d => inside(s, d.x, d.z)); s.objs = s.objs.filter(o => foot(o).every(([x, z]) => inside(s, x, z)));
   }
-  if (!s.objs.some(o => o.k === 'nest')) { // เซฟเก่า: ให้รังฟักไข่ 1 รังในช่องว่างใกล้บ้าน
-    for (const [x, z] of [[1, -2], [2, -2], [1, -1], [3, -2], [-1, -2], [2, -1], [0, 2], [1, 3]]) if (canPlace(s, 'nest', x, z, 0)) { s.seq = s.seq || 0; add(s, 'nest', x, z, 0); break }
-  }
+  // ไม่มีรังฟักไข่แล้ว (ผู้ออกแบบ 4 ธ.ค.: ไข่ = กาชา ซื้อแล้วเปิดเลย) · ไข่ในรัง → คืนเข้ากระเป๋าไข่ · รังที่ซื้อเพิ่ม (เกิน 1 รังฟรี) คืนของตามราคา
+  { const nests = s.objs.filter(o => o.k === 'nest'), stored = (s.store || {}).nest || 0;
+    if (nests.length || stored) { s.eggs = s.eggs || {}; for (const o of nests) if (o.egg) s.eggs[o.egg] = (s.eggs[o.egg] || 0) + 1;
+      const extra = Math.max(0, nests.length + stored - 1); if (extra) give(s, { coin: 200 * extra, wood: 5 * extra, fiber: 5 * extra });
+      s.objs = s.objs.filter(o => o.k !== 'nest'); if (s.store) delete s.store.nest } }
   return s;
 }
 
