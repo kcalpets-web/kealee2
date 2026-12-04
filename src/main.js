@@ -212,7 +212,7 @@ function exToBattle(enc, ctx, msg) { ex.setActive(false); $('exHud').classList.r
 const setH = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h } };
 function exHud() {
   if (!run) return; const H = $('exHud'), t = Math.ceil(run.left), st = EL.stage(run);
-  if (!H.firstChild || H._run !== run) { H._run = run; H.innerHTML = `<div class="atop exTop"><span class="pill exTime"></span><span class="pill exNo"></span></div><div class="exQ"></div><div class="exBag"></div><div class="exE"></div><div class="exNav ${localStorage.getItem('kealeefarm_exmenu') === '0' ? 'hide' : ''}"><div class="exMore"><div class="tap" data-ex="quit"><b>🏳️</b>ออก</div><div class="tap exAuto" data-ex="auto"><b>🤖</b>ออโต้</div></div><div class="tap exTog" data-ex="menu"><b class="o">✕</b><b class="c">☰</b><i></i></div></div>` }
+  if (!H.firstChild || H._run !== run) { H._run = run; H.innerHTML = `<div class="atop exTop"><span class="pill exTime"></span><span class="pill exNo"></span></div><div class="exQ"></div><div class="exBag"></div><div class="exE"></div><div class="exNav ${localStorage.getItem('kealeefarm_exmenu') === '0' ? 'hide' : ''}"><div class="exMore"><div class="tap" data-ex="pause"><b>⏸️</b>พัก</div><div class="tap" data-ex="quit"><b>🏳️</b>ออก</div><div class="tap exAuto" data-ex="auto"><b>🤖</b>ออโต้</div></div><div class="tap exTog" data-ex="menu"><b class="o">✕</b><b class="c">☰</b><i></i></div></div>` }
   const q = s2 => H.querySelector(s2); q('.exTime').textContent = `⏱️ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; q('.exTime').classList.toggle('red', EL.chase(run));
   q('.exAuto').classList.toggle('on', !!run.auto); q('.exTog').classList.toggle('on', !!run.auto);
   setH(q('.exNo'), `${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ด่าน ${SL.gNum(run.kid, run.n)}`);
@@ -227,11 +227,19 @@ function exTick(dt) {
   if (run && EL.bossTime(run) && mode === 'explore') { const st = EL.stage(run); toast(`⏰ ครบ ${RUN_SEC / 60} นาที! ${st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน'}มาแล้ว`); return exLead() }
   if (run && run.over === 'time') exEnd();
 }
+/* ⏸️ หยุดพัก (ผู้ออกแบบ 6 ธ.ค.): ป๊อปอัปเปิดอยู่ = เวลาด่าน/เวลาสู้หยุด · สลับแอป = หยุดพักให้อัตโนมัติ */
+function pausePop() {
+  if (modal.classList.contains('on') || !run || run.over) return; const fight = mode === 'battle' && bat, t = Math.max(0, Math.ceil(fight ? bctx.left : run.left));
+  pop(`<h2>⏸️ หยุดพัก</h2><div class="s" style="text-align:center;margin:8px 0">เวลาหยุดอยู่ · ${fight ? 'เวลาสู้' : 'เวลาด่าน'}เหลือ ⏱ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</div>
+    <div class="btn big" data-x>▶️ เล่นต่อ</div>${fight ? '' : '<div class="btn big sec" data-pq style="margin-top:8px">🏳️ ออกจากด่าน</div>'}`, e => { if (e.target.closest('[data-pq]')) { close(); $('exHud').querySelector('[data-ex="quit"]').click() } });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && run && !run.over && (mode === 'explore' || mode === 'battle')) pausePop() });
 $('exHud').addEventListener('click', e => {
   const a = e.target.closest('[data-ex]'); if (!a || !run || mode !== 'explore') return;
   if (a.dataset.ex === 'end') { run.over = 'done'; return exEnd() }
   if (a.dataset.ex === 'menu') { const n = $('exHud').querySelector('.exNav'), h = n.classList.toggle('hide'); localStorage.setItem('kealeefarm_exmenu', h ? '0' : '1'); return }
   if (a.dataset.ex === 'auto') { run.auto = !run.auto; localStorage.setItem('kealeefarm_exauto', run.auto ? '1' : '0'); ex.setAuto(run.auto); toast(run.auto ? '🤖 ออโต้: เก็บของ/ตีมอนสเตอร์เอง · ครบเวลาหัวหน้ามาเอง' : '🕹️ เล่นเอง: แตะพื้นเพื่อเดิน · ครบเวลาหัวหน้ามาเอง'); return exHud() }
+  if (a.dataset.ex === 'pause') return pausePop();
   if (a.dataset.ex === 'quit') pop(`<h2>🏳️ ออกจากด่าน?</h2><div class="s" style="text-align:center;margin:8px 0">${EL.leadDone(run) ? 'ผ่านเควสหลักแล้ว · ได้ของที่เก็บมาครบ' : `ยังไม่ชนะหัวหน้าด่าน · ได้ของแค่ ${FAIL_PART * 100}% ของที่เก็บมา`}</div><div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">สำรวจต่อ</div><div class="btn big" data-q style="flex:1">ออก</div></div>`,
     e2 => { if (e2.target.closest('[data-q]')) { close(); run.over = EL.leadDone(run) ? 'done' : 'quit'; exEnd() } });
 });
@@ -275,6 +283,7 @@ function startBattle(enc, ctx, msg) {
 }
 async function runBattle() {
   while (bat && !bat.over) {
+    while (bat && !bat.over && modal.classList.contains('on')) await sleep(150); /* หยุดพัก/ป๊อปอัป = ศัตรูไม่เดินตา */ if (!bat || bat.over) break;
     if (BL.curSide(bat) === 'a' && !bauto) { bbusy = false; bbag = bbag || !!bat.need; return batHud() }
     const f = BL.curSide(bat) === 'f'; bbusy = true; batHud(); await sleep(f ? 350 : 200); if (!bat) return; if (bat.over) break; const ev = BL.act(bat, BL.ai(bat)); bat.pick = false; await bv.play(ev);
   }
@@ -302,11 +311,12 @@ function batHud() {
       <div class="s" style="margin:4px 2px">${bauto ? 'ออโต้กำลังเล่น · แตะ ⏩ เพื่อเล่นเอง' : my ? 'เลือกสกิล' : `ตาของ ${fo.ic} ${fo.name}…`}</div>
       <div class="bsk">${u.skills.map((k, i) => k.lock ? '' /* ผู้ออกแบบ 4 ธ.ค.: สกิลที่ยังไม่ปลดล็อกไม่ต้องแสดง */ : `<div class="sk ${my && !u.cd[i] ? '' : 'off'}" data-sk="${i}"><span>${k.ic}</span><div><b>${k.n}</b><small>${k.k === 'atk' ? 'พลัง ' + k.pow : 'กัน 2 เทิร์น'}${u.cd[i] ? ' · ⏳ รอ' : k.cd ? ` · ⏳ พัก ${k.cd}` : ' · ทุกเทิร์น'}</small></div>${u.cd[i] ? `<em class="cdn">${u.cd[i]}</em>` : ''}</div>`).join('')}</div>
       <div class="brow"><div class="btn off ${my && BL.alive(bat, 'a').length > 1 ? '' : 'dim'}" data-bt="bag">🎒 กระเป๋า</div><div class="btn off ${my ? '' : 'dim'}" data-bt="flee">🏃 หนี</div></div>`;
-  $('batHud').innerHTML = `<div class="atop"><span class="pill">${bctx.label}</span><span style="display:flex;gap:6px"><span class="pill" id="batTime">${batClock()}</span><span class="pill tap ${bauto ? 'on' : ''}" data-bt="auto">⏩ ออโต้${bauto ? ' ✓' : ''}</span></span></div>
+  $('batHud').innerHTML = `<div class="atop"><span class="pill">${bctx.label}</span><span style="display:flex;gap:6px"><span class="pill" id="batTime">${batClock()}</span><span class="pill tap ${bauto ? 'on' : ''}" data-bt="auto">⏩ ออโต้${bauto ? ' ✓' : ''}</span>${run ? '<span class="pill tap" data-bt="pause">⏸️</span>' : ''}</span></div>
     <div class="border">${row}</div><div class="bpanel">${bbag && !bauto ? bag : main}</div>`;
 }
 $('batHud').addEventListener('click', e => {
   const t = e.target.closest('[data-sk],[data-bt],[data-sw]'); if (!t || !bat) return;
+  if (t.dataset.bt === 'pause') return pausePop();
   if (t.dataset.bt === 'auto') { bauto = !bauto; localStorage.setItem('kealeefarm_auto', bauto ? '1' : '0'); batHud(); if (bauto && !bbusy) runBattle(); return }
   if (t.dataset.bt === 'back') { bbag = false; return batHud() }
   if (bbusy || bat.over || BL.curSide(bat) !== 'a') return; const u = BL.active(bat, 'a');

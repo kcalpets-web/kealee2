@@ -31,6 +31,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(() => !!__kf.bat && __kf.bat.pick && __kf.bv.shown().length === 1 && document.querySelectorAll('#batHud [data-sw]').length === 3 && /เลือกน้องที่จะออกสู้/.test(document.getElementById('batHud').innerText)))) errs.push('เข้าฉากสู้แล้วไม่ให้เลือกน้องก่อน (ต้องมีให้เลือก 3 ตัว · ยังไม่มีน้องในสนาม)');
   await shot('b2a-pick'); await p.click('#batHud [data-sw="1"]'); await p.waitForTimeout(1200);
   if (!(await ev(() => __kf.bat && __kf.bat.ai === 1 && !__kf.bat.pick && __kf.bv.shown().length === 2))) errs.push('เลือกน้องตัวที่ 2 แล้วไม่ออกสนาม');
+  /* ⏸️ หยุดพัก: เวลาสู้หยุด · เล่นต่อแล้วเดินต่อ (ผู้ออกแบบ 6 ธ.ค.) */
+  { await p.click('#batHud [data-bt="pause"]'); await p.waitForTimeout(200); const t0 = await ev(() => __kf.bctx.left); await p.waitForTimeout(1200); if (!(await ev(t => document.querySelector('#modal.on') && /หยุดพัก/.test(document.getElementById('modal').innerText) && __kf.bctx.left === t, t0))) errs.push('กดหยุดพักแล้วเวลาสู้ยังเดิน');
+    await p.click('#modal [data-x]'); await p.waitForTimeout(600); if (!(await ev(t => __kf.bctx.left < t, t0))) errs.push('เล่นต่อแล้วเวลาสู้ไม่เดิน') }
   if (!(await ev(() => !!__kf.bat && __kf.bv.shown().length === 2 && __kf.bctx.left > 100 && /[0-9]:[0-9][0-9]/.test(document.getElementById('batTime').textContent)))) errs.push('ชนมอนสเตอร์แล้วไม่เข้าฉากสู้ 1 ต่อ 1 (มีเพดานเทิร์น)');
   const left0 = await ev(() => __kf.run.left);
   for (let i = 0; i < 20 && !(await ev(() => !!document.querySelector('[data-bt="bag"]:not(.dim)'))); i++) await p.waitForTimeout(300);
