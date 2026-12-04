@@ -407,7 +407,7 @@ function nav(t) {
   if (t === 'adv') { openStages(); return }
   if (t === 'pets') { petsPop(); return }
   tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join(''); navBadge();
-  $('buildBar').classList.toggle('on', build); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
+  $('buildBar').classList.toggle('on', build); if (!build) document.body.classList.remove('shopFull'); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
 }
 $('nav').addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) nav(t.dataset.tab === tab && tab === 'build' ? 'farm' : t.dataset.tab) });
 
@@ -443,6 +443,8 @@ function onBlueprint(id) {
 function catalog() {
   // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
   view.setBuild(bcat === 'farm' || bcat === 'deco');
+  /* ของที่ไม่ต้องวางในฟาร์ม (ไข่ · อาหาร · แลกน้อง) = หน้าร้านเต็มจอ ไม่ต้องเห็นฟาร์ม (ผู้ออกแบบ 4 ธ.ค.) */
+  { const full = !['farm', 'deco'].includes(bcat); $('buildBar').classList.toggle('full', full); document.body.classList.toggle('shopFull', full && build) }
   const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['food', '🍪 อาหาร'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
   const NEW = '<em class="new">ใหม่!</em>', fresh = new Set(newList(bcat).map(q => q.key)); setTimeout(() => { markSeen(bcat); navBadge() }, 0); // เห็นแล้วรอบนี้ → รอบหน้าไม่ขึ้น
   if (bcat === 'trade') { const cards = tradeCards();
