@@ -172,7 +172,7 @@ function stagePop(kid, n) {
     <div class="s" style="margin:8px 2px 4px">${st.g ? (st.boss ? 'บอส' : 'ตัวคุม') : 'หัวหน้าด่าน'} (ออกมาทีละตัว · ชนะภายใน ${BAT_SEC / 60} นาที)</div><div class="grid">${foes}</div>
     <div class="s" style="margin:8px 2px 4px">รางวัล</div><div class="row" style="background:#fff3c8"><span class="ic">🎒</span><div><b>ของที่เก็บได้ในด่าน</b><div class="s">วัตถุดิบเด่น ${M.ic} ${M.name}${b ? '' : ` · ผ่านครั้งแรก 🪙 +${FIRST_COIN(n, st)}${st.bp ? ' · 📜 แบบแปลน' : ''}`}</div></div></div>${(() => { const sp = SL.shardSp(kid, n), ok = SL.shardReady(S, kid, n); if (sp == null) return ''; return `<div class="row" style="background:#f4ecff"><span class="ic">${pic(sp)}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} ×${STAGE_SHARD}</b><div class="s">ชนะหัวหน้าด่าน · ด่านละครั้งต่อสัปดาห์ · ${ok ? 'สัปดาห์นี้ยังไม่ได้รับ' : '✓ รับแล้ว · รีเซ็ตวันจันทร์'}</div></div></div>` })()}
     <div class="s" style="margin:8px 2px 4px">ทีม</div><div style="display:flex;gap:6px">${team.map(p => `<span class="pill">${pic(p.sp, 22)} Lv ${p.lv}</span>`).join('')}</div>
-    <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big off" data-x style="flex:1">ปิด</div><div class="btn big" data-go style="flex:2">🗺️ ออกสำรวจ</div></div>`,
+    <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big" data-go style="flex:2">🗺️ ออกสำรวจ</div></div>`,
     e => { if (e.target.closest('[data-go]')) { close(); startStage(kid, n) } });
 }
 // ---------- 🗺️ แผนที่ไม่รู้จบ (ผู้ออกแบบ 5 ธ.ค.): สุ่มใหม่ทุกรอบ · 3 เควส = 3 ดาว · 3 นาที (หยุดตอนสู้) · นาทีสุดท้ายมอนสเตอร์ไล่ · ชาวสวนเดินคนเดียว ----------
@@ -222,7 +222,7 @@ $('exHud').addEventListener('click', e => {
   const a = e.target.closest('[data-ex]'); if (!a || !run || mode !== 'explore') return;
   if (a.dataset.ex === 'end') { run.over = 'done'; return exEnd() }
   if (a.dataset.ex === 'auto') { run.auto = !run.auto; localStorage.setItem('kealeefarm_exauto', run.auto ? '1' : '0'); ex.setAuto(run.auto); toast(run.auto ? '🤖 ออโต้: เก็บของ/ตีมอนสเตอร์เอง · ครบเวลาหัวหน้ามาเอง' : '🕹️ เล่นเอง: ตามลูกศรไปหาหัวหน้า'); return exHud() }
-  if (a.dataset.ex === 'quit') pop(`<h2>🏳️ ออกจากด่าน?</h2><div class="s" style="text-align:center;margin:8px 0">${EL.leadDone(run) ? 'ผ่านเควสหลักแล้ว · ได้ของที่เก็บมาครบ' : `ยังไม่ชนะหัวหน้าด่าน · ได้ของแค่ ${FAIL_PART * 100}% ของที่เก็บมา`}</div><div style="display:flex;gap:8px"><div class="btn big off" data-x style="flex:1">สำรวจต่อ</div><div class="btn big" data-q style="flex:1">ออก</div></div>`,
+  if (a.dataset.ex === 'quit') pop(`<h2>🏳️ ออกจากด่าน?</h2><div class="s" style="text-align:center;margin:8px 0">${EL.leadDone(run) ? 'ผ่านเควสหลักแล้ว · ได้ของที่เก็บมาครบ' : `ยังไม่ชนะหัวหน้าด่าน · ได้ของแค่ ${FAIL_PART * 100}% ของที่เก็บมา`}</div><div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">สำรวจต่อ</div><div class="btn big" data-q style="flex:1">ออก</div></div>`,
     e2 => { if (e2.target.closest('[data-q]')) { close(); run.over = EL.leadDone(run) ? 'done' : 'quit'; exEnd() } });
 });
 // จบรอบ: ผ่าน = ของทั้งหมด + ดาว (+ โบนัส/แบบแปลนครั้งแรก) · ไม่ผ่าน = ของ 10%
@@ -244,7 +244,7 @@ function exEnd() {
     : `<h2>${why || '😵 ไม่ผ่าน'}</h2><div class="s" style="text-align:center;margin:4px 0 8px">ยังไม่ชนะหัวหน้าด่าน · ได้ของ ${FAIL_PART * 100}% จากที่เก็บมา</div>${cond}
       <div class="s" style="margin:8px 2px 4px">ของที่ได้</div><div class="grid">${cells || '<div class="s" style="grid-column:1/-1;text-align:center">ไม่ได้อะไรเลย</div>'}</div>
       <div class="s" style="text-align:center;margin-top:6px">กลับไปฝึกน้องให้เก่งขึ้น หรือพาตัวที่ชนะทางธาตุมา</div>
-      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big off" data-x style="flex:1">แผนที่</div><div class="btn big" data-rs="retry" style="flex:1">🔁 ลองอีกครั้ง</div></div>`;
+      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big sec" data-x style="flex:1">แผนที่</div><div class="btn big" data-rs="retry" style="flex:1">🔁 ลองอีกครั้ง</div></div>`;
   pop(html, e => { const b = e.target.closest('[data-rs]'); if (b) { then = b.dataset.rs; close() } });
   const m = $('modal'), obs = new MutationObserver(() => { if (m.classList.contains('on')) return; obs.disconnect(); run = null; mode = 'game'; view.setActive(true); resize(); openStages(kid); if (then === 'retry') stagePop(kid, n); if (then === 'next') stagePop(kid, n + 1) });
   obs.observe(m, { attributes: true, attributeFilter: ['class'] });
@@ -330,7 +330,7 @@ function lvUp(n) {
   const cell = (ic, nm, sub) => `<div class="cell"><span>${ic}</span><small>${nm}</small><small class="s">${sub}</small></div>`;
   pop(`<h2>⭐ ชาวสวน Lv ${S.lv}!</h2><div class="s" style="text-align:center;margin-bottom:8px">ปลดล็อกให้ซื้อในร้านแล้ว</div>
     <div class="grid">${got.map(q => cell(q.ic, q.nm, q.it.cost ? cost(q.it.cost) : q.it.seed ? '🪙' + q.it.seed : q.it.gem ? '💎' + q.it.gem : q.it.coin ? '🪙' + q.it.coin : '')).join('')}${furn.map(([k, f]) => cell(fic(k), f.name, '🪙' + f.coin + ' · ร้านในบ้าน')).join('')}</div>
-    ${got.length ? '<div class="btn big" data-go style="margin-top:12px">🛒 ไปดูที่ร้าน</div>' : ''}<div class="btn big off" data-x style="margin-top:8px">${got.length ? 'ไว้ทีหลัง' : 'ตกลง'}</div>`, e => {
+    ${got.length ? '<div class="btn big" data-go style="margin-top:12px">🛒 ไปดูที่ร้าน</div>' : ''}<div class="btn big sec" data-x style="margin-top:8px">${got.length ? 'ไว้ทีหลัง' : 'ตกลง'}</div>`, e => {
     if (!e.target.closest('[data-go]')) return; close(); bcat = got[0].cat; nav('build');
   });
 }
@@ -436,7 +436,7 @@ function onBlueprint(id) {
   const got = shopItems().filter(q => q.it.bp === id);
   pop(`<h2>📜 ได้แบบแปลน!</h2><div class="s" style="text-align:center;margin-bottom:8px">${BLUEPRINTS[id].from}</div>
     <div class="grid">${got.map(q => `<div class="cell"><span>${q.ic}</span><small>${q.nm}</small>${F.lockOf(S, q.it) ? `<small style="color:#c0503a">${lockTxt(F.lockOf(S, q.it))}</small>` : ''}</div>`).join('')}</div>
-    ${got.length ? '' : `<div class="s" style="text-align:center">ปลดล็อก: ${bpUnlocks(id)}</div>`}${got.length ? '<div class="btn big" data-go style="margin-top:12px">🛒 ไปดูที่ร้าน</div>' : ''}<div class="btn big off" data-x style="margin-top:8px">${got.length ? 'ไว้ทีหลัง' : 'ตกลง'}</div>`, e => {
+    ${got.length ? '' : `<div class="s" style="text-align:center">ปลดล็อก: ${bpUnlocks(id)}</div>`}${got.length ? '<div class="btn big" data-go style="margin-top:12px">🛒 ไปดูที่ร้าน</div>' : ''}<div class="btn big sec" data-x style="margin-top:8px">${got.length ? 'ไว้ทีหลัง' : 'ตกลง'}</div>`, e => {
     if (!e.target.closest('[data-go]')) return; close(); bcat = (got.find(q => !F.lockOf(S, q.it)) || got[0]).cat; nav('build');
   });
   return keys;
@@ -672,7 +672,7 @@ function eggOpen10(k) {
   const rs = PL.openEgg10(S, k); if (!rs) return toast('💎 เพชรไม่พอ · ได้จาก 🏆 ความสำเร็จ'); after(); view.sync(); const e = EGGS[k], pl = PL.pityLeft(S, k);
   pop(`<h2>${e.ic} ${e.name} ×10</h2><div class="grid g10">${rs.map((r, i) => { const sp = r.pet ? r.pet.sp : r.sp, R = RAR[SPECIES[sp].rar];
     return `<div class="cell ${r.pet ? 'nw' : ''}" style="animation-delay:${.25 + i * .18}s;border-color:${R.col}">${pic(sp, 44)}<small>${rtag(sp)} ${SPECIES[sp].name}</small><small>${r.pet ? '<b class="newb">✨ ใหม่!</b>' : '🧩 +' + r.shard}</small></div>` }).join('')}</div>
-    ${pl ? `<div class="s" style="text-align:center;margin-top:6px">อีก ${pl} ครั้งได้ ${RAR.L.tag} แน่นอน</div>` : ''}<div class="btn big ${(S.inv.gem || 0) >= e.ten ? 'gold' : 'off'}" data-again style="margin-top:10px">เปิดอีก 10 ครั้ง 💎${e.ten}</div><div class="btn big off" data-x style="margin-top:8px">ตกลง</div>`, ev => {
+    ${pl ? `<div class="s" style="text-align:center;margin-top:6px">อีก ${pl} ครั้งได้ ${RAR.L.tag} แน่นอน</div>` : ''}<div class="btn big ${(S.inv.gem || 0) >= e.ten ? 'gold' : 'off'}" data-again style="margin-top:10px">เปิดอีก 10 ครั้ง 💎${e.ten}</div><div class="btn big sec" data-x style="margin-top:8px">ตกลง</div>`, ev => {
     if (ev.target.closest('[data-again]')) { close(); eggOpen10(k) } });
   catalog();
 }
@@ -680,7 +680,7 @@ function eggOpen10(k) {
 function achPop() {
   const L = AC.sorted(S), row = a => { const p = AC.prog(S, a), ok = AC.ready(S, a), dn = AC.got(S, a);
     return `<div class="row ach ${dn ? 'dn' : ''}"><span class="ic">${a.ic}</span><div style="flex:1"><b>${a.t}</b><div class="bar"><i style="width:${p / a.need * 100}%"></i></div><small class="s">${fmt(p)} / ${fmt(a.need)}</small></div>${dn ? '<span class="s">✓ รับแล้ว</span>' : `<div class="btn ${ok ? 'gold' : 'off'}" data-ac="${a.id}">💎${a.gem}</div>`}</div>` };
-  pop(`<h2>🏆 ความสำเร็จ</h2><div class="s" style="text-align:center;margin-bottom:6px">ทำครบแล้วกดรับ 💎 · 💎 ใช้เปิดไข่ที่ 🛒 ร้าน</div><div class="achl">${L.map(row).join('')}</div><div class="btn big off" data-x style="margin-top:8px">ปิด</div>`, ev => {
+  pop(`<h2>🏆 ความสำเร็จ</h2><div class="s" style="text-align:center;margin-bottom:6px">ทำครบแล้วกดรับ 💎 · 💎 ใช้เปิดไข่ที่ 🛒 ร้าน</div><div class="achl">${L.map(row).join('')}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, ev => {
     const b = ev.target.closest('[data-ac]'); if (!b) return; const g = AC.claim(S, b.dataset.ac); if (!g) return toast('ยังทำไม่ครบ'); toast(`🏆 ได้ 💎${g}!`); after(); const sc = document.querySelector('.achl').scrollTop; achPop(); document.querySelector('.achl').scrollTop = sc });
 }
 function eggOpen(k) {
@@ -695,7 +695,7 @@ function petsPop(pg = petPage) { /* ผู้ออกแบบ 4 ธ.ค.: จ�
   const cards = list.slice(petPage * PET_PG, petPage * PET_PG + PET_PG).map(p => { const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), canUp = !isMaxUp(p) && sh(p.sp) >= UP_SHARD;
     return `<div class="it pit${on ? ' on' : ''}" data-pi="${p.id}" style="border-color:${B.col}">${on ? '<em class="tm">✓ ทีม</em>' : ''}${canUp ? '<em class="new">อัปได้</em>' : ''}<b>${pic(p.sp, 40)}${rtag(p.sp)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${cap}</small><small>${starTxt(p)}</small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>` }).join('');
   pop(`<h2>🐾 สัตว์เลี้ยง <span class="s">ทีม ${S.team.length}/${TEAM} · มี ${list.length}/${SPECIES.length}</span></h2>${list.length ? `<div class="pgrid">${cards}</div><div class="pnav"><div class="btn ${petPage ? '' : 'off'}" data-pg="${petPage - 1}">◀</div><b>${petPage + 1} / ${pages}</b><div class="btn ${petPage < pages - 1 ? '' : 'off'}" data-pg="${petPage + 1}">▶</div></div>` : '<div class="s" style="text-align:center;margin:12px 0">ยังไม่มีสัตว์</div>'}
-    <div class="s" style="text-align:center;margin-top:8px">แตะการ์ด = จัดทีม · ป้อน · อัป · แลกน้องด้วยเศษที่ 🛒 ร้าน → 🧩 แลกน้อง</div><div class="btn big off" data-x style="margin-top:10px">ปิด</div>`, e => {
+    <div class="s" style="text-align:center;margin-top:8px">แตะการ์ด = จัดทีม · ป้อน · อัป · แลกน้องด้วยเศษที่ 🛒 ร้าน → 🧩 แลกน้อง</div><div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => {
     const g = e.target.closest('[data-pg]'); if (g) { const n = +g.dataset.pg; if (n >= 0 && n < pages && n !== petPage) petsPop(n); return }
     const c = e.target.closest('[data-pi]'); if (c) return petInfo(+c.dataset.pi) });
 }
@@ -706,7 +706,7 @@ function petInfo(id) {
     <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]} · 🧩 ${sh(p.sp)}${full ? ' · <b style="color:#d0702a">เลเวลตัน ต้องเลื่อนขอบ</b>' : ''}</div><div class="bar" style="width:100%;margin-top:6px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div></div>
     <div class="pbtns"><div class="btn ${on ? '' : 'blue'}" data-tm="${p.id}">${on ? '✓ อยู่ในทีม' : '＋ เข้าทีม'}</div><div class="btn ${full ? 'off' : ''}" data-fd="${p.id}">🍪 ป้อน</div>
       <div class="btn ${canUp ? 'gold' : 'off'}" data-up="${p.id}">${top ? 'สูงสุด' : (nextB ? '⬆ ขอบ' : '★ อัป') + ' 🧩' + UP_SHARD}</div></div>
-    <div class="s" style="text-align:center;margin-top:8px">ขอบ = เลเวลสูงสุด (เทา 10 · เขียว 15 · ฟ้า 20 · ม่วง 25 · ทอง 30) · อัป 3 ดาวแล้วเลื่อนขอบ · ดาวละพลัง +5%</div><div class="btn big off" data-back style="margin-top:10px">กลับ</div>`, e => {
+    <div class="s" style="text-align:center;margin-top:8px">ขอบ = เลเวลสูงสุด (เทา 10 · เขียว 15 · ฟ้า 20 · ม่วง 25 · ทอง 30) · อัป 3 ดาวแล้วเลื่อนขอบ · ดาวละพลัง +5%</div><div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
     if (e.target.closest('[data-back]')) return petsPop();
     const tm = e.target.closest('[data-tm]'); if (tm) { const id = +tm.dataset.tm, on = S.team.includes(id); if (!PL.setTeam(S, id, !on)) toast(on ? 'ทีมต้องมีอย่างน้อย 1 ตัว' : `ทีมเต็มแล้ว (${TEAM} ตัว)`); after(); view.sync(); return petInfo(id) }
     const fd = e.target.closest('[data-fd]'); if (fd) { const p = S.pets.find(q => q.id === +fd.dataset.fd); if (PL.isFull(p)) return toast(`เลเวลตันขอบ${BORDER[p.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ`); return feedPop(p.id) }
@@ -717,7 +717,7 @@ function petInfo(id) {
 function feedPop(id) {
   const p = S.pets.find(q => q.id === id), have = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0);
   pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2>${have.length ? `<div class="list">${have.map(([k, f]) => `<div class="row" data-food="${k}"><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${S.food[k]}</b><div class="s">+${f.exp} EXP</div></div><div class="btn">ป้อน</div></div>`).join('')}</div>`
-    : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหาร · ซื้อได้ที่ 🛒 ร้าน → 🍪 อาหาร</div>'}<div class="btn big off" data-back style="margin-top:10px">กลับ</div>`, e => {
+    : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหาร · ซื้อได้ที่ 🛒 ร้าน → 🍪 อาหาร</div>'}<div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
     if (e.target.closest('[data-back]')) return petInfo(id);
     const r = e.target.closest('[data-food]'); if (!r) return; const res = PL.feed(S, id, r.dataset.food); if (!res) return; after(); if (res.up) toast(`⭐ ${petName(p)} Lv ${res.lv}!`); feedPop(id);
   });
@@ -755,7 +755,7 @@ function drawExpand() {
   $('expUi').innerHTML = `<div class="etop"><span class="pill tap" data-ex="back">← กลับ</span><span class="pill">↔️ เลือกพื้นที่ขยาย</span><span class="pill">🪙 ${fmt(S.inv.coin)}</span></div>
     <div class="esub"><span class="pill" style="font-size:12px">แปลงที่ ${S.chunks.length + 1} / 9 · แปลงละ 12×12 · ต้องติดกับฟาร์มที่มีอยู่</span></div>
     <div class="ecard">${expSel ? `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:30px">🌳</span><div style="flex:1"><b style="font-size:16px">แปลงใหม่ · ทิศ${dir}</b><div class="s">มีหิน ต้นไม้ หญ้า ให้เคลียร์ · ก้อนใหญ่/ต้นใหญ่ใช้เวลานานแต่ได้ของเยอะ</div></div></div>
-      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn off" data-ex="back" style="flex:1">ยกเลิก</div><div class="btn ${ok ? '' : 'off'}" data-ex="go" style="flex:2">ขยาย ${cost(c)}</div></div>${ok ? '' : `<div class="s" style="text-align:center;margin-top:6px;color:#c0503a">ของไม่พอ · มี 🪙${fmt(S.inv.coin)} 🪵${S.inv.wood} 🪨${S.inv.stone}</div>`}`
+      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn sec" data-ex="back" style="flex:1">ยกเลิก</div><div class="btn ${ok ? '' : 'off'}" data-ex="go" style="flex:2">ขยาย ${cost(c)}</div></div>${ok ? '' : `<div class="s" style="text-align:center;margin-top:6px;color:#c0503a">ของไม่พอ · มี 🪙${fmt(S.inv.coin)} 🪵${S.inv.wood} 🪨${S.inv.stone}</div>`}`
       : `<div style="text-align:center"><b>แตะแปลงที่มีกรอบ ＋ เพื่อเลือก</b><div class="s" style="margin-top:4px">ราคาแปลงนี้ ${cost(c)} · แปลงต่อไปแพงขึ้น</div></div>`}</div>`;
 }
 const DIRS = ['ตะวันตกเฉียงเหนือ', 'เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันตก', '', 'ตะวันออก', 'ตะวันตกเฉียงใต้', 'ใต้', 'ตะวันออกเฉียงใต้'];
@@ -815,7 +815,7 @@ function homeHud() {
 }
 function homeShop() {
   const list = Object.entries(FURN).filter(([, f]) => !F.lockOf(S, f)), h = H.ensure(S);
-  pop(`<h2>🛋️ ของแต่งบ้าน</h2><div class="s" style="text-align:center;margin-bottom:6px">ซื้อแล้วเข้าคลังบ้าน → ✏️ จัดบ้าน เพื่อวาง · ตกแต่งอย่างเดียว</div><div class="list">${list.map(([k, f]) => `<div class="row" data-hb="${k}"><span class="ic">${fic(k)}</span><div style="flex:1"><b>${f.name}</b><div class="s">${f.w}×${f.d} ช่อง${f.walk ? ' · เดินทับได้' : ''}${h.store[k] ? ' · ในคลัง ' + h.store[k] : ''}</div></div><div class="btn ${S.inv.coin >= f.coin ? '' : 'off'}">🪙${f.coin}</div></div>`).join('')}</div><div class="btn big off" data-x style="margin-top:10px">ปิด</div>`,
+  pop(`<h2>🛋️ ของแต่งบ้าน</h2><div class="s" style="text-align:center;margin-bottom:6px">ซื้อแล้วเข้าคลังบ้าน → ✏️ จัดบ้าน เพื่อวาง · ตกแต่งอย่างเดียว</div><div class="list">${list.map(([k, f]) => `<div class="row" data-hb="${k}"><span class="ic">${fic(k)}</span><div style="flex:1"><b>${f.name}</b><div class="s">${f.w}×${f.d} ช่อง${f.walk ? ' · เดินทับได้' : ''}${h.store[k] ? ' · ในคลัง ' + h.store[k] : ''}</div></div><div class="btn ${S.inv.coin >= f.coin ? '' : 'off'}">🪙${f.coin}</div></div>`).join('')}</div><div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`,
     e => { const r = e.target.closest('[data-hb]'); if (!r) return; const k = r.dataset.hb; if (!H.buy(S, k)) return toast('🪙 เหรียญไม่พอ'); toast(`🛋️ ซื้อ${FURN[k].name}แล้ว · ไปที่ ✏️ จัดบ้าน เพื่อวาง`); after(); homeShop(); homeHud() });
 }
 function homeEditPress(o) { if (!o) return false; home.setGhost({ k: o.k, x: o.x, z: o.z, r: o.r || 0, moving: o }); homeHud(); return true }
@@ -823,7 +823,7 @@ function homeEditTap(x, z, o) { if (home.ghost) { home.ghostTo(x, z); return hom
 function homeDrop() { const g = home.ghost; if (!g) return; if (!g.ok) return toast('วางตรงนี้ไม่ได้ 🚫'); if (g.moving) H.move(S, g.moving.id, g.x, g.z, g.r); else H.place(S, g.k, g.x, g.z, g.r); home.setGhost(null); home.sync(); after(); homeHud() }
 function onRoomTap(rx, rz) {
   const n = H.nextRoom(S), l = H.roomLock(S); if (!n) return toast('ต่อเติมครบแล้ว'); if (l && l.bp) return toast(`📜 ต้องมีแบบแปลน · ${BLUEPRINTS[l.bp].from}`);
-  pop(`<h2>➕ ต่อเติมห้องใหม่</h2><div class="s" style="text-align:center">ห้องว่าง 6×6 · ประตูเชื่อมให้เอง</div><div style="text-align:center;font-weight:900;margin:10px 0">${cost(n.cost)}</div><div style="display:flex;gap:8px"><div class="btn big off" data-x style="flex:1">ยกเลิก</div><div class="btn big" data-r="1" style="flex:1">ต่อเติม</div></div>`,
+  pop(`<h2>➕ ต่อเติมห้องใหม่</h2><div class="s" style="text-align:center">ห้องว่าง 6×6 · ประตูเชื่อมให้เอง</div><div style="text-align:center;font-weight:900;margin:10px 0">${cost(n.cost)}</div><div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ยกเลิก</div><div class="btn big" data-r="1" style="flex:1">ต่อเติม</div></div>`,
     e => { if (!e.target.closest('[data-r]')) return; close(); const r = H.addRoom(S, rx, rz); if (!r) return toast('ของไม่พอ: ' + cost(n.cost)); toast('🏠 ต่อเติมห้องใหม่แล้ว!' + (r.moved ? ` · ของที่ขวางประตู ${r.moved} ชิ้นเข้าคลังบ้าน` : '')); after(); home.sync(); homeHud() });
 }
 $('homeHud').addEventListener('click', e => {
