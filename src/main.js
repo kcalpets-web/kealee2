@@ -209,7 +209,7 @@ function exToBattle(enc, ctx, msg) { ex.setActive(false); $('exHud').classList.r
 const setH = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h } };
 function exHud() {
   if (!run) return; const H = $('exHud'), t = Math.ceil(run.left), st = EL.stage(run);
-  if (!H.firstChild || H._run !== run) { H._run = run; H.innerHTML = '<div class="atop"><span class="pill tap" data-ex="quit">🏳️ ออก</span><span class="pill exTime"></span><span class="pill tap exAuto" data-ex="auto">🤖 ออโต้</span><span class="pill exNo"></span></div><div class="exQ"></div><div class="exBag"></div><div class="exE"></div>' }
+  if (!H.firstChild || H._run !== run) { H._run = run; H.innerHTML = '<div class="atop exTop"><span class="pill exTime"></span><span class="pill exNo"></span></div><div class="exQ"></div><div class="exBag"></div><div class="exE"></div><div class="exBtns"><span class="tap exAuto" data-ex="auto"><b>🤖</b>ออโต้</span><span class="pill tap exQuit" data-ex="quit">🏳️ ออก</span></div>' }
   const q = s2 => H.querySelector(s2); q('.exTime').textContent = `⏱️ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; q('.exTime').classList.toggle('red', EL.chase(run));
   q('.exAuto').classList.toggle('on', !!run.auto);
   setH(q('.exNo'), `${st.boss ? '👑' : st.g ? '⚔️' : '⭐'} ด่าน ${SL.gNum(run.kid, run.n)}`);
