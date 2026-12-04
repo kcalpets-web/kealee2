@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>k2</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:420px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g4{grid-template-columns:repeat(4,1fr)}.c{background:#fffdf5;border-radius:14px;padding:6px 2px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}.c img{width:120px;height:120px}.g4 .c img{width:70px;height:70px}.c small{display:block;font-size:12px;font-weight:700}</style></head><body>
+<!-- อาณาจักร 2 ริมน้ำ/บึง (ผู้ออกแบบ 4 ธ.ค.): มอนสเตอร์ · วัตถุดิบ · ผักใหม่ · ของแต่งธีมน้ำ · รอดูภาพก่อนขึ้นเกม -->
+<h3>มอนสเตอร์ + บอส</h3><div class="g" id="mob"></div>
+<h3>วัตถุดิบ + ผักใหม่ (ไอคอน)</h3><div class="g g4" id="ic"></div>
+<h3>ผักในแปลง</h3><div class="g" id="crop"></div>
+<h3>ของแต่งธีมน้ำ</h3><div class="g" id="deco"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { WATER_PARTS, NEW_CROP_PARTS, BUILD_PARTS } from '../../src/art/models.js';
+import { MOBS } from '../../src/art/creatures.js';
+import { ICONS_K2 } from '../../src/art/icons.js';
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setClearColor(0, 0);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam.position.set(1.6, 1.9, 3); cam.lookAt(0, .32, 0);
+const box = new THREE.Box3(), v = new THREE.Vector3();
+function shot(parts, sz, fit, ry = 0) { R.setSize(sz, sz); setLineRes(sz * .55, sz * .55); const m = new THREE.Group(); m.add(model(THREE, parts, { shadow: 0 })); m.rotation.y = ry; m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar(fit / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0)); sc.add(m); R.render(sc, cam); const u = R.domElement.toDataURL(); sc.remove(m); return u }
+const add = (id, u, n) => document.getElementById(id).insertAdjacentHTML('beforeend', `<div class="c"><img src="${u}"><small>${n}</small></div>`);
+for (const [k, n] of [['frog', 'กบบวม (น้ำ)'], ['crab', 'ปูหนีบค้อน (ดิน)'], ['kingTurtle', 'บอสเต่าบึง (น้ำ)']]) add('mob', shot(MOBS[k](), 240, .9, -.5), n);
+for (const [k, e, n, fn] of ICONS_K2) add('ic', shot(fn(), 128, 1), n);
+for (const [k, n] of [['morning', 'ผักบุ้ง'], ['tomato', 'มะเขือเทศ']]) add('crop', shot([...BUILD_PARTS.plot(), ...NEW_CROP_PARTS[k]()], 240, .95), n);
+for (const [k, n] of [['bridge', 'สะพานไม้'], ['lotus', 'กอบัว'], ['boat', 'เรือน้อย']]) add('deco', shot(WATER_PARTS[k](), 240, .95), n);
+document.title = 'ready';
+</script></body></html>
