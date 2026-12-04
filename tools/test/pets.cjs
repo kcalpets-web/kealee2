@@ -22,7 +22,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     { const g = await ev(() => __kf.S.inv.gem); await ev(() => document.querySelector('#modal [data-ac="s3-k1-1"]').click()); await p.waitForTimeout(300); if (!(await ev(g => __kf.S.inv.gem === g + 10 && __kf.S.ach.includes('s3-k1-1'), g))) errs.push('กดรับ 💎 ความสำเร็จไม่ได้') }
     await p.click('#modal [data-x]'); await p.waitForTimeout(200); await ev(() => __kf.nav('farm')) }
   // 3) หน้าสัตว์: เม็ดจุ๋มตันขอบเทา + เศษพอแลกถ่านแดง
-  await ev(() => { const S = __kf.S, q = S.pets[0]; __kf.petLogic.gainExp(S, q.id, 1e6); S.shard[0] = 160; S.shard[1] = 40; __kf.petsPop() }); await p.waitForTimeout(300); await shot('p3-pets');
+  await ev(() => { const S = __kf.S, q = S.pets[0]; __kf.petLogic.gainExp(S, q.id, 1e6); S.shard[0] = 160; S.shard[1] = 40; __kf.petsPop() }); await p.waitForTimeout(300); await shot('p3-pets'); if (!(await ev(() => document.querySelectorAll('#modal .pgrid .pit').length >= 1))) errs.push('หน้าสัตว์ไม่เป็นการ์ด'); await ev(id => document.querySelector(`#modal [data-pi="${id}"]`).click(), await ev(() => __kf.S.pets[0].id)); await p.waitForTimeout(200); await shot('p3b-info');
   { const t = await modal(); if (!/Lv 10\/10/.test(t) || !t.includes('เลเวลตัน') || t.includes('แลกถ่านแดง')) errs.push('หน้าสัตว์ไม่แสดงเพดาน/ตัน (หรือยังมีช่องแลก): ' + t.slice(0, 200)) }
   await p.click('[data-fd]'); await p.waitForTimeout(200); if ((await modal()).includes('ป้อนเม็ดจุ๋ม')) errs.push('ตันขอบแล้วยังเปิดหน้าป้อนอาหาร');
   for (let i = 0; i < 4; i++) { await p.click('[data-up]'); await p.waitForTimeout(150) }
@@ -31,6 +31,6 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { document.getElementById('modal').classList.remove('on'); __kf.nav('build') }); await p.click('[data-cat="trade"]'); await p.waitForTimeout(300); await shot('p4b-shop-trade');
   if (!(await ev(() => { const t = document.getElementById('buildBar').innerText; return t.includes('ถ่านแดง') && t.includes('40/40') && !t.includes('แบบแปลน') && document.querySelectorAll('#buildBar .pic.sil').length > 20 && !document.querySelector('[data-tr="1"] .pic.sil') }))) errs.push('ร้าน → 🧩 แลกน้อง: ถ่านแดงต้องชัด · ตัวไม่มีเศษเป็นเงา · ไม่มีแบบแปลน');
   await p.click('[data-tr="1"]'); await p.waitForTimeout(2400); if (!(await ev(() => __kf.S.pets.some(q => q.sp === 1) && __kf.S.shard[1] === 0))) errs.push('แลกถ่านแดงด้วยเศษไม่ได้'); await shot('p5-trade');
-  await p.click('#hOk'); await p.waitForTimeout(300); if (await ev(() => !!document.querySelector('[data-tr="1"]'))) errs.push('แลกแล้วร้านยังแสดงช่องแลกถ่านแดง'); await ev(() => __kf.nav('farm')); await ev(() => __kf.petsPop()); await p.waitForTimeout(200); await shot('p6-pets2');
+  await p.click('#hOk'); await p.waitForTimeout(300); if (await ev(() => !!document.querySelector('[data-tr="1"]'))) errs.push('แลกแล้วร้านยังแสดงช่องแลกถ่านแดง'); await ev(() => __kf.nav('farm')); await ev(() => __kf.petsPop()); await p.waitForTimeout(400); await shot('p6-pets2');
   await b.close(); if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');
 })();
