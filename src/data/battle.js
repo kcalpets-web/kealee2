@@ -5,7 +5,7 @@ import { SPECIES } from './pets.js';
 export const BEATS = { fire: 'leaf', leaf: 'water', water: 'fire', earth: 'bolt', bolt: 'wind', wind: 'earth' };
 export const elemMul = (a, d) => BEATS[a] === d ? 1.5 : BEATS[d] === a ? .67 : 1;
 export const RAR_MUL = { B: 1, R: 1.15, E: 1.3, L: 1.5 };
-// ค่าพลัง Lv 1 ของแต่ละสายพันธุ์ (index = SPECIES) · โตตามเลเวล: HP +15%/Lv · อื่นๆ +10%/Lv
+// ค่าพลัง Lv 1 ของแต่ละสายพันธุ์ (index = SPECIES) · โตตามเลเวล: ดู LV_GROW
 const EL_STATS = {
   leaf: { hp: 62, atk: 12, def: 11, spd: 9 },  // ใบไม้ · อึด
   fire: { hp: 52, atk: 15, def: 9, spd: 11 },  // ไฟ · ตีแรง
@@ -17,7 +17,10 @@ const EL_STATS = {
 // 60 ตัว: ค่าพื้นฐานตามธาตุ × ลักษณะเฉพาะตัว (วนตามลำดับ · 0–5 = ค่าเดิมของน้อง 6 ตัวแรก) · ผลรวมพลังใกล้เคียงกันทุกตัว
 const TILT = [{}, { hp: 1.08, atk: .95 }, { atk: 1.08, def: .94 }, { spd: 1.12, hp: .94 }, { def: 1.1, spd: .9 }, { atk: 1.05, spd: 1.05, hp: .92 }];
 export const PET_STATS = SPECIES.map((q, i) => { const b = EL_STATS[q.el], t = i < 6 ? {} : TILT[i % TILT.length]; return { hp: Math.round(b.hp * (t.hp || 1)), atk: +(b.atk * (t.atk || 1)).toFixed(1), def: +(b.def * (t.def || 1)).toFixed(1), spd: +(b.spd * (t.spd || 1)).toFixed(1) } });
-export const statAt = (b, lv, mul = 1) => ({ hp: Math.round(b.hp * (1 + .15 * (lv - 1)) * mul), atk: b.atk * (1 + .1 * (lv - 1)) * mul, def: b.def * (1 + .1 * (lv - 1)) * mul, spd: b.spd * (1 + .05 * (lv - 1)) });
+// เลเวล (ผู้ออกแบบ 4 ธ.ค. แก้สมดุล): HP/โจมตี +12%/Lv · ป้องกัน +2%/Lv (ดาเมจต่อทีโตตามเลเวล สู้ไม่ยืด) · ความเร็ว +5%/Lv
+// mul (ระดับ/ดาว/ตัวคุม) คูณ HP กับโจมตีเท่านั้น ไม่คูณป้องกัน (เดิมคูณ 3 ค่าแล้วทบกันเกิน) · ใช้สูตรเดียวกันทั้งน้องและศัตรู
+export const LV_GROW = { hp: .12, atk: .12, def: .02, spd: .05 };
+export const statAt = (b, lv, mul = 1) => ({ hp: Math.round(b.hp * (1 + LV_GROW.hp * (lv - 1)) * mul), atk: b.atk * (1 + LV_GROW.atk * (lv - 1)) * mul, def: b.def * (1 + LV_GROW.def * (lv - 1)), spd: b.spd * (1 + LV_GROW.spd * (lv - 1)) });
 // สกิล (ผู้ออกแบบ 5 ธ.ค.: สู้ 1 ต่อ 1 · ไม่มีฟื้นเลือด): k = atk (ตี) · guard (ป้องกัน −30% ดาเมจ 2 เทิร์น) · pow = พลัง · cd = คูลดาวน์ (ใช้แล้วต้องรอกี่เทิร์นของตัวเอง · ผู้ออกแบบ 6 ธ.ค.: ไม่มี MP)
 // สกิล 4 = ท่าไม้ตาย ตีแรงสุด
 export const SKILL_LV = [1, 5, 10, 15];
@@ -36,7 +39,7 @@ export const FOES = {
   kingStump: { name: 'ราชาตอไม้', ic: '👑', el: 'earth', st: { hp: 70, atk: 13, def: 12, spd: 8 }, skills: [0, 1, 2, 3], drop: { wood: 10, stone: 6 }, coin: 120, boss: 1 },
 };
 // ตัวคุม (ในด่าน) ค่าเริ่มต้น HP ×1.8 พลัง ×1.1 · ตัวใหญ่ · แต่ละด่านตั้งเองได้ใน src/data/stages.js
-export const FOE_MUL = { hp: .8, atk: .78 }; // ศัตรูอ่อนกว่าสัตว์เลขเดียวกันเล็กน้อย (ต้นเกมมีสัตว์ตัวเดียว)
+export const FOE_MUL = { hp: .95, atk: .85 }; // ศัตรูอ่อนกว่าสัตว์เลขเดียวกันเล็กน้อย (ปรับ 4 ธ.ค. ให้เลเวลที่ต้องใช้ผ่านด่านเท่าเดิมหลังแก้สูตร · ดู tools/sim-stages.mjs)
 export const GUARD_MUL = { hp: 1.8, pow: 1.1 };
 export const expFor = lv => 6 + lv * 4; // EXP ต่อศัตรู 1 ตัว (ทุกตัวในทีมได้เต็ม)
 export const FLEE = .75; // โอกาสหนีสำเร็จ (ตัวคุมพื้นที่หนีได้เสมอ)
