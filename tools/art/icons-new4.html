@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>icons-misc</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:420px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.c{background:#fffdf5;border-radius:14px;padding:6px 2px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}.c img{width:60px;height:60px}.c .e{font-size:42px;line-height:60px;height:60px}.c small{display:block;font-size:12px;font-weight:700}
+.bar{background:#a6d873;border-radius:14px;padding:10px;margin-top:4px}.res{display:flex;gap:5px}.pill{background:rgba(255,253,245,.92);border-radius:14px;padding:3px 9px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 0 rgba(0,0,0,.15)}.pill img{width:22px;height:22px;margin:-2px 0}.pill .e{font-size:17px}.t{font-size:12px;font-weight:700;margin:2px 0 6px}</style></head><body>
+<!-- ไอคอนชุด 5 หัวข้อ/แท็บ/ด่าน/ธาตุ (ผู้ออกแบบ 4 ธ.ค.) · เดิมชุด 1 แบบ ข. (ผู้ออกแบบ 3 ธ.ค.): วาดจากโมเดล 3D เส้นขอบเข้ม + สี toon ชุดเดียวกับฉาก · เหรียญ ไม้ หิน หญ้าแห้ง เพชร -->
+<h3>อีโมจิ (ตอนนี้ · บน iPhone หน้าตาจะต่างจากนี้)</h3><div class="g" id="e"></div>
+<h3>แบบ ข. (ใหม่)</h3><div class="g" id="m"></div>
+
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { ICONS5B } from '../../src/art/icons.js';
+/* ชิ้นไอคอนอยู่ที่ src/art/icons.js */
+const SZ = 128, R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(SZ, SZ); R.setClearColor(0, 0);
+setLineRes(SZ * .55, SZ * .55); // เส้นขอบหนา ~6px บนภาพ 128 → ~1.6px ตอนย่อเหลือ 22px (เท่าเส้นในฉาก)
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam.position.set(1.6, 1.9, 3); cam.lookAt(0, .32, 0);
+const url = {}, box = new THREE.Box3(), v = new THREE.Vector3();
+for (const [k, e, n, fn, flat, opt] of ICONS5B) {
+  const m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0, ...opt })); if (flat) { m.quaternion.copy(cam.quaternion); m.rotateY(.3) }
+  m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar((flat ? 1.18 : 1) / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0));
+  sc.add(m); R.render(sc, cam); url[k] = R.domElement.toDataURL(); sc.remove(m);
+  document.getElementById('e').insertAdjacentHTML('beforeend', `<div class="c"><div class="e">${e}</div><small>${n}</small></div>`);
+  document.getElementById('m').insertAdjacentHTML('beforeend', `<div class="c"><img src="${url[k]}"><small>${n}</small></div>`) }
+const tabs = f => `<div class="res" style="flex-wrap:wrap;gap:4px">${[['sprout', 'ฟาร์ม'], ['egg', 'ไข่'], ['shard', 'แลกน้อง'], ['cookie', 'อาหาร']].map(([k, n]) => `<span class="pill" style="font-size:12px">${f(k)} ${n}</span>`).join('')}</div>
+  <div class="res" style="margin-top:6px;flex-wrap:wrap;gap:4px">${[['flag', 'ออก'], ['timer', '2:59'], ['robot', 'ออโต้'], ['star', 'ด่าน 2']].map(([k, n]) => `<span class="pill" style="font-size:12px">${f(k)} ${n}</span>`).join('')}</div>
+  <div class="res" style="margin-top:6px;gap:4px">${['fire', 'water', 'sprout', 'wind', 'bolt'].map(k => `<span class="pill">${f(k)}</span>`).join('')}</div>`;
+const E = k => `<span class="e" style="font-size:18px">${ICONS5B.find(i => i[0] === k)[1]}</span>`, I = k => `<img src="${url[k]}" style="width:22px;height:22px">`;
+
+document.title = 'ready';
+</script></body></html>
