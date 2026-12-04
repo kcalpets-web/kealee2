@@ -33,6 +33,7 @@ export const STAGES = {
 };
 // เซฟเก่าที่มีอาณาจักรละ 15 ด่าน → 10 ด่าน (stage/logic ensure): ด่านใหม่ n ใช้ดาวของด่านเดิม ceil(n × 1.5)
 export const OLD_LEN = 15;
+export const REVIVE_GEM = 10; // 💎 เล่นต่อเมื่อแพ้ · ด่านละ 1 ครั้งต่อรอบ
 export const FIRST_GEM = st => st.boss ? 50 : st.g ? 20 : 0;
 export const STAR_MAX = kid => STAGES[kid].length * 3;
 // เศษน้องจากด่าน (ผู้ออกแบบ 4 ธ.ค.): ชนะหัวหน้าด่าน = เศษ STAGE_SHARD ชิ้น · ด่านละครั้งต่อสัปดาห์ (รีเซ็ตวันจันทร์ 00:00)

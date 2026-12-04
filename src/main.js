@@ -16,7 +16,7 @@ import * as PL from './pets/logic.js';
 import * as PN from './pen/logic.js';
 import * as CR from './craft/logic.js';
 import * as SL from './stage/logic.js';
-import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, FIRST_GEM, STAGE_SHARD, RUN_SEC, GRACE, BAT_SEC, FAIL_PART, mobOf, mobKinds } from './data/stages.js';
+import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, FIRST_GEM, REVIVE_GEM, STAGE_SHARD, RUN_SEC, GRACE, BAT_SEC, FAIL_PART, mobOf, mobKinds } from './data/stages.js';
 import * as EL from './explore/logic.js';
 import { createExploreView } from './explore/view.js';
 import { SPECIES, ELEM, RAR, BORDER, STARS, UP_SHARD, STARTERS, EGGS, FOODS, TEAM, petExpNeed, eggName, capOf, isMaxUp } from './data/pets.js';
@@ -265,7 +265,7 @@ function startBattle(enc, ctx, msg) {
   if (run && run.auto) bauto = true; /* ออโต้ทั้งด่าน = สู้ออโต้ด้วย */
   bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm })), { cap: 0 });
   bctx = ctx; ctx.left = BAT_SEC; bbusy = false; bbag = false;
-  mode = 'battle'; bv.start(bat); bv.setActive(true); resize(); $('batHud').classList.add('on');
+  mode = 'battle'; bv.start(bat, run && run.kid); bv.setActive(true); resize(); $('batHud').classList.add('on');
   toast(msg || (ctx.guard ? (FOES[enc[0].k] && FOES[enc[0].k].boss ? `👑 บอส! ชนะภายใน ${BAT_SEC / 60} นาที` : `⚔️ ตัวคุม! ชนะภายใน ${BAT_SEC / 60} นาที`) : `⭐ หัวหน้าด่าน ${enc.length} ตัว · ชนะภายใน ${ctx.cap} เทิร์น`)); runBattle();
 }
 async function runBattle() {
@@ -318,12 +318,19 @@ function spoils() {
 }
 const itemCells = got => Object.entries(got).map(([k, v]) => `<div class="cell"><span>${ITEMS[k].ic}</span><b>+${v}</b><small>${ITEMS[k].name}</small></div>`).join('');
 // จบการต่อสู้บนแผนที่: ชนะ → กลับแผนที่ (มีเวลาหลบ GRACE วิ) · หนี → กลับแผนที่ · แพ้/หมดเทิร์น → จบรอบ (ได้ของ 10% ถ้ายังไม่ชนะหัวหน้า)
+// 💎 เล่นต่อ (ผู้ออกแบบ 4 ธ.ค.): แพ้แล้วจ่าย 💎 ฟื้นทีมเต็ม สู้ต่อจากเดิม (ศัตรูเลือดเท่าเดิม · นาฬิกาเริ่มใหม่) · ด่านละ 1 ครั้งต่อรอบ
+function reviveAsk(capped) {
+  return new Promise(res => { pop(`<h2>${capped ? '⌛ หมดเวลา' : '😵 ทีมหมดแรง'}</h2><div class="s" style="text-align:center;margin:6px 0 10px">ใช้ 💎 ${REVIVE_GEM} ฟื้นทีมเลือดเต็ม แล้วสู้ต่อจากเดิม<br>ศัตรูเลือดเท่าเดิม · ใช้ได้ 1 ครั้งต่อรอบ · มี 💎 ${S.inv.gem}</div>
+    <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ยอมแพ้</div><div class="btn big" data-rv style="flex:2">💎 ${REVIVE_GEM} สู้ต่อ</div></div>`);
+    modal.onclick = e => { const go = !!e.target.closest('[data-rv]'); if (go || e.target.closest('[data-x]')) { close(); res(go) } } });
+}
 async function endBattle() {
   const r = bat.over, c = bctx, capped = bat.capped;
   if (r === 'win') { const sp = spoils(), was = run.q.map(EL.done); EL.win(run, c.kind === 'lead', sp.coin); if (c.kind === 'lead') ex.leadDown(); else ex.remove(c.id); exQuestToast(was);
     toast(`🏆 ชนะ! +${sp.exp} EXP · +${sp.coin}🪙`); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')); save(S) }
   else if (r === 'flee') toast('🏃 หนีกลับมาแล้ว');
-  else { toast(capped ? `⌛ หมดเวลา ${BAT_SEC / 60} นาทีแล้วยังไม่ชนะ` : '😵 ทีมหมดแรง'); await sleep(900) }
+  else { toast(capped ? `⌛ หมดเวลา ${BAT_SEC / 60} นาทีแล้วยังไม่ชนะ` : '😵 ทีมหมดแรง'); await sleep(900);
+    if (run && !run.rev && (S.inv.gem || 0) >= REVIVE_GEM && await reviveAsk(capped)) { run.rev = 1; S.inv.gem -= REVIVE_GEM; BL.revive(bat); bctx.left = BAT_SEC; bbusy = false; bv.start(bat, run.kid); save(S); hud(); toast(`💎 ฟื้นทีมแล้ว! สู้ต่อ ${BAT_SEC / 60} นาที`); return runBattle() } }
   bv.setActive(false); $('batHud').classList.remove('on'); bat = null;
   if (r === 'lose') { if (!EL.leadDone(run)) run.over = 'lose'; else run.over = 'done'; mode = 'explore'; ex.update(0, false); return exEnd() }
   if (r === 'win' && c.kind === 'lead') { run.over = 'done'; mode = 'explore'; ex.update(0, false); return exEnd() } /* ผู้ออกแบบ 6 ธ.ค.: ชนะหัวหน้า = จบด่านอัตโนมัติ */

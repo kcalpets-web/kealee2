@@ -1,6 +1,6 @@
 // KEALEE FARM · ฉาก 3D ต่อสู้ 1 ต่อ 1: ลานหญ้า · เราซ้าย ศัตรูขวา หันหน้าเข้าหากัน · ป้ายชื่อ/HP · พุ่งตี · ตัวเลขดาเมจ · ล้ม · เปลี่ยนตัว
 import * as THREE from '../../lib/three.module.min.js';
-import { make, model, EDGE_PARTS } from '../art/models.js';
+import { make, model, EDGE_PARTS, SWAMP_PARTS, NODE_PARTS } from '../art/models.js';
 import { PETS, MOBS } from '../art/creatures.js';
 
 const SZ = .8 * 1.3;
@@ -9,14 +9,24 @@ export function createBattleView({ renderer, canvas, overlay, hooks }) {
   scene.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(50, 1, .1, 100);
   // ลาน: พื้นสีเดียวกับฟาร์ม/แผนที่ + ต้นไม้รอบนอก
-  { const out = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x7abc4e })); out.rotation.x = -Math.PI / 2; scene.add(out);
-    for (let i = 0; i < 14; i++) { const a = -Math.PI * .95 + i / 13 * Math.PI * .9, r = 7.5 + (i % 3) * .8, s = (.9 + (i * 7 % 5) * .15).toFixed(1), t = make(THREE, 'edgeTree' + s, () => EDGE_PARTS.edgeTree(+s), { shadow: 0 }); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - 1); scene.add(t) } }
+  // ธีมตามอาณาจักร (ผู้ออกแบบ 4 ธ.ค.): k2 บึง = พื้นเขียวอมฟ้า + แอ่งน้ำ/กอบัว/กก รอบลาน
+  const groundM = new THREE.MeshLambertMaterial({ color: 0x7abc4e }), edge = new THREE.Group(); let theme = '';
+  { const out = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), groundM); out.rotation.x = -Math.PI / 2; scene.add(out); scene.add(edge) }
+  function setTheme(t) {
+    t = t === 'k2' ? 'k2' : 'k1'; if (t === theme) return; theme = t; edge.clear(); const wet = t === 'k2';
+    groundM.color.setHex(wet ? 0x6eb27a : 0x7abc4e); scene.background.setHex(wet ? 0xa8dcd8 : 0x9ad6ea);
+    for (let i = 0; i < 14; i++) { const a = -Math.PI * .95 + i / 13 * Math.PI * .9, r = 7.5 + (i % 3) * .8, s = (.9 + (i * 7 % 5) * .15).toFixed(1), t = make(THREE, 'edgeTree' + s, () => EDGE_PARTS.edgeTree(+s), { shadow: 0 }); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - 1); if (!wet || i % 2) edge.add(t) }
+    if (wet) { [[-4.2, -2.6, 1.6, 'puddle'], [3.8, -3, 1.3, 'lily'], [-3.4, 1.6, 1, 'lily'], [4.4, 1.2, 1.2, 'puddle'], [0, -4.4, 1.5, 'puddle']].forEach(([x, z, sc, k]) => { const o = make(THREE, 'bt_' + k, SWAMP_PARTS[k], { shadow: 0 }); o.position.set(x, 0, z); o.scale.setScalar(sc); edge.add(o) });
+      [[-5.6, -1], [5.4, -.6], [-2.6, -4.6], [2.8, -4.8], [-5, 2.4], [5.2, 2.6]].forEach(([x, z]) => { const o = make(THREE, 'bt_reed', NODE_PARTS.reed[0], { shadow: 0 }); o.position.set(x, 0, z); edge.add(o) }) }
+  }
+  setTheme('k1');
   const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .72, 24), new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: .9 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; scene.add(ring);
   let B = null, U = new Map(), active = false, tw = [];
   // 1 ต่อ 1 (ผู้ออกแบบ 5 ธ.ค.): ลงสนามข้างละตัว · ตัวอื่นรออยู่นอกฉาก
   const slot = side => [side === 'a' ? -1.2 : 1.2, .3];
   const onField = u => (u.side === 'a' ? B.units.filter(q => q.side === 'a')[B.ai] : B.units.filter(q => q.side === 'f')[B.fi]) === u;
-  function start(b) {
+  function start(b, th) {
+    setTheme(th);
     for (const u of U.values()) { scene.remove(u.o); u.tag.remove() } U.clear(); B = b; tw = [];
     for (const side of ['a', 'f']) { const list = B.units.filter(u => u.side === side); list.forEach((u, i) => {
       const o = side === 'a' || u.wild != null ? make(THREE, 'pet' + (u.sp ?? u.wild), PETS[u.sp ?? u.wild][2], { shadow: .3 }).clone() : model(THREE, MOBS[u.k](), { shadow: .3 });

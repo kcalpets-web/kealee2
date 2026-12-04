@@ -17,6 +17,8 @@ const side = (B, s) => B.units.filter(u => u.side === s);
 const alive = (B, s) => side(B, s).filter(u => u.hp > 0);
 export const unit = (B, id) => B.units.find(u => u.id === id);
 export const active = (B, s) => side(B, s)[s === 'a' ? B.ai : B.fi];
+// 💎 เล่นต่อ (ผู้ออกแบบ 4 ธ.ค.): ทีมหมดแรง → ฟื้นเลือดเต็มทุกตัว · ศัตรูคงเลือดเดิม · สู้ต่อ
+export function revive(B) { for (const u of side(B, 'a')) u.hp = u.max; B.over = null; B.capped = false; B.need = null; B.ai = 0; B.round = 0; nextRound(B); return B }
 export const cur = B => B.over ? null : B.need ? active(B, 'a') : active(B, B.queue[0]);
 export const curSide = B => B.need ? 'a' : B.queue[0];
 // cap = เพดานเทิร์น (ผู้ออกแบบ 5 ธ.ค.): ครบแล้วยังไม่ชนะ = แพ้ (capped)

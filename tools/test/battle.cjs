@@ -68,7 +68,14 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(w => document.querySelector('#modal.on') && document.querySelector('#modal').innerText.includes('หมดเวลา') && __kf.S.inv.wood - w === 3 && !__kf.stageLogic.best(__kf.S, 'k1', 4), w0))) errs.push('หมดเวลาแล้วไม่ได้ของ 10% / ได้ดาว');
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(500);
   // 6) แพ้หัวหน้า → ไม่ผ่าน กลับแผนที่ด่าน
-  await ev(() => { __kf.closeStages(); __kf.S.pets.forEach(q => q.lv = 1); __kf.S.stg.best['k1-9'] = 1; __kf.startStage('k1', 10) }); await p.waitForTimeout(500); await toLead(); await p.waitForTimeout(900); await autoFight(250); await p.waitForTimeout(600); await shot('b9-lose');
+  // 6a) 💎 เล่นต่อ (ผู้ออกแบบ 4 ธ.ค.): แพ้ → ป๊อปอัป 💎10 ฟื้นทีม สู้ต่อ · ใช้ได้ครั้งเดียวต่อรอบ
+  await ev(() => { __kf.closeStages(); __kf.S.inv.gem = 100; __kf.S.pets.forEach(q => q.lv = 1); __kf.S.stg.best['k1-9'] = 1; __kf.startStage('k1', 10) }); await p.waitForTimeout(500); await toLead(); await p.waitForTimeout(900);
+  { if (!(await ev(() => __kf.bauto))) await ev(() => document.querySelector('[data-bt="auto"]').click()); for (let i = 0; i < 250 && !(await p.$('#modal.on [data-rv]')); i++) await p.waitForTimeout(400); await shot('b8z-revive');
+    if (!(await p.$('#modal.on [data-rv]'))) errs.push('แพ้แล้วไม่มีป๊อปอัป 💎 เล่นต่อ'); else { await p.click('#modal [data-rv]'); await p.waitForTimeout(500);
+      const r = await ev(() => ({ gem: __kf.S.inv.gem, bat: !!__kf.bat, full: __kf.bat && __kf.bat.units.filter(u => u.side === 'a').every(u => u.hp > 0) })); if (r.gem !== 90 || !r.bat || !r.full) errs.push('💎 เล่นต่อไม่ทำงาน ' + JSON.stringify(r));
+      for (let i = 0; i < 250 && await ev(() => !!__kf.bat) && !(await p.$('#modal.on [data-rv]')); i++) await p.waitForTimeout(400); if (await p.$('#modal.on [data-rv]')) errs.push('เล่นต่อได้มากกว่า 1 ครั้ง');
+      await p.waitForTimeout(1500); await ev(() => document.querySelector('#modal [data-x]') && document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(600) } }
+  await ev(() => { __kf.closeStages(); __kf.S.inv.gem = 0; __kf.S.pets.forEach(q => q.lv = 1); __kf.S.stg.best['k1-9'] = 1; __kf.startStage('k1', 10) }); await p.waitForTimeout(500); await toLead(); await p.waitForTimeout(900); await autoFight(250); await p.waitForTimeout(600); await shot('b9-lose');
   if (!(await ev(() => document.querySelector('#modal.on') && /แพ้|ไม่ผ่าน/.test(document.querySelector('#modal').innerText)))) errs.push('ไม่มีหน้าแพ้');
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(600);
   if (!(await ev(() => document.querySelector('#stgUi.on') && !__kf.stageLogic.best(__kf.S, 'k1', 10)))) errs.push('แพ้ด่านแล้วไม่กลับแผนที่/ได้ดาว');
