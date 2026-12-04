@@ -21,5 +21,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end -= 3600e3) }, id); await p.waitForTimeout(1200); await shot('c3-done');
   await ev(() => document.querySelector('#modal [data-wget]').click()); await p.waitForTimeout(300); await shot('c4-got');
   if (!(await ev(() => __kf.S.inv.plank === 2 && __kf.S.food.kibble >= 3))) errs.push('เก็บของไม่ได้ (ไม้แผ่น 2 · ขนมเม็ด 3)');
+  await ev(() => { const S = __kf.S, L = __kf.logic; S.lv = 7; Object.assign(S.inv, { coin: 2000, plank: 30, brick: 20, rope: 20 }); const f = __kf.view.farmerTile();
+    for (const k of ['windmill', 'gazebo', 'well']) { let at = null; for (let d = 2; d < 9 && !at; d++) for (let x = -d; x <= d && !at; x++) for (const z of [-d, d]) if (!at && L.canPlace(S, k, f[0] + x, f[1] + z, 0)) at = [f[0] + x, f[1] + z]; L.place(S, k, at[0], at[1], 0) }
+    __kf.view.sync(); document.getElementById('modal').classList.remove('on') }); await p.waitForTimeout(800); await shot('c5-farm-new');
+  await ev(() => __kf.nav('build')); await p.click('[data-cat="deco"]'); await p.waitForTimeout(400); await shot('c6-shop-deco');
+  if (!(await ev(() => ['กังหันลม', 'ศาลาพักผ่อน', 'บ่อบาดาล'].every(n => document.getElementById('buildBar').innerText.includes(n))))) errs.push('ร้านตกแต่งไม่มีของใหม่');
   await b.close(); if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');
 })();

@@ -14,4 +14,6 @@ ok(C.ready(w, t0 + 119e3) === 0 && C.ready(w, t0 + 120e3) === 1, 'ครบเ�
 const g = C.collect(s, w.id, t0 + 420e3); ok(g.plank === 2 && g.kibble === 3 && s.food.kibble === 3 && s.inv.plank === 2 && w.q.length === 2, 'เก็บของที่เสร็จ: ไม้แผ่น 2 · ขนมเม็ด 3 เข้ากล่องอาหาร');
 ok(C.cancelLast(s, w.id, t0 + 420e3) && s.inv.stone === 50 - 6 - 3 + 3 && w.q.length === 1, 'ยกเลิกชิ้นท้ายที่ยังไม่เริ่ม = คืนของ');
 ok(F.store(s, w.id) && s.inv.fiber === 10, 'เก็บโต๊ะเข้าคลัง: ชิ้นที่ยังไม่เสร็จคืนหญ้าแห้ง');
+{ const t = F.newFarm('ทดสอบ', {}, Math.random); t.debris.splice(0); t.lv = 7; Object.assign(t.inv, { coin: 999, plank: 8, brick: 6, rope: 4 });
+  const at = (() => { for (let x = -6; x < 6; x++) for (let z = -6; z < 6; z++) if (F.canPlace(t, 'windmill', x, z, 0)) return [x, z] })(); ok(F.place(t, 'windmill', ...at) && t.inv.plank === 0 && t.inv.rope === 0, 'สร้างกังหันลมด้วยไม้แผ่น อิฐ เชือก') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);
