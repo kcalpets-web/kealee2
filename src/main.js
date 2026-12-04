@@ -268,6 +268,7 @@ function startBattle(enc, ctx, msg) {
   if (!bv) bv = createBattleView({ renderer: R, canvas: cv, overlay: ov, hooks: {} });
   if (run && run.auto) bauto = true; /* ออโต้ทั้งด่าน = สู้ออโต้ด้วย */
   bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm })), { cap: 0 });
+  bat.need = 'switch'; bat.queue = []; bat.pick = true; /* เริ่มสู้ = เลือกน้องที่จะออกก่อนเสมอ 1 ใน 3 (ผู้ออกแบบ 5 ธ.ค.) · ออโต้เลือกตัวชนะทางให้ */
   bctx = ctx; ctx.left = BAT_SEC; bbusy = false; bbag = false;
   mode = 'battle'; bv.start(bat, run && run.kid); bv.setActive(true); resize(); $('batHud').classList.add('on');
   toast(msg || (ctx.guard ? (FOES[enc[0].k] && FOES[enc[0].k].boss ? `👑 บอส! ชนะภายใน ${BAT_SEC / 60} นาที` : `⚔️ ตัวคุม! ชนะภายใน ${BAT_SEC / 60} นาที`) : `⭐ หัวหน้าด่าน ${enc.length} ตัว · ชนะภายใน ${BAT_SEC / 60} นาที`)); runBattle();
@@ -275,11 +276,11 @@ function startBattle(enc, ctx, msg) {
 async function runBattle() {
   while (bat && !bat.over) {
     if (BL.curSide(bat) === 'a' && !bauto) { bbusy = false; bbag = bbag || !!bat.need; return batHud() }
-    const f = BL.curSide(bat) === 'f'; bbusy = true; batHud(); await sleep(f ? 350 : 200); if (!bat) return; if (bat.over) break; await bv.play(BL.act(bat, BL.ai(bat)));
+    const f = BL.curSide(bat) === 'f'; bbusy = true; batHud(); await sleep(f ? 350 : 200); if (!bat) return; if (bat.over) break; const ev = BL.act(bat, BL.ai(bat)); bat.pick = false; await bv.play(ev);
   }
   if (bat) endBattle();
 }
-async function batAct(a) { if (!bat || bbusy || bat.over) return; bbusy = true; bbag = false; batHud(); await bv.play(BL.act(bat, a)); runBattle() }
+async function batAct(a) { if (!bat || bbusy || bat.over) return; bbusy = true; bbag = false; batHud(); const ev = BL.act(bat, a); if (ev.length) bat.pick = false; await bv.play(ev); runBattle() }
 // นาฬิกาต่อสู้ (BAT_SEC) · หยุดเมื่อมีป๊อปอัป · หมดเวลา = แพ้ (capped)
 const batClock = () => { const t = Math.max(0, Math.ceil(bctx.left)); return `⏱ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` };
 function batTick(dt) {
@@ -290,11 +291,11 @@ function batTick(dt) {
 const mulTxt = m => m > 1 ? '<b style="color:#3a9a2a">ชนะทาง</b>' : m < 1 ? '<b style="color:#c0503a">แพ้ทาง</b>' : '';
 function batHud() {
   if (!bat) return; const u = BL.active(bat, 'a'), fo = BL.active(bat, 'f'), my = BL.curSide(bat) === 'a' && !bbusy && !bat.over, team = BL.side(bat, 'a'), foes = BL.side(bat, 'f');
-  const row = `<span class="s">ทีม</span>${team.map(q => `<span class="bo a${q === u ? ' cur' : ''}${q.hp <= 0 ? ' ko' : ''}">${q.ic}<i style="width:${q.hp / q.max * 100}%"></i></span>`).join('')}
+  const row = `<span class="s">ทีม</span>${team.map(q => `<span class="bo a${q === u && !bat.pick ? ' cur' : ''}${q.hp <= 0 ? ' ko' : ''}">${q.ic}<i style="width:${q.hp / q.max * 100}%"></i></span>`).join('')}
     <span class="s" style="margin-left:auto">ศัตรู</span>${foes.map(q => `<span class="bo f${q === fo ? ' cur' : ''}${q.hp <= 0 ? ' ko' : ''}">${q.ic}</span>`).join('')}`;
-  const bag = `<div class="s" style="margin:2px 2px 6px">${bat.need ? `😵 ${u.name} หมดแรง! เลือกตัวต่อไป` : '🎒 เปลี่ยนตัว · ใช้ 1 เทิร์น'}</div><div class="bteam">${team.map((q, i) => { const off = q.hp <= 0 || q === u || !my;
+  const bag = `<div class="s" style="margin:2px 2px 6px">${bat.pick ? `⚔️ เลือกน้องที่จะออกสู้ · ศัตรู ${fo.ic} ${fo.name} ธาตุ${ELEM[fo.el]}` : bat.need ? `😵 ${u.name} หมดแรง! เลือกตัวต่อไป` : '🎒 เปลี่ยนตัว · ใช้ 1 เทิร์น'}</div><div class="bteam">${team.map((q, i) => { const off = q.hp <= 0 || (q === u && !bat.pick) || !my;
       return `<div class="row ${off ? 'off' : ''}" ${off ? '' : `data-sw="${i}"`}><span class="ic">${q.ic}</span><div style="flex:1"><b>${q.name} Lv ${q.lv}</b> <span class="s">ธาตุ${ELEM[q.el]} ${q.hp > 0 ? mulTxt(elemMul(q.el, fo.el)) : ''}</span>
-      <div class="bbar"><span>HP</span><i class="hp"><i style="width:${q.hp / q.max * 100}%"></i></i><span>${q.hp}/${q.max}</span></div></div>${q === u ? '<span class="s">ในสนาม</span>' : q.hp <= 0 ? '<span class="s">หมดแรง</span>' : ''}</div>` }).join('')}</div>
+      <div class="bbar"><span>HP</span><i class="hp"><i style="width:${q.hp / q.max * 100}%"></i></i><span>${q.hp}/${q.max}</span></div></div>${q === u && !bat.pick ? '<span class="s">ในสนาม</span>' : q.hp <= 0 ? '<span class="s">หมดแรง</span>' : ''}</div>` }).join('')}</div>
       ${bat.need ? '' : '<div class="brow"><div class="btn off" data-bt="back">↩ กลับ</div></div>'}`;
   const main = `<div class="bme"><span class="bic">${u.ic}</span><div style="flex:1"><b>${u.name} · Lv ${u.lv}</b> <span class="s">ธาตุ${ELEM[u.el]} ${mulTxt(elemMul(u.el, fo.el))}</span>
       <div class="bbar"><span>HP</span><i class="hp"><i style="width:${u.hp / u.max * 100}%"></i></i><span>${u.hp}/${u.max}</span></div></div></div>

@@ -46,7 +46,7 @@ export function createBattleView({ renderer, canvas, overlay, hooks }) {
       const o = side === 'a' || u.wild != null ? make(THREE, 'pet' + (u.sp ?? u.wild), PETS[u.sp ?? u.wild][2], { shadow: .3 }).clone() : model(THREE, MOBS[u.k](), { shadow: .3 });
       const s = SZ * (side === 'f' && u.wild == null ? 1.25 : 1) * (u.big ? 1.3 : 1); o.scale.setScalar(s); const [x, z] = slot(side); o.position.set(x, 0, z); o.rotation.y = side === 'a' ? Math.PI / 2 : -Math.PI / 2; scene.add(o);
       const tag = document.createElement('div'); tag.className = 'bTag ' + side; tag.dataset.tg = u.id; overlay.appendChild(tag);
-      U.set(u.id, { u, o, home: new THREE.Vector3(x, 0, z), s, tag, h: new THREE.Box3().setFromObject(o).max.y, vis: i === 0 }); o.visible = i === 0 }) }
+      const vis = i === 0 && !(side === 'a' && B.need); /* ฝั่งเรายังไม่เลือกตัว = ยังไม่ออกสนาม */ U.set(u.id, { u, o, home: new THREE.Vector3(x, 0, z), s, tag, h: new THREE.Box3().setFromObject(o).max.y, vis }); o.visible = vis }) }
     refresh();
   }
   function refresh() { for (const v of U.values()) { const u = v.u; v.tag.innerHTML = `<b>${u.ic} ${u.name} Lv${u.lv}</b><i class="hp"><i style="width:${u.hp / u.max * 100}%"></i></i>`; v.tag.classList.toggle('dead', u.hp <= 0); v.tag.classList.toggle('guard', !!u.guard) } }

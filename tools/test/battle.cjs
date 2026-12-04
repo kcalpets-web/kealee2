@@ -27,13 +27,17 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     if (await ev(id => __kf.ex.items().some(i => i.id === id), it.id)) errs.push('เก็บแล้ววัตถุดิบยังอยู่') }
   // 2) ชนมอนสเตอร์ → ฉากสู้ 1 ต่อ 1 (นาฬิกาหยุด · จำกัดเทิร์น) · 🎒 เปลี่ยนตัว · ชนะ → กลับแผนที่
   await ev(() => { const m = __kf.ex.items().find(i => i.t === 'mob'); __kf.ex.tp(m.x, m.z) }); await p.waitForTimeout(1200); await shot('b2-battle');
+  /* เริ่มสู้ = เลือกน้องก่อนเสมอ 1 ใน 3 (ผู้ออกแบบ 5 ธ.ค.) */
+  if (!(await ev(() => !!__kf.bat && __kf.bat.pick && __kf.bv.shown().length === 1 && document.querySelectorAll('#batHud [data-sw]').length === 3 && /เลือกน้องที่จะออกสู้/.test(document.getElementById('batHud').innerText)))) errs.push('เข้าฉากสู้แล้วไม่ให้เลือกน้องก่อน (ต้องมีให้เลือก 3 ตัว · ยังไม่มีน้องในสนาม)');
+  await shot('b2a-pick'); await p.click('#batHud [data-sw="1"]'); await p.waitForTimeout(1200);
+  if (!(await ev(() => __kf.bat && __kf.bat.ai === 1 && !__kf.bat.pick && __kf.bv.shown().length === 2))) errs.push('เลือกน้องตัวที่ 2 แล้วไม่ออกสนาม');
   if (!(await ev(() => !!__kf.bat && __kf.bv.shown().length === 2 && __kf.bctx.left > 100 && /[0-9]:[0-9][0-9]/.test(document.getElementById('batTime').textContent)))) errs.push('ชนมอนสเตอร์แล้วไม่เข้าฉากสู้ 1 ต่อ 1 (มีเพดานเทิร์น)');
   const left0 = await ev(() => __kf.run.left);
   for (let i = 0; i < 20 && !(await ev(() => !!document.querySelector('[data-bt="bag"]:not(.dim)'))); i++) await p.waitForTimeout(300);
   await p.click('[data-bt="bag"]'); await p.waitForTimeout(300); await shot('b2b-bag');
   if (!(await ev(() => document.querySelectorAll('#batHud [data-sw]').length === 2))) errs.push('กระเป๋าไม่แสดงตัวที่เปลี่ยนได้ 2 ตัว');
   const r0 = await ev(() => __kf.bat.round); await p.click('#batHud [data-sw]'); await p.waitForTimeout(2000);
-  if (!(await ev(() => !__kf.bat || __kf.bat.ai !== 0 || __kf.bat.over))) errs.push('เปลี่ยนตัวไม่ได้');
+  if (!(await ev(() => !__kf.bat || __kf.bat.ai !== 1 || __kf.bat.over))) errs.push('เปลี่ยนตัวไม่ได้');
   if (!(await ev(r => !__kf.bat || __kf.bat.round > r || __kf.bat.over, r0))) errs.push('เปลี่ยนตัวแล้วไม่เสียเทิร์น');
   for (let i = 0; i < 40 && await ev(() => !!__kf.bat && !__kf.bat.over); i++) { if (await ev(() => !!document.querySelector('#batHud [data-sk="0"]:not(.off)'))) await p.click('#batHud [data-sk="0"]'); else if (await ev(() => !!document.querySelector('#batHud [data-sw]'))) await p.click('#batHud [data-sw]'); await p.waitForTimeout(700) }
   await p.waitForTimeout(1000); await shot('b3-back');
