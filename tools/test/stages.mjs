@@ -1,3 +1,4 @@
+import { SPECIES } from '../../src/data/pets.js';
 // ทดสอบตรรกะด่านย่อย: node tools/test/stages.mjs
 import * as SL from '../../src/stage/logic.js';
 import * as BL from '../../src/battle/logic.js';
@@ -40,5 +41,5 @@ for (const [kid, L] of Object.entries(STAGES)) L.forEach((st, i) => { ok(st.q &&
   ok(SL.shardSp('k1', 1) === 0 && SL.shardSp('k1', 10) === 0 && SL.shardSp('k1', 11) === 1 && SL.shardSp('k1', 15) === 1, 'ด่าน 1–10 เม็ดจุ๋ม · 11+ ถ่านแดง');
   const a = SL.claimShard(s, 'k1', 1, mon); ok(a && a.sp === 0 && a.n === 4 && s.shard[0] === 4, 'ชนะหัวหน้า → เศษเม็ดจุ๋ม 4');
   ok(!SL.claimShard(s, 'k1', 1, sun) && s.shard[0] === 4, 'เล่นซ้ำสัปดาห์เดียวกันไม่ได้เศษ'); ok(SL.claimShard(s, 'k1', 2, sun), 'ด่านอื่นยังได้');
-  ok(SL.claimShard(s, 'k1', 1, nmon) && s.shard[0] === 12, 'สัปดาห์ใหม่ได้อีก'); ok(SL.claimShard(s, 'k1', 12, mon).sp === 1 && s.shard[1] === 4, 'ด่าน 12 → เศษถ่านแดง'); ok(SL.shardSp('k2', 31) === null || SL.gNum('k2', 31) <= 30, 'ด่าน 31+ ยังไม่แจก'); ok([31, 45].every(g => [0, 1, 2][Math.floor((g - 1) / 10)] === undefined), '31+ ไม่มีชนิด') }
+  ok(SL.claimShard(s, 'k1', 1, nmon) && s.shard[0] === 12, 'สัปดาห์ใหม่ได้อีก'); ok(SL.claimShard(s, 'k1', 12, mon).sp === 1 && s.shard[1] === 4, 'ด่าน 12 → เศษถ่านแดง'); ok(SPECIES[SL.shardSp('k1', 31)].rar === 'R' && SL.shardSp('k1', 41) !== SL.shardSp('k1', 31), 'ด่าน 31+ เศษน้อง R ทีละตัว'); { const all = Array.from({ length: 40 }, (_, i) => SPECIES[SL.shardSp('k1', 31 + i * 10)].rar); ok(all.every(r => r === 'R' || r === 'E') && all.includes('E'), 'ต่อด้วย E') } }
 if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');

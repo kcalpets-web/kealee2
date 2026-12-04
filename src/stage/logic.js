@@ -1,4 +1,5 @@
 // KEALEE FARM · ตรรกะด่านย่อย (ไม่มีภาพ · ทดสอบใน node ได้) · s.stg = { best: { 'k1-1': ดาวที่ดีที่สุด } }
+import { SPECIES } from '../data/pets.js';
 import { STAGES, KINGDOMS, STAGE_SHARD, SHARD_EVERY, SHARD_SP } from '../data/stages.js';
 import { GUARD_MUL } from '../data/battle.js';
 
@@ -17,7 +18,9 @@ export const next = (s, kid) => { const L = STAGES[kid]; for (let n = 1; n <= L.
 // สัปดาห์ = วันจันทร์ของสัปดาห์นั้น (เวลาเครื่อง) เป็นตัวเลข yyyymmdd
 export const weekKey = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() };
 export const gNum = (kid, n) => { let g = 0; for (const k of KINGDOMS) { if (k.id === kid) return g + n; g += (STAGES[k.id] || []).length } return n };
-export const shardSp = (kid, n) => SHARD_SP[Math.floor((gNum(kid, n) - 1) / SHARD_EVERY)] ?? null; /* 31+ = null (ยังไม่แจก) */
+/* 31+ (ผู้ออกแบบ 4 ธ.ค.): เศษน้องระดับสูงขึ้น · ทีละ SHARD_EVERY ด่าน ไล่น้อง R ทุกตัว แล้วต่อด้วย E (ตามลำดับ SPECIES) · วนซ้ำ */
+const SHARD_HI = [...SPECIES.map((p, i) => p.rar === 'R' ? i : -1), ...SPECIES.map((p, i) => p.rar === 'E' ? i : -1)].filter(i => i >= 0);
+export const shardSp = (kid, n) => { const b = Math.floor((gNum(kid, n) - 1) / SHARD_EVERY); return b < SHARD_SP.length ? SHARD_SP[b] : SHARD_HI[(b - SHARD_SP.length) % SHARD_HI.length] ?? null };
 export const shardReady = (s, kid, n, t = Date.now()) => (ensure(s).wk || {})[sid(kid, n)] !== weekKey(t);
 // ชนะหัวหน้าด่าน → { sp, n } (ได้เศษ) | null (สัปดาห์นี้รับแล้ว)
 export function claimShard(s, kid, n, t = Date.now()) { if (shardSp(kid, n) == null || !shardReady(s, kid, n, t)) return null; const g = ensure(s); g.wk = g.wk || {}; g.wk[sid(kid, n)] = weekKey(t); const sp = shardSp(kid, n); s.shard = s.shard || {}; s.shard[sp] = (s.shard[sp] || 0) + STAGE_SHARD; return { sp, n: STAGE_SHARD } }
