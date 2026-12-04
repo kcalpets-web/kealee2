@@ -150,23 +150,26 @@ function openStages(kid = 'k1') {
   SL.ensure(S); stg = { kid }; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('stgUi').classList.add('on'); drawStages(true);
 }
 function closeStages() { if (!stg) return; stg = null; $('stgUi').className = ''; if (mode === 'game') { $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); hud() } }
-const STEP = 150, BASE = 110, nodeX = i => 50 + Math.sin(i * .95) * 28; // ด่านที่ i (เริ่ม 0) · % จากซ้าย
+const STEP = 150, BASE = 110, nodeX = i => 50 + Math.sin(i * .95) * 28; // ด่านที่ i (เริ่ม 0 นับต่อกันทุกอาณาจักร) · % จากซ้าย
+const K_BG = { k1: '#8ccc5e', k2: '#78bca0', k3: '#4a8a58' };
+/* แผนที่ด่านต่อกันทุกอาณาจักร (ผู้ออกแบบ 6 ธ.ค.): อาณาจักร 1 ล่างสุด ไล่ขึ้นไป · ป้ายชื่ออาณาจักรคั่น · สีพื้นไล่ต่อกัน */
 function drawStages(scroll) {
-  const kid = stg.kid, K = KINGDOMS.find(k => k.id === kid), L = STAGES[kid], H = BASE * 2 + (L.length - 1) * STEP, cur = SL.next(S, kid), y = i => H - BASE - i * STEP;
-  const done = L.map((_, i) => SL.best(S, kid, i + 1) > 0);
-  /* ทางเดินรอยเท้าน้อง (ผู้ออกแบบ 4 ธ.ค.): รอยเท้าซ้าย-ขวาตามทาง · ช่วงที่ผ่านแล้วเป็นสีทอง · ไม่มีไอคอนประดับข้างทาง */
-  $('stgUi').className = 'on ' + kid; const W = $('stgUi').clientWidth || 390, stones = L.slice(1).flatMap((_, i) => { const x0 = nodeX(i) * W / 100, y0 = y(i), x1 = nodeX(i + 1) * W / 100, y1 = y(i + 1), d = Math.hypot(x1 - x0, y1 - y0), g = 40, g1 = 52, u = Math.max(0, d - g - g1), n = 3, /* ด่านละ 3 ก้าว · ช่องว่างขอบด่าน-ก้าว-ก้าว-ขอบด่าน เท่ากัน (ผู้ออกแบบ 4 ธ.ค.) */ /* เว้นรอบวงกลมด่าน (ปลายทางเว้นมากกว่า เพราะดาว/ป้ายวัตถุดิบห้อยใต้วงกลม) */ nx = -(y1 - y0) / d, ny = (x1 - x0) / d, ang = Math.atan2(x1 - x0, y0 - y1) * 180 / Math.PI;
+  const G = KINGDOMS.flatMap(K => STAGES[K.id].map((st, i) => ({ kid: K.id, K, n: i + 1, st }))), H = BASE * 2 + (G.length - 1) * STEP, y = i => H - BASE - i * STEP;
+  let cur = G.findIndex(g => SL.isOpen(S, g.kid, g.n) && !SL.best(S, g.kid, g.n)); if (cur < 0) cur = G.length - 1; cur++;
+  $('stgUi').className = 'on'; const W = $('stgUi').clientWidth || 390, stones = G.slice(1).flatMap((_, i) => { const x0 = nodeX(i) * W / 100, y0 = y(i), x1 = nodeX(i + 1) * W / 100, y1 = y(i + 1), d = Math.hypot(x1 - x0, y1 - y0), g = 40, g1 = 52, u = Math.max(0, d - g - g1), n = 3, nx = -(y1 - y0) / d, ny = (x1 - x0) / d, ang = Math.atan2(x1 - x0, y0 - y1) * 180 / Math.PI;
     return Array.from({ length: n }, (_, j) => { const t = (g + u * (j + .5) / 3) / d, o = (j % 2 ? 7 : -7); return `<i class="sst ${i < cur - 1 ? 'on' : ''}" style="left:${x0 + (x1 - x0) * t + nx * o}px;top:${y0 + (y1 - y0) * t + ny * o}px;transform:translate(-50%,-50%) rotate(${ang + (j % 2 ? 8 : -8)}deg)"></i>` }) }).join('');
-  const nodes = L.map((st, i) => { const n = i + 1, b = SL.best(S, kid, n), open = SL.isOpen(S, kid, n), c = st.boss ? 'boss' : st.g ? 'guard' : '';
-    return `<div class="snode ${c} ${b ? 'done' : open ? 'cur' : 'lock'}" data-sn="${n}" style="left:${nodeX(i)}%;top:${y(i)}px"><b>${open ? (st.boss ? '👑' : st.g ? '⚔️' : SL.gNum(kid, n)) : '🔒'}</b>${st.g && open ? `<small>${SL.gNum(kid, n)}</small>` : ''}${st.mat ? `<span class="smat">${ITEMS[st.mat[0]].ic}</span>` : ''}<div class="sstar">${open ? starRow(b) : ''}</div></div>` }).join('');
-  $('stgUi').innerHTML = `<div class="stop">${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k-1">◀</span>` : ''}<span class="pill">${K.ic} ${K.name}${SL.kOpen(S, kid) ? '' : ' 🔒'}</span>${KINGDOMS.length > 1 ? `<span class="pill tap" data-sg="k1">▶</span>` : ''}<span class="pill">⭐ ${SL.stars(S, kid)}/${STAR_MAX(kid)}</span></div>
-    <div class="smap"><div class="spath" style="height:${H}px">${stones}${nodes}</div></div>
+  const nodes = G.map(({ kid, n, st }, i) => { const b = SL.best(S, kid, n), open = SL.isOpen(S, kid, n), c = st.boss ? 'boss' : st.g ? 'guard' : '';
+    return `<div class="snode ${c} ${b ? 'done' : open ? 'cur' : 'lock'}" data-k="${kid}" data-sn="${n}" style="left:${nodeX(i)}%;top:${y(i)}px"><b>${open ? (st.boss ? '👑' : st.g ? '⚔️' : SL.gNum(kid, n)) : '🔒'}</b>${st.g && open ? `<small>${SL.gNum(kid, n)}</small>` : ''}${st.mat ? `<span class="smat">${ITEMS[st.mat[0]].ic}</span>` : ''}<div class="sstar">${open ? starRow(b) : ''}</div></div>` }).join('');
+  let gi = 0; const bands = KINGDOMS.map((K, k) => { const len = STAGES[K.id].length, top = k === KINGDOMS.length - 1 ? 0 : y(gi + len) + STEP / 2, bot = k ? y(gi) + STEP / 2 : H, nxt = KINGDOMS[k + 1], c = K_BG[K.id] || '#8ccc5e', c2 = nxt ? K_BG[nxt.id] : '#bfe8ff', sy = y(gi) + (k ? STEP / 2 : 62), mx = k ? (nodeX(gi - 1) + nodeX(gi)) / 2 : 50, side = !k ? '' : mx > 50 ? 'left:14px;right:auto' : 'right:14px;left:auto';
+      gi += len; return `<div class="sband" style="top:${top}px;height:${bot - top}px;background:linear-gradient(to top,${c} 0,${c} 55%,${c2} 100%)"></div><div class="ksign" style="top:${sy}px;${side}"><span class="pill">${K.ic} ${K.name}${SL.kOpen(S, K.id) ? '' : ' 🔒'} · ⭐ ${SL.stars(S, K.id)}/${STAR_MAX(K.id)}</span></div>` }).join('');
+  const tot = KINGDOMS.reduce((a, K) => a + SL.stars(S, K.id), 0), totM = KINGDOMS.reduce((a, K) => a + STAR_MAX(K.id), 0);
+  $('stgUi').innerHTML = `<div class="smap"><div class="spath" style="height:${H}px">${bands}${stones}${nodes}</div></div><div class="sfoot"></div><div class="stop"><span class="pill">🗺️ ผจญภัย</span><span class="pill">⭐ ${tot}/${totM}</span></div>
     <div class="eback tap" data-sg="back"><b>◀</b>กลับ</div>`; /* ปุ่มกลับแถบล่างแบบเดียวกับร้าน (ผู้ออกแบบ 6 ธ.ค.) */
   if (scroll) { const m = $('stgUi').querySelector('.smap'); m.scrollTop = y(cur - 1) - m.clientHeight * .6 }
 }
 $('stgUi').addEventListener('click', e => {
-  const g = e.target.closest('[data-sg]'); if (g) { if (g.dataset.sg === 'back') return closeStages(); const i = KINGDOMS.findIndex(k => k.id === stg.kid), j = (i + +g.dataset.sg.slice(1) + KINGDOMS.length) % KINGDOMS.length; stg.kid = KINGDOMS[j].id; return drawStages(true) }
-  const nd = e.target.closest('[data-sn]'); if (!nd) return; const n = +nd.dataset.sn; if (!SL.isOpen(S, stg.kid, n)) { const K = KINGDOMS.find(k => k.id === stg.kid); return toast(n === 1 && K.need ? `🔒 ชนะบอสด่าน ${SL.gNum(...K.need)} ก่อน` : '🔒 ผ่านด่านก่อนหน้าก่อน') } stagePop(stg.kid, n);
+  const g = e.target.closest('[data-sg]'); if (g) { if (g.dataset.sg === 'back') return closeStages(); return }
+  const nd = e.target.closest('[data-sn]'); if (!nd) return; const n = +nd.dataset.sn, kid = nd.dataset.k; stg.kid = kid; if (!SL.isOpen(S, kid, n)) { const K = KINGDOMS.find(k => k.id === kid); return toast(n === 1 && K.need ? `🔒 ชนะบอสด่าน ${SL.gNum(...K.need)} ก่อน` : '🔒 ผ่านด่านก่อนหน้าก่อน') } stagePop(kid, n);
 });
 function stagePop(kid, n) {
   const st = STAGES[kid][n - 1], b = SL.best(S, kid, n), team = S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean), q0 = EL.preview(), M = ITEMS[st.mat[0]];

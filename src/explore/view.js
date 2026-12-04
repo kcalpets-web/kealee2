@@ -115,7 +115,7 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
 
   // แตะใกล้ของ (≤ 48px บนจอ) = เดินไปเอง · แตะที่ว่าง = ยกเลิก
   function tap(x, y) { let best = null, bd = 48; for (const c of near()) for (const it of c.items) { if (done.has(it.id) || it.t === 'mob') continue; const [a, b] = scr(it.x, .3, it.z), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = it } }
-    goal = best; if (best && busy && busy.it !== best) stopWork(); if (best) { setDest(null); return } const g = groundPt(x, y); if (g) { stopWork(); setDest(g) } }
+    goal = best; if (best && busy && busy.it !== best) stopWork(); if (best) { setDest(null); if (autoOn) { aTgt = best; aT = -20; skip.delete(best.id) } /* ออโต้เปิดอยู่: ของที่แตะมาก่อน (ผู้ออกแบบ 6 ธ.ค.) */ return } const g = groundPt(x, y); if (g) { stopWork(); setDest(g) } }
   const reach = it => it.t === 'res' ? 1.05 : it.t === 'chest' ? 1 : .75;
   function startWork(it) { goal = null; const d = document.createElement('div'); d.className = 'prog'; d.innerHTML = '<i></i>'; ui.appendChild(d); busy = { it, t: 0, sec: it.t === 'dig' ? DIG_SEC : RES[it.k][1], ring: d } }
   function stopWork() { if (!busy) return; busy.ring.remove(); busy.it.o.rotation.z = 0; busy = null }
