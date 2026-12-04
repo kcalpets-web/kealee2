@@ -267,7 +267,7 @@ function startBattle(enc, ctx, msg) {
   bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm })), { cap: 0 });
   bctx = ctx; ctx.left = BAT_SEC; bbusy = false; bbag = false;
   mode = 'battle'; bv.start(bat, run && run.kid); bv.setActive(true); resize(); $('batHud').classList.add('on');
-  toast(msg || (ctx.guard ? (FOES[enc[0].k] && FOES[enc[0].k].boss ? `👑 บอส! ชนะภายใน ${BAT_SEC / 60} นาที` : `⚔️ ตัวคุม! ชนะภายใน ${BAT_SEC / 60} นาที`) : `⭐ หัวหน้าด่าน ${enc.length} ตัว · ชนะภายใน ${ctx.cap} เทิร์น`)); runBattle();
+  toast(msg || (ctx.guard ? (FOES[enc[0].k] && FOES[enc[0].k].boss ? `👑 บอส! ชนะภายใน ${BAT_SEC / 60} นาที` : `⚔️ ตัวคุม! ชนะภายใน ${BAT_SEC / 60} นาที`) : `⭐ หัวหน้าด่าน ${enc.length} ตัว · ชนะภายใน ${BAT_SEC / 60} นาที`)); runBattle();
 }
 async function runBattle() {
   while (bat && !bat.over) {
@@ -328,8 +328,10 @@ function reviveAsk(capped) {
 async function endBattle() {
   const r = bat.over, c = bctx, capped = bat.capped;
   if (run && bat.units.some(u => u.side === 'a' && u.hp <= 0) && EL.ko(run)) toast('💔 มีน้องล้ม · ดาว 🛡️ รอดทุกตัว หลุดแล้ว');
-  if (r === 'win') { const sp = spoils(), was = run.q.map(EL.done); EL.win(run, c.kind === 'lead', sp.coin); if (c.kind === 'lead') ex.leadDown(); else ex.remove(c.id); exQuestToast(was);
-    toast(`🏆 ชนะ! +${sp.exp} EXP · +${sp.coin}🪙`); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')); save(S) }
+  if (r === 'win') { const lv0 = Object.fromEntries(S.pets.map(p => [p.id, p.lv])), sp = spoils(), was = run.q.map(EL.done); EL.win(run, c.kind === 'lead', sp.coin); if (c.kind === 'lead') ex.leadDown(); else ex.remove(c.id); exQuestToast(was);
+    toast(`🏆 ชนะ! +${sp.exp} EXP · +${sp.coin}🪙`); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')); save(S);
+    const lvU = bat.units.filter(u => u.side === 'a' && u.hp > 0 && u.pet != null && S.pets.some(p => p.id === u.pet && p.lv > lv0[u.pet])), onF = lvU.filter(u => bv.shown().includes(u.id)); /* เอฟเฟกต์เลเวลอัปน้องบนสนาม */
+    if (lvU.length) { for (const u of lvU) u.lv = S.pets.find(p => p.id === u.pet).lv; bv.refresh(); await bv.levelUp((onF[0] || lvU[0]).id) } }
   else if (r === 'flee') toast('🏃 หนีกลับมาแล้ว');
   else { toast(capped ? `⌛ หมดเวลา ${BAT_SEC / 60} นาทีแล้วยังไม่ชนะ` : '😵 ทีมหมดแรง'); await sleep(900);
     if (run && !run.rev && (S.inv.gem || 0) >= REVIVE_GEM && await reviveAsk(capped)) { run.rev = 1; S.inv.gem -= REVIVE_GEM; BL.revive(bat); bctx.left = BAT_SEC; bbusy = false; bv.start(bat, run.kid); save(S); hud(); toast(`💎 ฟื้นทีมแล้ว! สู้ต่อ ${BAT_SEC / 60} นาที`); return runBattle() } }
@@ -340,7 +342,7 @@ async function endBattle() {
 }
 // เลเวลอัป → ป๊อปอัปบอกของที่ปลดล็อกให้ซื้อในร้าน (ไม่ได้แจก · ผู้ออกแบบ 4 ธ.ค.)
 function lvUp(n) {
-  if (!n) return; hud(); const crossed = lv => lv > S.lv - n && lv <= S.lv, room = ROOM_COST.some(r => crossed(r.lv)), exp = !!F.expandCost(S) && crossed(F.expandLv(S)); /* ขยายฟาร์ม/ต่อห้องตามเลเวล (ผู้ออกแบบ 4 ธ.ค.) */
+  if (!n) return; hud(); if (mode === 'game' && view.lvFx) view.lvFx(); /* เอฟเฟกต์เลเวลอัปชาวสวน */ const crossed = lv => lv > S.lv - n && lv <= S.lv, room = ROOM_COST.some(r => crossed(r.lv)), exp = !!F.expandCost(S) && crossed(F.expandLv(S)); /* ขยายฟาร์ม/ต่อห้องตามเลเวล (ผู้ออกแบบ 4 ธ.ค.) */
   const got = newList(), furn = Object.entries(FURN).filter(([, f]) => crossed(f.lv) && !F.lockOf(S, f)); navBadge();
   if (!got.length && !furn.length && !room && !exp || modal.classList.contains('on')) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); if (got.length) toast(`🛒 ของใหม่ในร้าน ${got.length} ชิ้น`); if (exp) toast('🌾 ขยายฟาร์มได้แล้ว'); if (room) toast('🏠 ต่อเติมบ้านห้องใหม่ได้แล้ว'); return }
   const cell = (ic, nm, sub) => `<div class="cell"><span>${ic}</span><small>${nm}</small><small class="s">${sub}</small></div>`;

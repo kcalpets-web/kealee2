@@ -8,6 +8,7 @@ import * as F from './logic.js';
 import { part as P } from '../art/kit.js';
 
 import { farmerRig, animFarmer, ease, makeDust } from '../art/rig.js';
+import { createFx } from '../art/fx.js';
 const SPEED = 3.2, R = .22, SZ = .8; // ความเร็ว (ช่อง/วิ) · รัศมีชน · ขนาดตัวละคร (เล็กลง 20%)
 const rnd = (() => { let s = 3; return () => (s = s * 16807 % 2147483647) / 2147483647 })();
 
@@ -18,6 +19,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
   const rim = new THREE.DirectionalLight(0xc8e0ff, .6); rim.position.set(-4, 2, -3); scene.add(rim);
   const cam = new THREE.PerspectiveCamera(45, 1, .1, 140);
+  const efx = createFx(THREE, scene); /* เอฟเฟกต์เลเวลอัปชาวสวน */
   const world = new THREE.Group(), objs = new THREE.Group(); scene.add(world, objs);
   const nodes = new Map(); // id → {g, key}
   let builtSize = 0, farmer = null, farmerKey = '', wspd = 0;
@@ -289,6 +291,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   let badgeT = 0, cropT = 0;
   function update(dt) {
     const T = performance.now() / 1000, now = Date.now(); let moving = false;
+    efx.update(dt, cam);
     // เดินตามทาง: ค่อยๆ เร่งออกตัว · ผ่อนก่อนถึงปลายทาง (แบบ KEALEE)
     if (path && path.length) {
       const [tx, tz] = path[0], gx = tx + .5, gz = tz + .5, dx = gx - pos.x, dz = gz - pos.y, L = Math.hypot(dx, dz);
@@ -320,7 +323,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   return {
     setActive: b => { active = b; if (!b) { hideTools(); for (const b2 of badges.values()) b2.style.display = 'none' } }, get zoom() { return zoom }, get camTarget() { return [camT.x, camT.z] }, scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo, showTools, hideTools, setExpand,
     setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile, tileAt: (x, y) => groundAt(x, y),
-    toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], farmerTile: () => [Math.floor(pos.x), Math.floor(pos.y)], petCount: () => petObjs.length, teleport: (x, z) => { pos.set(x, z); path = null },
+    toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], lvFx: () => efx.play('levelUp', new THREE.Vector3(pos.x, 0, pos.y), 1.3), farmerTile: () => [Math.floor(pos.x), Math.floor(pos.y)], petCount: () => petObjs.length, teleport: (x, z) => { pos.set(x, z); path = null },
     pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },
     clearOverlay: () => { for (const b of badges.values()) b.remove(); badges.clear() },
   };
