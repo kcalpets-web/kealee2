@@ -131,7 +131,7 @@ function startGame() {
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
-  penTick(1); { const n = S.objs.filter(CR.isStation).reduce((a, o) => a + CR.ready(o), 0); if (n) toast(`🔨🍳 ทำเสร็จ ${n} ชิ้น แตะโต๊ะเพื่อเก็บ`) }
+  { const r = PN.clean(S); if (r) { save(S); toast(`🐾 คืนอาหารในรางคอก ${r} ชิ้นเข้าคลังแล้ว (คอกเป็นที่พักน้องอย่างเดียว)`) } } { const n = S.objs.filter(CR.isStation).reduce((a, o) => a + CR.ready(o), 0); if (n) toast(`🔨🍳 ทำเสร็จ ${n} ชิ้น แตะโต๊ะเพื่อเก็บ`) }
   seenInit();   PL.ensure(S); if (!S.pets.length) { save(S); return starterPick() } // เซฟเก่าที่ยังไม่มีสัตว์ → เลือกตัวแรก
   view.setActive(true); migrateAdv();
 }
@@ -781,31 +781,22 @@ function petInfo(id) {
       const r = PL.upgrade(S, p.id); if (!r) return toast(`🧩 เศษ${petName(p)}ไม่พอ (ต้องใช้ ${UP_SHARD})`); after(); toast(r === 'border' ? `🎉 ${petName(p)} เลื่อนเป็นขอบ${BORDER[p.b].name}! เลเวลสูงสุด ${capOf(p)}` : `★ ${petName(p)} ได้ดาว ${p.st}/${STARS} · พลัง +5%`); return petInfo(id) }
   });
 }
-// ---------- 🐾 คอกสัตว์ (ผู้ออกแบบ 4 ธ.ค.): คอกละ 5 ตัว · รางอาหาร · ทุก 10 นาทีกินตัวละ 1 ชิ้น (src/pen/logic.js) ----------
-function penTick(boot) {
-  if (!S || !S.objs.some(o => o.k === 'pen')) return; const r = PN.tick(S); if (!r.ate) return;
-  view && view.sync(); if (boot) toast(`🐾 น้องในคอกกินอาหารไป ${r.ate} ชิ้น`); for (const u of r.ups) { const p = S.pets.find(q => q.id === u.id); p && toast(`⭐ ${petName(p)} Lv ${u.lv}!`) } after(); if (r.pup) lvUp(r.pup);
-}
+// ---------- 🐾 คอกสัตว์ = ที่พักน้อง (ผู้ออกแบบ 6 ธ.ค.): ขยาย 10/15/20 ตัว · ประตูเปิดให้เดินเล่น · ป้อนอาหารโดยแตะน้อง (src/pen/logic.js) ----------
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function penPop(id) {
-  PN.clean(S); PN.tick(S); const o = S.objs.find(q => q.id === id); if (!o) return close(); PN.prep(o); view.sync();
-  const cap = PN.penCap(o), upC = PN.upCost(o), n = PN.troughN(o), slots = Array.from({ length: cap }, (_, i) => o.pets[i]).map(pid => { const p = pid != null && S.pets.find(q => q.id === pid);
+  PN.clean(S); const o = S.objs.find(q => q.id === id); if (!o) return close(); PN.prep(o); view.sync();
+  const cap = PN.penCap(o), upC = PN.upCost(o), slots = Array.from({ length: cap }, (_, i) => o.pets[i]).map(pid => { const p = pid != null && S.pets.find(q => q.id === pid);
     return p ? `<div class="it pit${S.team.includes(p.id) ? ' on' : ''}" data-pfeed="${p.id}" style="border-color:${BORDER[p.b || 0].col}">${S.team.includes(p.id) ? '<em class="tm">✓ ทีม</em>' : ''}<b>${pic(p.sp, 40)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${capOf(p)}</small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>`
       : `<div class="it pit empty" data-padd>＋<small>ย้ายน้องมา</small></div>` }).join('');
-  const foods = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) + (o.food[k] || 0) > 0).map(([k, f]) => { const have = S.food[k] || 0, inT = o.food[k] || 0;
-    return `<div class="pfood"><span class="ic">${f.ic}</span><div style="flex:1;text-align:left"><b>${f.name}</b><div class="s">ในราง ${inT} · คลัง ${have} · +${f.exp} EXP</div></div><div class="btn ${have && n < PN.TROUGH_MAX ? '' : 'off'}" data-pf1="${k}">＋1</div><div class="btn ${have && n < PN.TROUGH_MAX ? 'gold' : 'off'}" data-pfa="${k}">ทั้งหมด</div></div>` }).join('');
   pop(`<h2>🐾 คอกสัตว์ ขั้น ${(o.lv || 0) + 1} <span class="s">${o.pets.length}/${cap} ตัว</span></h2>
     <div style="display:flex;gap:6px;margin-top:6px"><div class="btn ${o.open ? 'gold' : 'blue'}" data-gate style="flex:1">${o.open ? '🚪 ปิดประตู (เรียกน้องกลับ)' : '🚪 เปิดประตู (น้องออกไปเดินเล่น)'}</div></div>
     <div class="pgrid pen">${slots}</div>
     ${upC ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขยายคอก → ${PN.PEN_CAPS[(o.lv || 0) + 1]} ตัว</b><div class="s">${cost(upC)}</div></div><div class="btn ${F.canPay(S, upC) ? 'gold' : 'off'}" data-pup>ขยาย</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขยายคอกสูงสุดแล้ว</div>'}
-    <div class="trough"><b>🥕 รางอาหาร ${n}/${PN.TROUGH_MAX}</b><div class="s">${n && o.pets.length ? `มื้อถัดไปอีก ${mmss(PN.nextMeal(o))} · กินตัวละ 1 ชิ้นทุก 10 นาที (ปิดเกมก็กิน)` : 'เติมอาหาร แล้วน้องในคอกจะกินเองทุก 10 นาที'}</div>${foods || '<div class="s" style="margin-top:6px">ไม่มีอาหารในคลัง · ทำที่ 🍳 โต๊ะครัว หรือซื้อที่ 🛒 ร้าน</div>'}</div>
     <div class="s" style="text-align:center;margin-top:6px">แตะน้อง = ป้อนอาหาร · น้องทุกตัวอยู่ในคอก · คอกเต็ม = น้องใหม่กลายเป็น 🧩 เศษ</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     if (e.target.closest('[data-gate]')) { PN.setGate(S, id, !o.open); after(); view.sync(); toast(o.open ? '🚪 เปิดประตูแล้ว น้องออกไปเดินเล่น · แตะน้องเพื่อป้อนอาหาร' : '🚪 ปิดประตู น้องกลับเข้าคอก'); return penPop(id) }
     if (e.target.closest('[data-pup]')) { if (!PN.upgrade(S, id)) return toast('ของไม่พอ: ' + cost(upC)); after(); view.sync(); toast(`⬆ ขยายคอกแล้ว! จุ ${PN.penCap(o)} ตัว`); return penPop(id) }
     const fp = e.target.closest('[data-pfeed]'); if (fp) return feedPop(+fp.dataset.pfeed, () => penPop(id));
     if (e.target.closest('[data-padd]')) return penPick(id);
-    const f1 = e.target.closest('[data-pf1]'), fa = e.target.closest('[data-pfa]'), fk = (f1 || fa) && (f1 || fa).dataset[f1 ? 'pf1' : 'pfa'];
-    if (fk) { if (!(S.food[fk] > 0)) return toast(`ไม่มี${FOODS[fk].name}ในคลัง`); if (!PN.fill(S, id, fk, f1 ? 1 : 999)) return toast('รางเต็มแล้ว'); after(); view.sync(); return penPop(id) }
   });
 }
 function penPick(id) {
@@ -1001,7 +992,7 @@ function loop(now) {
   if (mode === 'battle' && bv) { bv.update(dt); bv.render(); batTick(dt) }
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
   else if (mode === 'home' && home) { home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
-  else if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); penTick(); save(S) } }
+  else if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
 addEventListener('resize', resize);

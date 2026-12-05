@@ -128,9 +128,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
       if (q.wait > 0) { q.wait -= dt; if (!(q.hop > 0)) q.o.position.y = q.eat ? Math.abs(Math.sin(T * 8 + q.i)) * .04 : 0; continue }
       q.eat = 0;
       if (!q.tgt) { const b = q.box;
-        if (!b.out) { const food = Object.values(b.o.food || {}).some(v => v > 0);
-          if (food && Math.random() < .35) { q.tgt = [b.tr[0] + (Math.random() - .5) * .5, b.tr[1] + .05]; q.toEat = 1 } else { q.tgt = [b.cx + (Math.random() - .5) * 2.1, b.cz + (Math.random() - .5) * 2.1]; q.toEat = 0 }
-          continue }
+        if (!b.out) { q.tgt = [b.cx + (Math.random() - .5) * 2.1, b.cz + (Math.random() - .5) * 2.1]; q.toEat = 0; continue }
         /* ออกมาเดินเล่น: สุ่มเดินรอบตัว · ไกลคอกเกิน 7 ช่อง = เดินกลับมาทางคอก */
         const far = Math.hypot(q.p.x - b.gate[0], q.p.y - b.gate[1]) > 7, bx = far ? b.gate[0] : q.p.x, bz = far ? b.gate[1] : q.p.y, x = Math.floor(bx + (Math.random() - .5) * 5), z = Math.floor(bz + (Math.random() - .5) * 5);
         if (F.walkable(S(), x, z)) { q.tgt = [x + .5, z + .5]; q.toEat = 0 } else q.wait = .4; continue }

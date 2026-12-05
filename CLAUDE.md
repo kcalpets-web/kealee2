@@ -40,7 +40,7 @@ src/pets/logic.js     ตรรกะสัตว์ (ไม่มีภาพ):
 src/art/kit.js        ชุดรูปทรง + ชิ้นส่วนสำเร็จรูป + model() รวมเป็นก้อนเดียว · ลายแบบ ข.: สี toon + เส้นขอบเข้ม (setLineRes)
 src/art/models.js     โมเดลทุกชิ้นในเกม (ชาวสวน บ้าน ผัก ...) + แคช · src/art/k3.js = อาณาจักร 3 + ของ Lv 21–30
 src/art/rig.js        ชาวสวนแบบมีข้อต่อ (หัว แขน ขา) + ท่าเดินแบบ KEALEE (เร่ง/ผ่อน · ขาแกว่ง แขนสวน · เอน · เด้ง · หายใจ · ท่าทำงาน) · ใช้ในฟาร์ม ในบ้าน แผนที่ · ดูท่า tools/art/walk.html
-src/pen/logic.js      🐾 คอกสัตว์ (ไม่มีภาพ): น้องทุกตัวอยู่ในคอก (รวมทีม · คอกแรกฟรี) · 10/15/20 ตัว (upgrade) · ประตู setGate (เปิด = เดินเล่นในฟาร์ม · แตะน้อง = ป้อน) · house/homeless · migrate (เซฟเก่า → คอกฟรี) · รางอาหาร tick ทุก 10 นาที
+src/pen/logic.js      🐾 คอกสัตว์ (ไม่มีภาพ): น้องทุกตัวอยู่ในคอก (รวมทีม · คอกแรกฟรี) · 10/15/20 ตัว (upgrade) · ประตู setGate (เปิด = เดินเล่นในฟาร์ม · แตะน้อง = ป้อน) · house/homeless · migrate (เซฟเก่า → คอกฟรี) · คอก = ที่พักน้องอย่างเดียว (ไม่มีรางอาหาร · อาหารค้างในรางเซฟเก่าคืนคลังใน clean)
                       คอกเต็ม = น้องใหม่เป็นเศษ (pets/logic room) · ผักดิบป้อนได้ (CROPS.exp = เมล็ด/2)
 src/data/craft.js     🔨 สูตร (RECIPES · WB_Q · STATION: อาหาร = 🍳 โต๊ะครัว kitchen · วัตถุดิบ = 🔨 โต๊ะช่าง) · src/craft/logic.js ตรรกะ: enqueue · ready · collect · cancelLast · recipesOf
 src/art/kitchen.js    โมเดลโต๊ะครัว + คอก 3 ขั้น/ประตู (penParts) · ดูภาพ tools/art/kitchen.html
