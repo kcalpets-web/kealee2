@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.27.8';
+export const VER = '0.27.9';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -44,9 +44,13 @@ export const ITEMS = {
 export const PEN_CAPS = [10, 15, 20], PEN_UP = [{ wood: 60, stone: 30, coin: 800 }, { plank: 10, brick: 10, coin: 2500 }];
 export const penCap = o => PEN_CAPS[o.lv || 0];
 // 💰 ราคา (ผู้ออกแบบ 6 ธ.ค.): ของตกแต่ง Lv 1–11 เหรียญ ×2 · Lv 13–30 ×1.5 · ของที่ใช้เล่น (แปลง คอก โต๊ะช่าง ยุ้ง) คงเดิม
-// 🏚️ ยุ้ง (ผู้ออกแบบ 6 ธ.ค.): ความจุรวมทุกยุ้ง (นับผัก + วัตถุดิบ · ไม่นับ 🪙 💎 อาหารน้อง) · ขยาย 2 ขั้น · ยุ้งแรกฟรี
-export const GRAN_CAPS = [300, 500, 800], GRAN_UP = [{ plank: 10, brick: 6, coin: 600 }, { plank: 20, brick: 15, coin: 2000 }];
-export const granCap = o => GRAN_CAPS[o.lv || 0];
+// ที่เก็บของ (ผู้ออกแบบ 6 ธ.ค.): 🏚️ ยุ้ง = ผัก · 🏭 โรงงานและคลัง = วัตถุดิบ (ไม้ หิน หญ้าแห้ง ไม้แผ่น อิฐ เชือก …) · ไม่นับ 🪙 💎 อาหารน้อง
+// ความจุรวมทุกหลังชนิดเดียวกัน · ขยายหลังละ 2 ขั้น · ได้ฟรีอย่างละ 1 หลังตอนเริ่ม · หลังสุดท้ายเก็บ/รื้อไม่ได้
+export const STORES = {
+  granary: { caps: [200, 350, 500], up: [{ wood: 40, plank: 6, coin: 500 }, { plank: 15, brick: 10, coin: 1800 }] },
+  shed: { caps: [300, 500, 800], up: [{ plank: 10, brick: 6, coin: 600 }, { plank: 20, brick: 15, coin: 2000 }] },
+};
+export const storeCap = o => STORES[o.k].caps[o.lv || 0];
 // ยุ้งเต็ม: ของจากด่าน/เคลียร์ของ/ตัดต้นไม้ที่เกิน → ขายเป็นเหรียญอัตโนมัติ (ผักใช้ราคาขาย · วัตถุดิบใช้ราคานี้)
 export const MAT_VAL = { wood: 3, stone: 3, fiber: 1, plank: 12, brick: 12, rope: 8, clay: 4, reed: 4, hardwood: 8, mushroom: 6 };
 export const BUILD = {
@@ -78,7 +82,7 @@ export const BUILD = {
   totem: { name: 'เสาโทเท็ม', ic: '🗼', w: 1, d: 1, cost: { hardwood: 16, plank: 8, coin: 3800 }, lv: 27, cat: 'deco' },
   glowTree: { name: 'ต้นไม้เรืองแสง', ic: '🎄', w: 2, d: 2, cost: { hardwood: 30, mushroom: 20, coin: 9000 }, lv: 30, cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
-  workbench: { name: 'โต๊ะช่าง', ic: '🔨', w: 2, d: 1, cost: { wood: 12, stone: 6 }, lv: 4, cat: 'farm' },
+  shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm' }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
   granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm' }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 1, cat: 'farm' }, /* คอกแรกฟรีตอนเริ่มเกม */
   house: { name: 'บ้าน', ic: '🏡', w: 3, d: 3, fixed: 1, cat: 'farm' },

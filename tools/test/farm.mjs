@@ -4,8 +4,8 @@ import { CROPS, QUESTS, BUILD } from '../../src/data/farm.js';
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
-ok(s.objs.length === 8 && s.objs.some(o => o.k === 'pen') && s.objs.some(o => o.k === 'granary') && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 4 คอกฟรี 1 ยุ้งฟรี 1 · สิ่งกีดขวาง 22 (ไม่มีรังฟักไข่)');
-const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 4 + 9 + 4 + 22, 'ไม่มีของซ้อนกัน');
+ok(s.objs.length === 9 && s.objs.some(o => o.k === 'pen') && s.objs.some(o => o.k === 'granary') && s.objs.some(o => o.k === 'shed') && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 4 คอก ยุ้ง โรงงาน ฟรี · สิ่งกีดขวาง 22');
+const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 4 + 9 + 4 + 4 + 22, 'ไม่มีของซ้อนกัน');
 // เคลียร์หญ้า 3
 for (const d of s.debris.filter(d => d.k === 'weed').slice(0, 3)) F.clearDebris(s, d.id);
 ok(F.claimQuest(s), 'เควส 1 เคลียร์หญ้า');
@@ -68,12 +68,15 @@ ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.
   F.useLay(S3, 1); ok(!S3.store.plot && pl.crop === 'carrot' && cnt() === n0, 'แบบ 2 ดึงแปลงจากคลังกลับมา · ของไม่หาย ไม่งอก');
   ok(F.occupancy(S3).size === S3.objs.reduce((a, o) => a + F.foot(o).length, 0) + S3.debris.length, 'สลับแล้วไม่ทับกัน');
   ok(F.useLay(S3, 0) && house.x === hx && cnt() === n0, 'สลับไปมา ของครบ'); }
-console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚️ ยุ้ง: ความจุ (ผู้ออกแบบ 6 ธ.ค.)
-{ const g = F.newFarm('ยุ้ง', {}, () => .5); g.debris.splice(0); g.inv = { coin: 0, gem: 0, wood: 290 }; const G = F.granaries(g)[0];
-  ok(F.capacity(g) === 300 && F.stored(g) === 290 && F.space(g) === 10, 'ยุ้งแรกฟรี จุ 300 · นับวัตถุดิบ (ไม่นับเหรียญ)');
-  const st = F.stash(g, { wood: 15, coin: 5 }); ok(g.inv.wood === 300 && st.sold === 5 * 3 && g.inv.coin === 5 + 15, 'เกินความจุ = ขายเป็นเหรียญอัตโนมัติ (ไม้ชิ้นละ 3)');
-  const p = g.objs.find(o => o.k === 'plot'); p.crop = 'carrot'; p.at = 0; ok(F.harvest(g, p.id).full && p.crop === 'carrot', 'ยุ้งเต็ม = ผักค้างในแปลง');
-  g.inv.plank = 30; g.inv.brick = 30; g.inv.coin = 9999; g.inv.wood = 0; ok(F.granUpgrade(g, G.id) && F.capacity(g) === 500 && F.granUpgrade(g, G.id) && F.capacity(g) === 800 && !F.granUpCost(G), 'ขยายยุ้ง 300 → 500 → 800');
-  ok(!F.remove(g, G.id) && !F.store(g, G.id), 'ยุ้งหลังสุดท้ายเก็บ/รื้อไม่ได้');
-  const o = F.newFarm('เก่า', {}); o.objs = o.objs.filter(q => q.k !== 'granary'); delete o.granv; ok(F.migGranary(o) === 1 && F.granaries(o).length === 1 && F.migGranary(o) === 0, 'เซฟเก่า: ได้ยุ้งฟรี 1 หลัง (ครั้งเดียว)') }
+console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚️ ยุ้ง (ผัก) + 🏭 โรงงานและคลัง (วัตถุดิบ): ความจุแยกกัน (ผู้ออกแบบ 6 ธ.ค.)
+{ const g = F.newFarm('ยุ้ง', {}, () => .5); g.debris.splice(0); g.inv = { coin: 0, gem: 0, wood: 290, carrot: 195 }; const G = F.granaries(g)[0], H = F.stores(g, 'shed')[0];
+  ok(G && H && F.capacity(g, 'granary') === 200 && F.capacity(g, 'shed') === 300 && F.space(g, 'shed') === 10 && F.space(g, 'granary') === 5, 'เริ่มเกม: ยุ้งฟรี (ผัก 200) + โรงงานฟรี (วัตถุดิบ 300) · ไม่นับเหรียญ');
+  const st = F.stash(g, { wood: 15, carrot: 2, coin: 5 }); ok(g.inv.wood === 300 && g.inv.carrot === 197 && st.sold === 5 * 3 && g.inv.coin === 20, 'วัตถุดิบเกิน = ขายเป็นเหรียญ (ไม้ชิ้นละ 3) · ผักยังเข้ายุ้งได้');
+  g.inv.carrot = 200; const p = g.objs.find(o => o.k === 'plot'); p.crop = 'carrot'; p.at = 0; ok(F.harvest(g, p.id).full === 'granary' && p.crop === 'carrot', 'ยุ้งเต็ม = ผักค้างในแปลง');
+  g.inv.wood = 0; g.inv.plank = 30; g.inv.brick = 30; g.inv.coin = 9999; ok(F.storeUpgrade(g, H.id) && F.capacity(g, 'shed') === 500 && F.storeUpgrade(g, H.id) && F.capacity(g, 'shed') === 800 && !F.storeUpCost(H), 'ขยายโรงงาน 300 → 500 → 800');
+  g.inv.wood = 99; g.inv.plank = 6; ok(F.storeUpgrade(g, G.id) && F.capacity(g, 'granary') === 350, 'ขยายยุ้ง 200 → 350');
+  ok(!F.remove(g, G.id) && !F.store(g, G.id) && !F.remove(g, H.id), 'ยุ้ง/โรงงานหลังสุดท้ายเก็บ/รื้อไม่ได้');
+  const o = F.newFarm('เก่า', {}); o.objs = o.objs.filter(q => q.k !== 'granary' && q.k !== 'shed'); delete o.granv; delete o.shedv; o.debris.splice(0);
+  o.objs.push({ id: ++o.seq, k: 'workbench', x: -5, z: 3, r: 0, q: [{ r: 'plank', end: 5 }] }); o.store = { workbench: 1 };
+  ok(F.migStores(o) && F.granaries(o).length === 1 && F.stores(o, 'shed').length === 1 && F.stores(o, 'shed')[0].q.length === 1 && o.store.shed === 1 && !o.objs.some(q => q.k === 'workbench') && F.migStores(o) === 0, 'เซฟเก่า: ยุ้งฟรี · โต๊ะช่าง → โรงงาน (คิวไม่หาย) · ครั้งเดียว') }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

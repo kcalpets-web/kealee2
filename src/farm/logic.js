@@ -1,8 +1,8 @@
 // KEALEE FARM · ตรรกะฟาร์ม (ไม่มีภาพ · ทดสอบใน node ได้)
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
 import { RECIPES } from '../data/craft.js';
-export { GRAN_CAPS } from '../data/farm.js';
-import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, GRAN_UP, granCap, MAT_VAL } from '../data/farm.js';
+export { STORES } from '../data/farm.js';
+import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, STORES, storeCap, MAT_VAL } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -36,7 +36,7 @@ export function newFarm(name, look, rnd = Math.random) {
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
   for (const [x, z] of [[-3, 0], [-2, 0], [-3, 1], [-2, 1]]) add(s, 'plot', x, z, 0);
-  add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */ addFree(s, 'granary', 3, -5); s.granv = 1; /* 🏚️ ยุ้งแรกฟรี (ข้างกล่องขายของ) */
+  add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); s.granv = s.shedv = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
 }
@@ -89,7 +89,7 @@ export function move(s, id, x, z, r) {
 }
 // คอกสัตว์ถูกเก็บ/รื้อ → อาหารในรางคืนกระเป๋า · น้องออกจากคอก (ดู src/pen/logic.js)
 function unpen(s, o) {
-  if ((o.k === 'workbench' || o.k === 'kitchen') && o.q) { /* โต๊ะช่าง: เสร็จแล้ว → ของเข้ากระเป๋า · ยังไม่เสร็จ → คืนวัตถุดิบ */ const now = Date.now(); s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], done = j.end <= now; for (const [k, v] of Object.entries(done ? R.out : R.in)) { if (done && !ITEMS[k]) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v } } delete o.q; return }
+  if ((o.k === 'workbench' || o.k === 'kitchen' || o.k === 'shed') && o.q) { /* โต๊ะช่าง: เสร็จแล้ว → ของเข้ากระเป๋า · ยังไม่เสร็จ → คืนวัตถุดิบ */ const now = Date.now(); s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], done = j.end <= now; for (const [k, v] of Object.entries(done ? R.out : R.in)) { if (done && !ITEMS[k]) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v } } delete o.q; return }
   if (o.k !== 'pen') return; s.food = s.food || {}; for (const [k, v] of Object.entries(o.food || {})) s.food[k] = (s.food[k] || 0) + v; delete o.food; delete o.pets; delete o.t }
 // เซฟเก่า (v0.27.0–0.27.6): โต๊ะครัวนอกบ้าน → 🏚️ ยุ้ง (ที่เดิม ถ้าไม่พอวางใกล้ๆ ไม่มีที่ = เข้าคลังของ) · คืนจำนวนที่เปลี่ยน
 export function migKitchen(s) {
@@ -105,7 +105,7 @@ export function remove(s, id) {
 }
 // ---------- จัดฟาร์ม: เก็บเข้าคลังของตกแต่ง (ไม่คืนเงิน) แล้ววางกลับได้ฟรี ----------
 // s.store = { kind: จำนวน } · แปลงที่มีผัก/รังที่มีไข่ เก็บไม่ได้ · ของ fixed (บ้าน กล่องขาย) ย้ายได้แต่เก็บไม่ได้
-export const lastGran = (s, o) => o && o.k === 'granary' && granaries(s).length <= 1; /* ยุ้งหลังสุดท้ายเก็บ/รื้อไม่ได้ */
+export const lastGran = (s, o) => o && !!STORES[o.k] && stores(s, o.k).length <= 1; /* ยุ้ง/โรงงานหลังสุดท้ายเก็บ/รื้อไม่ได้ */
 export function canStore(o) { return o && !o.deb && !BUILD[o.k].fixed && !o.crop && !o.egg }
 export function store(s, id) {
   const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!canStore(o) || lastGran(s, o)) return false;
@@ -143,22 +143,30 @@ export function useLay(s, n, extra = []) { /* extra = ของที่ยก�
 }
 // ---------- 🏚️ ยุ้ง: ความจุ (ผู้ออกแบบ 6 ธ.ค.) ----------
 export const counted = k => k !== 'coin' && k !== 'gem' && !!ITEMS[k];
-export const stored = s => Object.entries(s.inv).reduce((a, [k, v]) => a + (counted(k) ? v || 0 : 0), 0);
-export const granaries = s => s.objs.filter(o => o.k === 'granary');
-export const capacity = s => granaries(s).reduce((a, o) => a + granCap(o), 0);
-export const space = s => Math.max(0, capacity(s) - stored(s));
+export const binOf = k => CROPS[k] ? 'granary' : 'shed'; /* ผัก → ยุ้ง · อื่นๆ → โรงงานและคลัง */
+export const stores = (s, b) => s.objs.filter(o => o.k === b);
+export const granaries = s => stores(s, 'granary');
+export const capacity = (s, b) => stores(s, b).reduce((a, o) => a + storeCap(o), 0);
+export const storedIn = (s, b) => Object.entries(s.inv).reduce((a, [k, v]) => a + (counted(k) && binOf(k) === b ? v || 0 : 0), 0);
+export const space = (s, b) => Math.max(0, capacity(s, b) - storedIn(s, b));
 export const valOf = k => CROPS[k] ? CROPS[k].sell : MAT_VAL[k] || 1;
-// เก็บเข้ายุ้ง: ส่วนที่เกินความจุ → ขายเป็นเหรียญให้เลย · คืน { sold, over }
+// เก็บเข้ายุ้ง/คลัง: ส่วนที่เกินความจุ → ขายเป็นเหรียญให้เลย · คืน { sold, over }
 export function stash(s, items = {}) {
-  let room = space(s), sold = 0; const over = {};
-  for (const [k, v] of Object.entries(items)) { if (!counted(k)) { s.inv[k] = (s.inv[k] || 0) + v; continue }
-    const keep = Math.min(v, room); room -= keep; s.inv[k] = (s.inv[k] || 0) + keep; if (v > keep) { over[k] = v - keep; sold += (v - keep) * valOf(k) } }
+  const room = { granary: space(s, 'granary'), shed: space(s, 'shed') }; let sold = 0; const over = {};
+  for (const [k, v] of Object.entries(items)) { if (!counted(k)) { s.inv[k] = (s.inv[k] || 0) + v; continue } const b = binOf(k);
+    const keep = Math.min(v, room[b]); room[b] -= keep; s.inv[k] = (s.inv[k] || 0) + keep; if (v > keep) { over[k] = v - keep; sold += (v - keep) * valOf(k) } }
   if (sold) s.inv.coin = (s.inv.coin || 0) + sold; return { sold, over };
 }
-export const granUpCost = o => GRAN_UP[o.lv || 0] || null;
-export function granUpgrade(s, id) { const o = granaries(s).find(q => q.id === id), c = o && granUpCost(o); if (!c || !pay(s, c)) return false; o.lv = (o.lv || 0) + 1; return true }
-// เซฟเก่าที่ไม่มียุ้ง → ยุ้งฟรี 1 หลัง
-export function migGranary(s) { if (s.granv) return 0; s.granv = 1; if (granaries(s).length) return 0; if (addFree(s, 'granary', -5, -3)) return 1; s.store = s.store || {}; s.store.granary = (s.store.granary || 0) + 1; return 1 }
+export const storeUpCost = o => (STORES[o.k] && STORES[o.k].up[o.lv || 0]) || null;
+export function storeUpgrade(s, id) { const o = s.objs.find(q => q.id === id), c = o && storeUpCost(o); if (!c || !pay(s, c)) return false; o.lv = (o.lv || 0) + 1; return true }
+// เซฟเก่า: ยุ้งฟรี · โต๊ะช่าง → 🏭 โรงงานและคลัง (ที่เดิม · คิวไม่หาย) · ไม่มีโรงงานก็ได้ฟรี
+export function migStores(s) {
+  let n = 0; for (const o of s.objs.filter(q => q.k === 'workbench')) { o.k = 'shed'; const at = canPlace(s, 'shed', o.x, o.z, 0, o) ? [o.x, o.z] : nearFree(s, 'shed', o.x, o.z, 0); o.r = 0;
+    if (at) { o.x = at[0]; o.z = at[1] } else { s.objs.splice(s.objs.indexOf(o), 1); unpen(s, { ...o, k: 'workbench' }); s.store = s.store || {}; s.store.shed = (s.store.shed || 0) + 1 } n++ }
+  if (s.store && s.store.workbench) { s.store.shed = (s.store.shed || 0) + s.store.workbench; delete s.store.workbench; n++ }
+  for (const [b, f, x, z] of [['granary', 'granv', 3, -5], ['shed', 'shedv', -5, -5]]) { if (s[f]) continue; s[f] = 1; if (stores(s, b).length || (s.store || {})[b]) continue; n++; if (!addFree(s, b, x, z)) { s.store = s.store || {}; s.store[b] = (s.store[b] || 0) + 1 } }
+  return n;
+}
 export function clearDebris(s, id) {
   const i = s.debris.findIndex(q => q.id === id), d = s.debris[i]; if (!d) return null;
   s.debris.splice(i, 1); const D = DEBRIS[d.k], st = stash(s, D.give); stat(s, 'clear'); if (d.k !== 'weed') stat(s, 'clearHard');
@@ -174,7 +182,7 @@ export function plant(s, id, crop, now = Date.now()) {
   o.crop = crop; o.at = now; stat(s, 'plant'); return true;
 }
 export function harvest(s, id, now = Date.now()) {
-  const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null; if (space(s) < 1) return { full: 1 }; /* ยุ้งเต็ม = ผักค้างในแปลง */
+  const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null; if (space(s, 'granary') < 1) return { full: 'granary' }; /* ยุ้งเต็ม = ผักค้างในแปลง */
   const c = o.crop; delete o.crop; delete o.at; give(s, { [c]: 1 }); stat(s, 'harvest');
   return { crop: c, up: gainXp(s, CROPS[c].xp) };
 }

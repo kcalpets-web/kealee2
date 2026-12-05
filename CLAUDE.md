@@ -19,7 +19,7 @@ sw.js                 ออฟไลน์ (scope ./) · เปลี่ยน 
 src/data/farm.js      ตัวเลขฟาร์ม (VER · ผัก · สิ่งก่อสร้าง · สิ่งกีดขวาง · เควส · ขนาดฟาร์ม)
 src/core/save.js      เซฟ/โหลด (แยกตามผู้เล่น: Guest / g_<uid>)
 src/core/cloud.js     เข้าสู่ระบบ Google + เซฟคลาวด์ (Firebase hello-54c01 ร่วมกับเป็นสุข · เอกสาร kealeefarm/{uid})
-src/farm/logic.js     ตรรกะฟาร์ม (ไม่มีภาพ): วาง/ย้าย/เก็บ · ปลูก/เก็บ/ขาย · ขยาย · หาทางเดิน · 🏚️ ยุ้ง: capacity/stored/space · stash (ของที่เกิน = ขายเป็นเหรียญ) · harvest เต็ม = {full} · granUpgrade · lastGran · migGranary
+src/farm/logic.js     ตรรกะฟาร์ม (ไม่มีภาพ): วาง/ย้าย/เก็บ · ปลูก/เก็บ/ขาย · ขยาย · หาทางเดิน · ที่เก็บ (STORES): 🏚️ ยุ้ง granary = ผัก · 🏭 โรงงานและคลัง shed = วัตถุดิบ · binOf/storedIn/capacity/space(s,b) · stash (เกิน = ขายเป็นเหรียญ) · harvest เต็ม = {full} · storeUpgrade · lastGran · migStores (โต๊ะช่าง → shed)
 src/farm/view.js      ฉาก 3D ฟาร์ม · แตะเดิน · ลากเลื่อนฉาก · สองนิ้วซูม · โหมดสร้าง · เลือกแปลงขยาย
 src/data/battle.js    ต่อสู้: ธาตุแพ้ทาง · ค่าพลังสัตว์ · สกิล 4 (คูลดาวน์ ไม่มี MP) · ศัตรู · ตัวคุมพื้นที่ · รางวัล
 src/battle/logic.js   ตรรกะต่อสู้ 1 ต่อ 1 turn-based (ไม่มีภาพ): ลำดับตามความเร็ว · สกิล · เปลี่ยนตัว (🎒) · ล้มแล้วเลือกตัวต่อไป · AI/ออโต้ · หนี · เพดานเทิร์น (cap) · ไม่มีฟื้นเลือด
@@ -42,8 +42,8 @@ src/art/models.js     โมเดลทุกชิ้นในเกม (ช�
 src/art/rig.js        ชาวสวนแบบมีข้อต่อ (หัว แขน ขา) + ท่าเดินแบบ KEALEE (เร่ง/ผ่อน · ขาแกว่ง แขนสวน · เอน · เด้ง · หายใจ · ท่าทำงาน) · ใช้ในฟาร์ม ในบ้าน แผนที่ · ดูท่า tools/art/walk.html
 src/pen/logic.js      🐾 คอกสัตว์ (ไม่มีภาพ): น้องทุกตัวอยู่ในคอก (รวมทีม · คอกแรกฟรี) · 10/15/20 ตัว (upgrade) · ประตู setGate (เปิด = เดินเล่นในฟาร์ม · แตะน้อง = ป้อน) · house/homeless · migrate (เซฟเก่า → คอกฟรี) · คอก = ที่พักน้องอย่างเดียว (ไม่มีรางอาหาร · อาหารค้างในรางเซฟเก่าคืนคลังใน clean)
                       คอกเต็ม = น้องใหม่เป็นเศษ (pets/logic room) · ผักดิบป้อนได้ (CROPS.exp = เมล็ด/2)
-src/data/craft.js     🔨 สูตร (RECIPES · WB_Q · STATION: อาหาร = cook → 🏚️ ยุ้ง granary ในฟาร์ม หรือ 🍳 ครัวในบ้าน (FURN cook:1) ทำทันที CR.cook/maxCook · วัตถุดิบ = 🔨 โต๊ะช่าง ต่อคิว) · src/craft/logic.js ตรรกะ: enqueue · ready · collect · cancelLast · recipesOf
-src/art/kitchen.js    โมเดลยุ้ง (GRANARY_PARTS) + ชุดครัวในบ้าน (KITCHEN_PARTS.home) + คอก 3 ขั้น/ประตู (penParts) · ดูภาพ tools/art/granary.html · kitchen.html
+src/data/craft.js     🔨 สูตร (RECIPES · WB_Q · STATION: อาหาร = cook → 🏚️ ยุ้ง granary ในฟาร์ม หรือ 🍳 ครัวในบ้าน (FURN cook:1) ทำทันที CR.cook/maxCook · วัตถุดิบ = 🏭 โรงงานและคลัง shed ต่อคิว · MAT_LV 4) · src/craft/logic.js ตรรกะ: enqueue · ready · collect · cancelLast · recipesOf
+src/art/kitchen.js    โมเดลยุ้ง (GRANARY_PARTS) + โรงงานและคลัง (SHED_PARTS) + ชุดครัวในบ้าน (KITCHEN_PARTS.home) + คอก 3 ขั้น/ประตู (penParts) · ดูภาพ tools/art/granary.html · kitchen.html
 src/ach/logic.js      🏆 ความสำเร็จ (ACH · ready · claim → 💎)
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
 tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
