@@ -7,7 +7,7 @@ import { K3_DECO } from '../art/k3.js';
 import { farmerRig, animFarmer, makeDust } from '../art/rig.js';
 import { PETS, MOBS } from '../art/creatures.js';
 import { part as P } from '../art/kit.js';
-import { RES, DIG_SEC } from '../data/stages.js';
+import { RES, DIG_SEC, BIG } from '../data/stages.js';
 
 const DENS = 1.5; /* สำรวจเหลือ 2 นาที → ของบนแผนที่ ×1.5 (ผู้ออกแบบ 5 ธ.ค.) */
 const ON_MAP = false; /* หัวหน้าไม่อยู่บนแผนที่ โผล่ตอนครบเวลา (ผู้ออกแบบ 5 ธ.ค.) */
@@ -52,9 +52,10 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
     const gm = new THREE.Mesh(geo, groundMat); gm.position.set(x0 + CH / 2, 0, z0 + CH / 2); g.add(gm);
     const home = cx === 0 && cz === 0, spot = () => [x0 + .8 + r() * (CH - 1.6), z0 + .8 + r() * (CH - 1.6)], clear = (x, z, d) => home && Math.hypot(x, z) < d;
     const add = (o, x, z, rad, data) => { o.position.set(x, 0, z); o.rotation.y = r() * 6.28; g.add(o); if (rad) solid.push([x, z, rad]); if (data) items.push({ ...data, id: key + ':' + items.length, ck: key, sol: rad ? solid[solid.length - 1] : null, o, x, z }); return o };
+    const bigNode = (o, sc) => { const ring = new THREE.Mesh(RING, RINGM); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; ring.scale.setScalar(sc); o.add(ring) }; /* ชิ้นใหญ่ก็มีวงกลม = เก็บได้ */
     const dense = r(), nTree = dense < .2 ? 10 : dense < .7 ? 4 : 1;
-    for (let i = 0; i < nTree; i++) { const [x, z] = spot(); if (clear(x, z, 3)) continue; const s = (.9 + Math.floor(r() * 5) * .15).toFixed(2); add(M('tree' + s, () => EDGE_PARTS.edgeTree(+s), 0), x, z, .5 * s) }
-    for (let i = 0; i < (r() < .5 ? 2 : 0); i++) { const [x, z] = spot(); if (clear(x, z, 3)) continue; add(M('bigRock', EDGE_PARTS.bigRock, 0), x, z, .6) }
+    for (let i = 0; i < nTree; i++) { const [x, z] = spot(); if (clear(x, z, 3)) continue; const s = (.9 + Math.floor(r() * 5) * .15).toFixed(2); bigNode(add(M('tree' + s, () => EDGE_PARTS.edgeTree(+s), 0), x, z, .5 * s, { t: 'res', k: 'wood', big: +s, n: Math.round(RES.wood[0] * BIG.wood[0] * s), sec: +(RES.wood[1] * BIG.wood[1] * s).toFixed(1) }), s) }
+    for (let i = 0; i < (r() < .5 ? 2 : 0); i++) { const [x, z] = spot(); if (clear(x, z, 3)) continue; bigNode(add(M('bigRock', EDGE_PARTS.bigRock, 0), x, z, .6, { t: 'res', k: 'stone', big: 1.4, n: RES.stone[0] * BIG.stone[0], sec: RES.stone[1] * BIG.stone[1] }), 1.4) }
     for (let i = 0; i < 5 + r() * 6; i++) { const [x, z] = spot(); add(M(meadow ? 'meadow' : 'weed', meadow ? PROTO.meadow : DEBRIS_PARTS.weed, 0), x, z, 0) }
     for (let i = 0; i < (meadow ? 6 : 2); i++) { const [x, z] = spot(), cc = [0xff8ab0, 0xffd04a, 0xb48aff, 0xff7a5a][Math.floor(r() * 4)]; add(M('fl' + cc, () => PROTO.flowers(cc), 0), x, z, 0) }
     if (TH().wet) for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) { const [x, z] = spot(); if (clear(x, z, 2.5)) continue; const k = r() < .6 ? 'puddle' : 'lily', o = add(M(k, SWAMP_PARTS[k], 0), x, z, 0); o.scale.setScalar(.8 + r() * .8) }
@@ -114,15 +115,15 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
   function setDest(p) { dest = p; destT = 0; mark.visible = markSh.visible = !!p; if (p) { mark.position.set(p[0], .2, p[1]); markSh.position.set(p[0], .03, p[1]) } }
 
   // แตะใกล้ของ (≤ 48px บนจอ) = เดินไปเอง · แตะที่ว่าง = ยกเลิก
-  function tap(x, y) { let best = null, bd = 48; for (const c of near()) for (const it of c.items) { if (done.has(it.id) || it.t === 'mob') continue; const [a, b] = scr(it.x, .3, it.z), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = it } }
+  function tap(x, y) { let best = null, bd = 48; for (const c of near()) for (const it of c.items) { if (done.has(it.id) || it.t === 'mob') continue; const [a, b] = scr(it.x, it.big ? .9 : .3, it.z), d = Math.hypot(a - x, b - y) * (it.big ? .7 : 1); if (d < bd) { bd = d; best = it } }
     goal = best; if (best && busy && busy.it !== best) stopWork(); if (best) { setDest(null); if (autoOn) { aTgt = best; aT = -20; skip.delete(best.id) } /* ออโต้เปิดอยู่: ของที่แตะมาก่อน (ผู้ออกแบบ 6 ธ.ค.) */ return } const g = groundPt(x, y); if (g) { stopWork(); setDest(g) } }
-  const reach = it => it.t === 'res' ? 1.05 : it.t === 'chest' ? 1 : .75;
-  function startWork(it) { goal = null; const d = document.createElement('div'); d.className = 'prog'; d.innerHTML = '<i></i>'; ui.appendChild(d); busy = { it, t: 0, sec: it.t === 'dig' ? DIG_SEC : RES[it.k][1], ring: d } }
+  const reach = it => it.big ? it.sol[2] + .65 : it.t === 'res' ? 1.05 : it.t === 'chest' ? 1 : .75;
+  function startWork(it) { goal = null; const d = document.createElement('div'); d.className = 'prog'; d.innerHTML = '<i></i>'; ui.appendChild(d); busy = { it, t: 0, sec: it.t === 'dig' ? DIG_SEC : it.sec || RES[it.k][1], ring: d } }
   function stopWork() { if (!busy) return; busy.ring.remove(); busy.it.o.rotation.z = 0; busy = null }
   // ทำเสร็จ: ได้ของ + ต้นไม้/หิน/หญ้ากลายเป็นตอ (ไม่ตันแล้ว) · จุดขุดหายไป
   function finish(it) { stopWork(); done.add(it.id); const t = hooks.onPick(it); if (t) pop(it.x, it.z, t);
     if (it.t !== 'res') return; const ch = chunks.get(it.ck); if (!ch) return; if (it.sol) { const i = ch.solid.indexOf(it.sol); if (i >= 0) ch.solid.splice(i, 1) }
-    const n = NODE_OF[it.k], o = M('n' + n + '_0', NODE_PARTS[n][1]); o.position.copy(it.o.position); o.rotation.y = it.o.rotation.y; ch.g.remove(it.o); ch.g.add(o); it.o = o; it.dep = true }
+    const n = NODE_OF[it.k], o = M('n' + n + '_0', NODE_PARTS[n][1]); if (it.big) o.scale.setScalar(it.big * 1.3); o.position.copy(it.o.position); o.rotation.y = it.o.rotation.y; ch.g.remove(it.o); ch.g.add(o); it.o = o; it.dep = true }
 
   const v3 = new THREE.Vector3();
   function scr(x, y, z) { v3.set(x, y, z).project(cam); const r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); return [(v3.x + 1) / 2 * r.width + r.left - o.left, (1 - v3.y) / 2 * r.height + r.top - o.top] }
@@ -135,7 +136,7 @@ export function createExploreView({ renderer, canvas, overlay, hooks }) {
     if (aTgt && (aT += dt) > 8) { skip.add(aTgt.id); aTgt = null; goal = null }
     if (vel.length() < .4) stuckT += dt; else stuckT = 0;
     if (stuckT > 1) { stuckT = 0; if (aTgt) { skip.add(aTgt.id); aTgt = null; goal = null } wander.rotateAround(new THREE.Vector2(), Math.PI / 2 + Math.random()) }
-    if (!aTgt) { let bd = 16; for (const c of near()) for (const it of c.items) { if (done.has(it.id) || skip.has(it.id)) continue; const d = Math.hypot(it.x - pos.x, it.z - pos.y); if (d < bd) { bd = d; aTgt = it } } aT = 0 }
+    if (!aTgt) { let bd = 16; for (const c of near()) for (const it of c.items) { if (done.has(it.id) || skip.has(it.id) || it.big) continue; /* ออโต้ไม่ตัดต้นไม้ใหญ่เอง */ const d = Math.hypot(it.x - pos.x, it.z - pos.y); if (d < bd) { bd = d; aTgt = it } } aT = 0 }
     if (!aTgt) { goal = null; return [wander.x, wander.y] }
     if (aTgt.t === 'mob') { goal = null; const dx = aTgt.x - pos.x, dz = aTgt.z - pos.y, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l] }
     goal = aTgt; return [0, 0];

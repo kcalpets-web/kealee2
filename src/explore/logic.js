@@ -28,7 +28,7 @@ export function add(run, give) { const mat = stage(run).mat[0]; for (const [k, v
 // เก็บของบนแผนที่ · it = { t:'res', k:'wood'|'stone'|'fiber' } | { t:'chest' } | { t:'dig' } | { t:'lost' } · คืนของที่ได้ { ของ: จำนวน }
 export function pick(run, it) {
   if (run.over) return {};
-  if (it.t === 'res') return add(run, { [it.k]: RES[it.k][0] });
+  if (it.t === 'res') return add(run, { [it.k]: it.n || RES[it.k][0] }); /* it.n = ชิ้นใหญ่ได้มากกว่า */
   if (it.t === 'chest') { bump(run, 'chest'); return add(run, PICK.chest(run.n)) }
   if (it.t === 'dig') { bump(run, 'dig'); return add(run, PICK.dig) }
   if (it.t === 'lost') { bump(run, 'lost'); return add(run, PICK.lost) }
