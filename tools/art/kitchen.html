@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>workbench</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:420px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.c{background:#fffdf5;border-radius:14px;padding:6px 2px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}.c img{width:60px;height:60px}.c.big img{width:120px;height:120px}.c small{display:block;font-size:12px;font-weight:700}</style></head><body>
+<!-- โต๊ะช่าง (ผู้ออกแบบ 4 ธ.ค.): วัตถุดิบขั้นสูง + ของใหม่ที่ใช้วัตถุดิบนี้ · รอดูภาพก่อนขึ้นเกม -->
+<!-- โต๊ะครัว + คอก 3 ขั้น + ประตู (ผู้ออกแบบ 6 ธ.ค.) · รอดูภาพก่อนขึ้นเกม -->
+<h3>🍳 โต๊ะครัว · 🔨 โต๊ะช่าง (เดิม)</h3><div class="g" id="k" style="grid-template-columns:1fr 1fr"></div>
+<h3>🐾 คอก 3 ขั้น (ประตูปิด)</h3><div class="g" id="p"></div>
+<h3>🚪 ประตูเปิด · น้องออกมาเดินเล่น</h3><div class="g" id="o" style="grid-template-columns:1fr"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { BUILD_PARTS } from '../../src/art/models.js';
+import { KITCHEN_PARTS, penParts } from '../../src/art/kitchen.js';
+import { PETS } from '../../src/art/creatures.js';
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setClearColor(0, 0);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam.position.set(1.6, 1.9, 3); cam.lookAt(0, .32, 0);
+const box = new THREE.Box3(), v = new THREE.Vector3();
+function shot(build, sz, fit, w = sz) { R.setSize(w, sz); cam.left = -.62 * w / sz; cam.top = .62; cam.bottom = -.62; cam.right = .62 * w / sz; cam.updateProjectionMatrix(); setLineRes(w * .55, sz * .55); const m = new THREE.Group(); build(m); m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar(fit / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0)); sc.add(m); R.render(sc, cam); const u = R.domElement.toDataURL(); sc.remove(m); return u }
+const one = fn => m => m.add(model(THREE, fn(), { shadow: 0 }));
+const add = (id, u, n, big) => document.getElementById(id).insertAdjacentHTML('beforeend', `<div class="c big"><img src="${u}" style="width:100%"><small>${n}</small></div>`);
+add('k', shot(one(KITCHEN_PARTS.kitchen), 400, .9), 'โต๊ะครัว (ใหม่)'); add('k', shot(one(BUILD_PARTS.workbench), 400, .9), 'โต๊ะช่าง (เดิม)');
+['ขั้น 1 · 10 ตัว', 'ขั้น 2 · 15 ตัว', 'ขั้น 3 · 20 ตัว'].forEach((n, t) => add('p', shot(one(() => penParts(t, false)), 360, .88), n));
+const pet = (m, sp, x, z, ry) => { const o = model(THREE, PETS[sp][2](), { shadow: .3 }); o.scale.setScalar(.8); o.position.set(x, 0, z); o.rotation.y = ry; m.add(o) };
+add('o', shot(m => { m.add(model(THREE, penParts(0, true), { shadow: 0 })); pet(m, 0, -.6, .2, .6); pet(m, 4, .5, -.2, -.4); pet(m, 2, .1, 1.9, .3); pet(m, 7, 1.1, 2.2, -.8); pet(m, 11, -1.0, 2.3, 1.2); const g = new THREE.Mesh(new THREE.CircleGeometry(2.3, 30), new THREE.MeshBasicMaterial({ color: 0x86c656 })); g.rotation.x = -Math.PI / 2; g.position.set(0, -.01, .6); m.add(g) }, 520, .95, 760), 'ประตูเปิด → น้องเดินออกมาในฟาร์ม · แตะน้อง = ป้อนอาหาร');
+document.title = 'ready';
+</script></body></html>
