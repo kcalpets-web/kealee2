@@ -920,7 +920,9 @@ $('expUi').addEventListener('click', e => {
 });
 function bagPop() {
   const rows = Object.entries(ITEMS).filter(([k]) => S.inv[k] > 0 && k !== 'coin' && k !== 'gem') /* คลัง = วัตถุดิบเท่านั้น 🪙💎 ดูที่หน้าหลัก (ผู้ออกแบบ 6 ธ.ค.) */.map(([k, it]) => `<div class="cell"><span>${it.ic}</span><b>${fmt(S.inv[k])}</b><small>${it.name}</small></div>`).join('');
-  pop(`<h2>🎒 คลัง</h2><div class="grid">${rows || '<div class="s">ว่างเปล่า</div>'}</div><div class="btn big" data-x style="margin-top:12px">ปิด</div>`);
+  const foods = Object.entries(FOODS).filter(([k]) => (S.food || {})[k] > 0).map(([k, f]) => `<div class="cell"><span>${f.ic}</span><b>${fmt(S.food[k])}</b><small>${f.name}</small></div>`).join(''); /* ผู้ออกแบบ 6 ธ.ค.: อาหารน้องต้องเห็นในคลังด้วย */
+  pop(`<h2>🎒 คลัง</h2><div class="s bagh">🍳 อาหารน้อง <small>(แตะน้องในฟาร์มเพื่อป้อน)</small></div><div class="grid">${foods || '<div class="s">ยังไม่มี · ทำที่ 🍳 โต๊ะครัว หรือซื้อที่ 🛒 ร้าน</div>'}</div>
+    <div class="s bagh">📦 วัตถุดิบ</div><div class="grid">${rows || '<div class="s">ว่างเปล่า</div>'}</div><div class="btn big" data-x style="margin-top:12px">ปิด</div>`);
 }
 function settingsPop() {
   pop(`<h2>⚙️ ตั้งค่า</h2>
@@ -1003,7 +1005,7 @@ function loop(now) {
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore')) { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { petsPop, penPop, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { petsPop, penPop, bagPop, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)
