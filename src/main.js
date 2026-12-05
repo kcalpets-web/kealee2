@@ -127,7 +127,7 @@ $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'
 function startGame() {
   $('hud').style.display = ''; $('nav').style.display = '';
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
-  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onBuildPress, onGhostDrop, onGate, onPet: id => petMenu(id), toast, onToolEnd, onExpandTap } });
+  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onBuildPress, onGhostDrop, onPet: id => petMenu(id), toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
@@ -141,7 +141,6 @@ function migrateAdv() {
   for (const [k, v] of Object.entries(got)) S.inv[k] = (S.inv[k] || 0) + v; if (br) { S.inv.coin += br * 5; got.coin = br * 5 } delete S.adv; save(S);
   if (Object.keys(got).length) toast('🎒 ของจากการผจญภัยเข้าคลังแล้ว ' + cost(got));
 }
-function onGate() { openStages([...KINGDOMS].reverse().find(k => SL.kOpen(S, k.id)).id) }
 
 // ---------- ⭐ ด่านย่อย (ผู้ออกแบบ 5 ธ.ค.): เส้นทางแบบแคนดี้ · อาณาจักรละ 15 ด่าน · ด่านละ ⭐3 · ไม่มีพลังงาน · ตัวคุม ⚔️ = 📜 แบบแปลน + เปิดพื้นที่สำรวจ ----------
 let stg = null;

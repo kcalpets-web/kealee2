@@ -36,7 +36,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   // พื้น + รั้ว สร้างใหม่เมื่อแปลงเปลี่ยน · แปลงละ 12×12 · รั้วเฉพาะขอบที่ไม่ติดแปลงอื่น · ประตูที่ขอบใต้ของแปลงใต้สุดแนวกลาง
   function buildWorld() {
     const s = S(), N = F.CH_SIZE; builtSize = JSON.stringify(s.chunks); world.clear();
-    const gz = F.gateZ(s), post = make(THREE, 'post', SCENERY.post, { shadow: 0 }), posts = new Set(), gl = [];
+    const post = make(THREE, 'post', SCENERY.post, { shadow: 0 }), posts = new Set(), gl = [];
     const rail = (x, z, len, rot) => { if (len <= 0) return; const m = make(THREE, 'rail' + len, () => SCENERY.rail(len), { shadow: 0 }); m.position.set(x, 0, z); m.rotation.y = rot; world.add(m) };
     const addPost = (x, z) => { const k = x + ',' + z; if (posts.has(k)) return; posts.add(k); const m = post.clone(); m.position.set(x, 0, z); world.add(m) };
     for (const [cx, cz] of s.chunks) {
@@ -53,25 +53,22 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
       if (side(1, 0)) { rail(x0 + N, mz, N, Math.PI / 2); for (let i = 0; i <= N; i++) addPost(x0 + N, z0 + i) }
       if (side(0, 1)) {
         const zz = z0 + N;
-        if (zz === gz && x0 <= 0 && x0 + N > 0) { rail((x0 - 1) / 2, zz, -1 - x0, 0); rail((x0 + N + 1) / 2, zz, x0 + N - 1, 0); for (let i = 0; i <= N; i++) if (x0 + i !== 0) addPost(x0 + i, zz) } // ช่องประตู x −1..1
-        else { rail(mx, zz, N, 0); for (let i = 0; i <= N; i++) addPost(x0 + i, zz) }
+        rail(mx, zz, N, 0); for (let i = 0; i <= N; i++) addPost(x0 + i, zz) /* รั้วปิดรอบทิศ (ผู้ออกแบบ 6 ธ.ค.) · ออกผจญภัยใช้ปุ่มเมนู */
       }
       for (let i = 0; i <= N; i++) gl.push(x0 + i, .02, z0, x0 + i, .02, z0 + N, x0, .02, z0 + i, x0 + N, .02, z0 + i);
     }
     { const og = new THREE.PlaneGeometry(220, 220, 220, 220); og.rotateX(-Math.PI / 2); const p = og.attributes.position, col = [], c = new THREE.Color(); for (let i = 0; i < p.count; i++) { grassCol(c, p.getX(i), p.getZ(i), false); col.push(c.r, c.g, c.b) }
       og.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const out = new THREE.Mesh(og, new THREE.MeshLambertMaterial({ vertexColors: true })); out.position.y = -.01; world.add(out) }
-    const sign = model(THREE, [{ s: 'box', z: [.1, .9, .1], p: [-1.1, .45, 0], c: 0x8a5a34, r: [0, 0, 0] }, { s: 'box', z: [.1, .9, .1], p: [1.1, .45, 0], c: 0x8a5a34, r: [0, 0, 0] }, { s: 'box', z: [2.3, .3, .08], p: [0, .95, 0], c: 0xc08c58, r: [0, 0, 0] }], { shadow: 0 });
-    sign.position.set(0, 0, gz); world.add(sign);
+    /* ไม่มีประตู/ป้ายทางออกแล้ว */
     // ต้นไม้นอกรั้ว (ไม่ทับฟาร์ม ไม่บังทางออกประตู)
     const b = F.bounds(s);
     for (let i = 0; i < 70; i++) {
       const x = b.x0 - 9 + rnd() * (b.x1 - b.x0 + 18), z = b.z0 - 9 + rnd() * (b.z1 - b.z0 + 18);
       if (F.inside(s, Math.floor(x), Math.floor(z)) || [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, c]) => F.inside(s, Math.floor(x + a * 1.6), Math.floor(z + c * 1.6)))) continue;
-      if (z > gz && Math.abs(x) < 2.5) continue;
       const s2 = .8 + rnd() * .7, t = make(THREE, 'tree' + Math.round(s2 * 4), () => SCENERY.tree(Math.round(s2 * 4) / 4, i % 3 ? 0x5aa84a : 0x4e9a42)); t.position.set(x, 0, z); t.rotation.y = rnd() * 6; world.add(t);
     }
     /* ดอกไม้เล็กนอกรั้ว เป็นกอๆ (แบบ ข. · ไม่มีผลกับการเล่น) */
-    for (let i = 0; i < 60; i++) { const x = b.x0 - 8 + rnd() * (b.x1 - b.x0 + 16), z = b.z0 - 8 + rnd() * (b.z1 - b.z0 + 16); if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => F.inside(s, Math.floor(x + a), Math.floor(z + c))) || (z > gz && Math.abs(x) < 2.5)) continue;
+    for (let i = 0; i < 60; i++) { const x = b.x0 - 8 + rnd() * (b.x1 - b.x0 + 16), z = b.z0 - 8 + rnd() * (b.z1 - b.z0 + 16); if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => F.inside(s, Math.floor(x + a), Math.floor(z + c)))) continue;
       const cs = [0xffffff, 0xffe066, 0xff9ab8, 0xc8a8ff][i % 4], f = make(THREE, 'flw' + (i % 4), () => [[-.12, -.05], [.1, -.1], [0, .1], [.18, .08]].flatMap(([fx, fz]) => [P('cyl', [.025, .14, .025], [fx, .07, fz], 0x4a8a3a), P('sphere', [.1, .07, .1], [fx, .15, fz], cs), P('sphere', [.04, .035, .04], [fx, .18, fz], 0xffd040)]), { shadow: 0 }); f.position.set(x, 0, z); f.rotation.y = rnd() * 6; world.add(f) }
     gridLines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gl, 3)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45 }));
     gridLines.visible = buildOn; world.add(gridLines);
@@ -205,8 +202,6 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (buildOn) { hooks.onBuildTap && hooks.onBuildTap(x, z, F.at(s, x, z)); return }
     hideTools(); { const q = petAt(e.clientX, e.clientY); if (q) { q.hop = .5; q.wait = Math.max(q.wait, 1.2); q.tgt = null; q.o.rotation.y = Math.atan2(pos.x - q.p.x, pos.y - q.p.y); hooks.onPet && hooks.onPet(q.id); return } } /* แตะน้อง = ป้อนอาหาร */
     const o = F.at(s, x, z); tapFx(g[2], g[3]);
-    const gz = F.gateZ(s); // แตะประตู (ขอบใต้แนวกลาง) = เดินไปที่ประตูแล้วออกผจญภัย
-    if (!o && Math.abs(g[2]) < 1.2 && g[3] > gz - 1.2 && g[3] < gz + 2) { const p = F.pathTo(s, [Math.floor(pos.x), Math.floor(pos.y)], [[-1, gz - 1], [0, gz - 1]]); if (p) { path = p.slice(1); free = false; onArrive = () => { face.y = 0; hooks.onGate && hooks.onGate() } } return }
     if (!o) { walkTile(x, z); return }
     if (o.k === 'plot') { hooks.onUse && hooks.onUse(o); return } // แปลงผัก: ใช้ได้จากระยะไกล ไม่ต้องเดินไป
     if (!o.deb && BUILD[o.k].walk) { walkTile(x, z); return } // ของที่เดินทับได้ (ทางเดินหิน) = เดินไปช่องที่แตะ เหมือนพื้นปกติ
