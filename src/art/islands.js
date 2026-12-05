@@ -51,12 +51,12 @@ export const OBS_ROT = { cliff: .25, door: Math.PI / 2, rubble: 0, vine: Math.PI
 // api = { dPath(x,z) ระยะถึงทางใกล้สุด, inIsland(x,z) } · คืน { parts: [ชิ้นส่วนทั้งหมด], water: [[x,z,ยาว,กว้าง,มุม]] (ลำธาร), fall: [x,z] }
 export const SCENES = {
   k1(api, rnd) {
-    const out = [], water = [], add = (p, x, z, s, ry, y) => out.push(...place(typeof p === 'function' ? p() : p, x, z, s, ry, y));
+    const out = [], water = [], add = (p, x, z, s, ry, y = api.h(x, z)) => out.push(...place(typeof p === 'function' ? p() : p, x, z, s, ry, y));
     const RX = 2.4, RZ0 = -7.5, rx = z => RX + Math.sin(z * .4) * .6, inRiver = (x, z) => z > RZ0 - 1 && Math.abs(x - rx(z)) < 1.25, inCity = (x, z) => x > 7.6 && z > 6.3;
     for (let z = RZ0; z < 20; z += .5) water.push([rx(z), z, .55, 1.6, 0]);
     add([P('rbox', [4.2, 3.2, 2.2], [0, 1.6, 0], GR, { k: .7 }), P('rbox', [2.6, 2.2, 1.6], [-1.6, 1.1, .5], 0x9e9e98, { k: .7 }), P('rbox', [2.2, 2.6, 1.6], [1.7, 1.3, .4], 0x8a8a84, { k: .7 }), P('box', [1.2, 2.8, .3], [0, 1.5, 1.15], 0x8ad0f4), P('box', [.5, 2.8, .32], [-.2, 1.5, 1.2], 0xcaf0ff),
-      ...[-.5, 0, .5, -.25, .3].map((x, i) => P('sphere', [.5, .3, .4], [x, .25 + (i > 2 ? .2 : 0), 1.5 + (i % 2) * .2], 0xf4fcff))], RX, RZ0 - 1.6, 1);
-    out.push(...wallSeg(8.3, 7, 8.3, 10.8), ...wallSeg(8.3, 13.2, 8.3, 16.5), ...wallSeg(8.3, 7, 14, 7), ...tower(8.3, 7), ...tower(8.3, 10.8), ...tower(8.3, 13.2), ...tower(8.3, 16.5));
+      ...[-.5, 0, .5, -.25, .3].map((x, i) => P('sphere', [.5, .3, .4], [x, .25 + (i > 2 ? .2 : 0), 1.5 + (i % 2) * .2], 0xf4fcff))], RX, RZ0 - 1.6, 1, 0, 0);
+    out.push(...wallSeg(8.3, 7, 8.3, 10.8), ...wallSeg(8.3, 13.2, 8.3, 16.5), ...wallSeg(8.3, 7, 14, 7), ...tower(8.3, 7), ...tower(8.3, 10.8), ...tower(8.3, 13.2), ...tower(8.3, 16.5)); /* กำแพงอยู่บนลานเรียบ (flat) */
     const zone = (x, z) => z < -5 && x < 1 ? 'mtn' : z < -4 ? 'cliff' : x < -3 && z > 4 ? 'log' : 'wood';
     for (let gx = -15; gx <= 15; gx += 1.45) for (let gz = -18.5; gz <= 18.5; gz += 1.45) {
       const x = gx + (rnd() - .5) * .7, z = gz + (rnd() - .5) * .7, d = api.dPath(x, z), k = rnd(), s = rnd(), ry = rnd() * 6.28;
@@ -69,7 +69,7 @@ export const SCENES = {
       else add(k < .8 ? DEBRIS_PARTS.bigTree : DEBRIS_PARTS.bigRock, x, z, 1.1 + s * .45, ry);
     }
     add(BUILD_PARTS.windmill, -6, 6.8, .9); add(CROP_PARTS.wheat, -6.8, 8.2); add(CROP_PARTS.pumpkin, -5.2, 8.4, 1.1); add(BUILD_PARTS.flowers, -7.5, 1.2); add(BUILD_PARTS.goldStatue, 11.5, 15, 1.1); add(BUILD_PARTS.lamp, 10, 10.2); add(BUILD_PARTS.lamp, 13, 10.2);
-    for (let i = 0; i < 4; i++) add([P('box', [1.4, .1, .9], [0, .05, 0], 0xb08050)], -9.5, 16.3 + i * .9); add(BUILD_PARTS.boat, -7.7, 21, 1.1, 0, -.35); add(campfire, -7.9, 14.7, 1.1);
+    for (let i = 0; i < 4; i++) add([P('box', [1.4, .1, .9], [0, .05, 0], 0xb08050)], -9.5, 16.3 + i * .9, 1, 0, 0); add(BUILD_PARTS.boat, -7.7, 21, 1.1, 0, -.35); add(campfire, -7.9, 14.7, 1.1, 0, 0);
     return { parts: out, water };
   },
 };

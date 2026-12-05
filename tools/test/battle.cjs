@@ -63,10 +63,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(() => !__kf.run && document.querySelector('#stgUi.on') && document.querySelector('#modal.on [data-go]')))) errs.push('🔁 อีกครั้ง ไม่เปิดด่านเดิม');
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(300);
   // 4) แผนที่ด่าน 15 ด่าน · ด่านล็อก · ด่านตัวคุม 3 ครั้งแรก → 📜 แบบแปลน + โบนัส
-  await ev(() => { __kf.closeStages(); __kf.S.stg.best = {} }); await p.waitForTimeout(300); await p.click('[data-tab="adv"]'); await p.waitForTimeout(500); await shot('b6-stages');
+  await ev(() => { __kf.closeStages(); __kf.S.stg.best = {} }); await p.waitForTimeout(300); await ev(() => __kf.openStages('k1')); await p.waitForTimeout(500); await shot('b6-stages'); /* ปุ่มผจญภัยพาเข้าเกาะ 1 (ผู้ออกแบบ 6 ธ.ค.) · แผนที่ด่านเปิดจาก 🗺️ โลก */
   /* แผนที่ด่านต่อกันทุกอาณาจักร (ผู้ออกแบบ 6 ธ.ค.): 30 ด่าน · ป้ายอาณาจักร 3 ป้าย */
   if (!(await ev(() => document.querySelector('#stgUi.on') && document.querySelectorAll('.snode').length === 30 && document.querySelectorAll('.ksign').length === 3 && document.querySelectorAll('.snode[data-k="k3"]').length === 10))) errs.push('แผนที่ด่านไม่ได้ต่อกันครบ 30 ด่าน 3 อาณาจักร');
-  await p.click('[data-k="k1"][data-sn="2"]', { force: true }); await p.waitForTimeout(300); if (await ev(() => document.querySelector('#modal.on'))) errs.push('เปิดด่านที่ยังล็อกได้');
+  await p.click('[data-k="k2"][data-sn="2"]', { force: true }); await p.waitForTimeout(300); if (await ev(() => document.querySelector('#modal.on'))) errs.push('เปิดด่านที่ยังล็อกได้');
   await ev(() => { __kf.S.stg.best['k1-1'] = 1; __kf.S.stg.best['k1-2'] = 1; __kf.S.pets.forEach(q => q.lv = 5); __kf.closeStages(); __kf.startStage('k1', 3) }); await p.waitForTimeout(600);
   const c0 = await ev(() => __kf.S.inv.coin); await toLead(); await p.waitForTimeout(900); await autoFight(); await p.waitForTimeout(600); await shot('b7-guard-win');
   if (!(await ev(c => __kf.S.inv.coin - c >= 132 && document.querySelector('#modal.on'), c0))) errs.push('ชนะด่านตัวคุมครั้งแรกแล้วไม่ได้โบนัส');

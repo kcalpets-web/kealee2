@@ -3,7 +3,7 @@
 repo: `kcalpets-web/kealeefarm` (เดิมชื่อ kealee2 · เปลี่ยนชื่อ 3 ธ.ค. 2569)
 
 เกมฟาร์ม + สัตว์เลี้ยง + ด่าน ⭐ (แต่ละด่าน = แผนที่ไม่รู้จบ สุ่มใหม่ · 3 เควส = 3 ดาว · สำรวจ 2 นาทีแล้วหัวหน้าโผล่ · สู้ turn-based 1 ต่อ 1 จำกัดเวลา 2 นาที) · มือถือแนวตั้ง · ลิงก์ https://kcalpets-web.github.io/kealeefarm/ (GitHub Pages จาก main)
-แผน: `docs/PLAN-v1.md` (อ่านก่อนเริ่มงาน) · เรื่องเก่า (idle / KEALEE) ใน `docs/PLAN.md` ใช้อ้างอิงเท่านั้น · ไม่มีเนื้อเรื่อง
+แผน: `docs/PLAN-v1.md` (อ่านก่อนเริ่มงาน) · เรื่องเก่า (idle / KEALEE) ใน `docs/PLAN.md` ใช้อ้างอิงเท่านั้น · ไม่มีเนื้อเรื่อง · 🏝️ เกาะผจญภัย (docs/PLAN-island.md): ปุ่มผจญภัยพาเข้าเกาะ 1
 
 ## กฎ
 - ตอบภาษาไทย สั้น อ่านบนมือถือ · งานภาพส่งภาพให้ดูก่อนขึ้นเกม
@@ -46,6 +46,9 @@ src/data/craft.js     🔨 สูตร (RECIPES · WB_Q · STATION: อาห�
 src/art/kitchen.js    โมเดลยุ้ง (GRANARY_PARTS) + โรงงานและคลัง (SHED_PARTS) + ชุดครัวในบ้าน (KITCHEN_PARTS.home) + คอก 3 ขั้น/ประตู (penParts) · ดูภาพ tools/art/granary.html · kitchen.html
 src/data/islands.js   🏝️ เกาะผจญภัย (docs/PLAN-island.md): ของผจญภัย ITEMS · แผนที่เกาะทำมือ (ทาง จุดด่าน อุปสรรค need/el/open ทางลัด · หีบ · rew ของรางวัลต่อด่าน) · เศษแผนที่ FRAG_AT · เลือดฟื้นในฟาร์ม HEAL_SEC
 src/island/logic.js   ตรรกะเกาะ (ไม่มีภาพ): ตาราง grid · อุปสรรค check/use · เดิน reach/route/near/reachable · หมอก reveal/seen (hex) · grant ของ+เศษแผนที่ · islandOpen · เลือดค้าง s.hpf hp/setHp/healTick/teamDown · ย้ายเซฟเก่า
+src/island/view.js    ฉาก 3D เกาะ: พื้นตลิ่ง (heightfield) + ทางดินขอบเนียน · หมอก = shader ทุกวัสดุ (fogify · texture ตาราง) · แตะ = หาทาง/เดิน · แตะจุดด่าน/อุปสรรค/หีบ → hooks.onArrive · แผนที่ drawMap
+src/art/islands.js    ฉากเกาะ SCENES[kid] (ผนังทาง ภูเขา ลำธาร กำแพง → รวมเป็นก้อน) · โมเดลอุปสรรค OBS_ART (shut/open) · place() · main.js ส่วน 🏝️: islEnter/islLeave/islNodePop/islArrive/islBattleEnd/islHud (mode 'island')
+tools/test/island.cjs เกาะในเบราว์เซอร์ (เข้า · เดิน · สู้ · ได้ของ · ใช้เปิดทาง · แผนที่ · แพ้กลับฟาร์ม · ฟื้นเลือด)
 src/ach/logic.js      🏆 ความสำเร็จ (ACH · ready · claim → 💎)
 src/main.js           (คนงาน: wkTick/wkJobs/wkDo · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick)
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป

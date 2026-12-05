@@ -5,7 +5,7 @@ import * as THREE from '../../lib/three.module.min.js';
 import { model, part as P } from '../art/kit.js';
 import { farmerRig, animFarmer, makeDust } from '../art/rig.js';
 import { PETS } from '../art/creatures.js';
-import { SCENES, OBS_ART, OBS_ROT, chestParts } from '../art/islands.js';
+import { SCENES, OBS_ART, OBS_ROT, chestParts, place } from '../art/islands.js';
 import { ISLANDS } from '../data/islands.js';
 
 const SZ = .8, SPEED = 3.6, FOG_C = new THREE.Color(0x161a2c), GROUND = { dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c] };
@@ -25,7 +25,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const mdl = (parts, sh = .3) => { const m = model(THREE, parts, { shadow: sh }); fogMesh(m); return m };
 
   const ui = document.createElement('div'); ui.className = 'islOv'; overlay.appendChild(ui); ui.style.display = 'none';
-  let kid = null, I = null, cfg = null, world = null, farmer = null, pet = null, active = false, frozen = false, fogTex = null, fogData = null;
+  let this_h = () => 0, kid = null, I = null, cfg = null, world = null, farmer = null, pet = null, active = false, frozen = false, fogTex = null, fogData = null;
   const pos = new THREE.Vector2(), petP = new THREE.Vector2(); let face = 0, sp = 0, path = null, goal = null, walked = 0, zoom = 1, lastStep = 0;
   const objs = { obs: {}, chest: {}, node: {} }, labels = new Map();
 
@@ -40,14 +40,35 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     kid = k; I = ISLANDS[k]; cfg = c; if (world) scene.remove(world); world = new THREE.Group(); scene.add(world); ui.innerHTML = ''; labels.clear(); objs.obs = {}; objs.chest = {}; objs.node = {};
     const g = c.grid; FU.uO.value.set(-I.hx, -I.hz); FU.uS.value.set(g.W, g.H); fogData = new Uint8Array(g.W * g.H * 4); fogTex = new THREE.DataTexture(fogData, g.W, g.H); fogTex.magFilter = fogTex.minFilter = THREE.LinearFilter; FU.uFog.value = fogTex; fogSync();
     { const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x4aa0d8 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.4; world.add(sea) }
-    slab(1.4, .4, 0xf2dca0, -.05); slab(0, .45, 0x7cc65a, 0);
-    // ทาง: แถบดิน 2 ชั้น (ขอบเข้ม) ตามเส้นหัก
-    const [edge, mid] = GROUND[I.ground] || GROUND.dirt, strip = (w, col, y) => { const mt = flatMat(col); for (const [a, b] of g.segs) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = new THREE.Mesh(new THREE.BoxGeometry(w, .02, L), mt); m.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); m.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); world.add(m)
-      for (const q of [a, b]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, .02, 20), mt); d.position.set(q[0], y, q[1]); world.add(d) } } };
-    strip(2.2, edge, .01); strip(1.7, mid, .02);
+    slab(1.4, .4, 0xf2dca0, -.05); slab(0, .45, 0x7cc65a, -.02);
+    // พื้น (ผู้ออกแบบ 7 ธ.ค.): ทางดินเนียนในร่อง · ตลิ่งลาดขึ้นสองข้าง (หิน/ทราย → หญ้าบนสัน) · ลำธารผ่ากลางตลิ่ง · ลานเรียบไม่มีตลิ่ง
+    const dSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) };
+    const rSeg = []; if (I.river) for (let i = 0; i < I.river.length - 1; i++) rSeg.push([I.river[i], I.river[i + 1]]);
+    const dPath = (x, z) => Math.min(...g.segs.map(([a, b]) => dSeg(x, z, a, b))), dRiv = (x, z) => rSeg.length ? Math.min(...rSeg.map(([a, b]) => dSeg(x, z, a, b))) : 99;
+    const flat = (x, z) => (I.flat || []).some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1), ss = t => t * t * (3 - 2 * t);
+    const height = (x, z) => { if (!inIsland(x, z)) return -.3; if (flat(x, z)) return 0; const dp = dPath(x, z), dr = dRiv(x, z), d = Math.min(dp, dr);
+      const top = 1.5 + .25 * Math.sin(x * .9 + 1) * Math.cos(z * .7) + .12 * Math.sin(x * 2.3 + z * 1.7); if (dr < dp && dr < .9) return -.12; return d < 1.1 ? 0 : d < 2.6 ? ss((d - 1.1) / 1.5) * top : top };
+    { const S = .4, nx = Math.round(I.hx * 2 / S) + 4, nz = Math.round(I.hz * 2 / S) + 4; let geo = new THREE.PlaneGeometry(nx * S, nz * S, nx, nz); geo.rotateX(-Math.PI / 2);
+      { const P3 = geo.attributes.position; for (let i = 0; i < P3.count; i++) P3.setY(i, height(P3.getX(i), P3.getZ(i))) } geo = geo.toNonIndexed();
+      /* สีทีละสามเหลี่ยม (ขอบคม แบบ low-poly) · ทาง = ดิน · ขอบทาง = ดินเข้ม · ตลิ่ง = หินทราย · สัน = หญ้า */
+      const P3 = geo.attributes.position, col = [], c = new THREE.Color(), [edge, mid] = GROUND[I.ground] || GROUND.dirt;
+      for (let i = 0; i < P3.count; i += 3) { const x = (P3.getX(i) + P3.getX(i + 1) + P3.getX(i + 2)) / 3, z = (P3.getZ(i) + P3.getZ(i + 1) + P3.getZ(i + 2)) / 3, h = (P3.getY(i) + P3.getY(i + 1) + P3.getY(i + 2)) / 3, dp = dPath(x, z), dr = dRiv(x, z), n = Math.sin(x * 12.9 + z * 78.2) * 43758.5, r = n - Math.floor(n);
+        if (!inIsland(x, z)) c.setHex(0xf2dca0); else if (dr < dp && dr < 1.2) c.setHex(h < -.05 ? 0x5ab4e8 : 0xd8c08a); else if (flat(x, z)) c.setHex(dp < 1.05 ? mid : 0x8acc5e);
+        else if (dp < 1.05) c.setHex(edge); else if (h < 1.05) c.setHex(r < .5 ? 0xd6c7a4 : 0xcbb994); else c.setHex(r < .5 ? 0x7cc65a : 0x72bc52);
+        for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b) }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, fogify(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); world.add(m); this_h = height;
+      /* กรวดริมทาง + หญ้าบนตลิ่ง (รวมเป็นก้อนเดียว) */ let sd2 = 5; const r2 = () => (sd2 = sd2 * 16807 % 2147483647) / 2147483647, pb = [];
+      for (const [a, b] of g.segs) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx2 = -(b[1] - a[1]) / L, nz2 = (b[0] - a[0]) / L; for (let t = 0; t < L; t += .55) { const side = r2() < .5 ? -1 : 1, o = 1.0 + r2() * .35, x = a[0] + (b[0] - a[0]) * t / L + nx2 * o * side, z = a[1] + (b[1] - a[1]) * t / L + nz2 * o * side; if (flat(x, z) || dPath(x, z) < .9 || dRiv(x, z) < 1.2) continue;
+        if (r2() < .6) pb.push(...place([P('rbox', [.16 + r2() * .14, .09, .13 + r2() * .1], [0, .04, 0], r2() < .5 ? 0x9e9a90 : 0xb8b2a4, { k: .7 })], x, z, 1, r2() * 3, height(x, z)));
+        else pb.push(...place([P('cone', [.1, .3, .1], [-.06, .15, 0], 0x6ab84a), P('cone', [.09, .24, .09], [.07, .12, .03], 0x7ac85a)], x + nx2 * side * .5, z + nz2 * side * .5, 1, 0, height(x + nx2 * side * .5, z + nz2 * side * .5))) } }
+      world.add(mdl(pb, 0));
+      /* ทางดินขอบเนียน: แถบ 2 ชั้นวางทับพื้น (ขอบเข้ม · กลางอ่อน) ตามเส้นหัก + วงกลมที่ข้อต่อ */
+      const strip = (w, colr, y) => { const mt = flatMat(colr); for (const [a, b] of g.segs) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), q = new THREE.Mesh(new THREE.PlaneGeometry(w, L), mt); q.rotation.set(-Math.PI / 2, 0, Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI, 'YXZ'); q.rotation.order = 'YXZ'; q.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); q.rotation.x = -Math.PI / 2; q.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); world.add(q)
+        for (const e of [a, b]) { const d = new THREE.Mesh(new THREE.CircleGeometry(w / 2, 24), mt); d.rotation.x = -Math.PI / 2; d.position.set(e[0], y, e[1]); world.add(d) } } };
+      strip(2.25, edge, .012); strip(1.85, mid, .022) }
     // ฉาก (สุ่มแบบตายตัวต่อเกาะ) → รวมเป็นก้อนละช่อง 8×8
-    let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, dSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) };
-    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath: (x, z) => Math.min(...g.segs.map(([a, b]) => dSeg(x, z, a, b))), inIsland }, rnd), bins = new Map();
+    let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, h: this_h }, rnd), bins = new Map();
     for (const q of sc.parts) { const key = Math.floor(q.p[0] / 8) + ',' + Math.floor(q.p[2] / 8); if (!bins.has(key)) bins.set(key, []); bins.get(key).push(q) }
     for (const parts of bins.values()) world.add(mdl(parts, 0));
     const wm = flatMat(0x5ab4e8); for (const [x, z, l, w, r] of sc.water) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .04, l), wm); m.position.set(x, .03, z); m.rotation.y = r; world.add(m) }
