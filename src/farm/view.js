@@ -124,6 +124,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   function updPets(dt, T) {
     for (const q of petObjs) {
       if (q.hop > 0) { q.hop -= dt; q.o.position.y = Math.abs(Math.sin(q.hop * 12)) * .25 }
+      if (q.hold) { q.tgt = null; if (!(q.hop > 0)) q.o.position.y = 0; continue } /* เมนูอาหารเปิดอยู่ = ยืนรอ */
       if (q.wait > 0) { q.wait -= dt; if (!(q.hop > 0)) q.o.position.y = q.eat ? Math.abs(Math.sin(T * 8 + q.i)) * .04 : 0; continue }
       q.eat = 0;
       if (!q.tgt) { const b = q.box;
@@ -347,7 +348,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   return {
     setActive: b => { active = b; if (!b) { hideTools(); for (const b2 of badges.values()) b2.style.display = 'none' } }, get zoom() { return zoom }, get camTarget() { return [camT.x, camT.z] }, scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo, showTools, hideTools, setExpand,
     setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile, tileAt: (x, y) => groundAt(x, y),
-    toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], lvFx: () => efx.play('levelUp', new THREE.Vector3(pos.x, 0, pos.y), 1.3), farmerTile: () => [Math.floor(pos.x), Math.floor(pos.y)], petCount: () => petObjs.length, petScreen: id => { const q = petObjs.find(q => q.id === id); return q && toScreen(q.p.x, .35, q.p.y) }, petsOut: () => petObjs.filter(q => q.box.out).map(q => q.id), heart: id => { const q = petObjs.find(q => q.id === id); if (!q) return; q.hop = .5; const [x, y] = toScreen(q.p.x, 1, q.p.y), d = document.createElement('div'); d.className = 'pop'; d.textContent = '💗'; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) }, teleport: (x, z) => { pos.set(x, z); path = null },
+    toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], lvFx: () => efx.play('levelUp', new THREE.Vector3(pos.x, 0, pos.y), 1.3), farmerTile: () => [Math.floor(pos.x), Math.floor(pos.y)], petCount: () => petObjs.length, holdPet: (id, on) => { for (const q of petObjs) q.hold = on && q.id === id; const q = petObjs.find(q => q.id === id); if (q && on) q.o.rotation.y = Math.atan2(cam.position.x - q.p.x, cam.position.z - q.p.y) }, petScreen: id => { const q = petObjs.find(q => q.id === id); return q && toScreen(q.p.x, .35, q.p.y) }, petsOut: () => petObjs.filter(q => q.box.out).map(q => q.id), heart: id => { const q = petObjs.find(q => q.id === id); if (!q) return; q.hop = .5; const [x, y] = toScreen(q.p.x, 1, q.p.y), d = document.createElement('div'); d.className = 'pop'; d.textContent = '💗'; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) }, teleport: (x, z) => { pos.set(x, z); path = null },
     pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },
     clearOverlay: () => { for (const b of badges.values()) b.remove(); badges.clear() },
   };

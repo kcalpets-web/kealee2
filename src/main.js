@@ -127,7 +127,7 @@ $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'
 function startGame() {
   $('hud').style.display = ''; $('nav').style.display = '';
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
-  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onBuildPress, onGhostDrop, onGate, onPet: id => feedPop(id, null), toast, onToolEnd, onExpandTap } });
+  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onBuildPress, onGhostDrop, onGate, onPet: id => petMenu(id), toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
@@ -839,6 +839,29 @@ function wbPop(id) {
   });
   clearTimeout(wbPop.t); wbPop.t = setTimeout(() => { if (modal.classList.contains('on') && modal.querySelector('.wqs')) wbPop(id) }, 1000); /* นับเวลาถอยหลัง */
 }
+// 🍽️ แตะน้องในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.): ไอคอนอาหารกลมๆ 4 อย่างเหนือหัว (อาหารปรุงแล้วก่อน · EXP มากก่อน) · แตะ = ป้อน 1 ชิ้น · แตะที่อื่น = ปิด
+let pmEl = null, pmId = null, pmRaf = 0;
+function closePetMenu() { if (!pmEl) return; pmEl.remove(); pmEl = null; cancelAnimationFrame(pmRaf); view.holdPet(pmId, false); pmId = null }
+function petMenu(id) {
+  closePetMenu(); const p = S.pets.find(q => q.id === id); if (!p) return;
+  const items = [...Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0).map(([k, f]) => ({ k, f, n: S.food[k] })).sort((a, b) => b.f.exp - a.f.exp),
+    ...Object.entries(CROPS).filter(([k]) => (S.inv[k] || 0) > 0).map(([k, f]) => ({ k, f, n: S.inv[k], raw: 1 })).sort((a, b) => b.f.exp - a.f.exp)].slice(0, 4);
+  pmId = id; view.holdPet(id, true); pmEl = document.createElement('div'); pmEl.className = 'pmenu'; $('ov').appendChild(pmEl);
+  const draw = () => { const q = S.pets.find(r => r.id === id), full = PL.isFull(q), ang = items.length === 1 ? [0] : items.map((_, i) => -62 + i * 124 / (items.length - 1));
+    pmEl.innerHTML = `<div class="pmb"><b>${petName(q)} Lv ${q.lv}</b><i class="tbar"><i style="width:${Math.min(100, q.exp / petExpNeed(q.lv) * 100)}%"></i></i></div>` + (items.length ? items.map((it, i) => { const a = ang[i] * Math.PI / 180;
+      return `<div class="pmi ${it.raw ? 'raw' : ''} ${full || !it.n ? 'off' : ''}" data-pmk="${it.k}" style="left:${Math.sin(a) * 70}px;top:${-Math.cos(a) * 70 - 20}px"><span>${it.f.ic}</span><em>${it.n}</em></div>` }).join('')
+      : `<div class="pmi none" data-pmall style="left:0;top:-90px"><span>🛒</span></div><div class="pmno">ไม่มีอาหารในคลัง</div>`) + `<div class="pmi more" data-pmall style="left:${items.length ? 0 : 999}px;top:-138px"><span>⋯</span></div>` };
+  draw();
+  const place = () => { const xy = view.petScreen(id); if (!xy || mode !== 'game') return closePetMenu(); const W = $('ov').clientWidth; pmEl.style.left = Math.max(115, Math.min(W - 115, xy[0])) + 'px'; pmEl.style.top = Math.max(215, xy[1]) + 'px'; /* ชิดขอบจอ = เลื่อนเข้ามา */ pmRaf = requestAnimationFrame(place) }; place();
+  pmEl.onpointerdown = e => e.stopPropagation();
+  pmEl.onclick = e => { e.stopPropagation();
+    if (e.target.closest('[data-pmall]')) { closePetMenu(); return items.length ? feedPop(id, null) : (nav('build'), 0) }
+    const b = e.target.closest('[data-pmk]'); if (!b) return; const k = b.dataset.pmk, it = items.find(q => q.k === k), q = S.pets.find(r => r.id === id);
+    if (PL.isFull(q)) return toast(`เลเวลตันขอบ${BORDER[q.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ`); if (!it.n) return;
+    const r = PL.feed(S, id, k); if (!r) return; it.n--; after(); view.heart(id); bagBump && bagBump(); const [x, y] = view.petScreen(id); const d = document.createElement('div'); d.className = 'pop'; d.textContent = `+${it.f.exp} EXP`; d.style.left = x + 'px'; d.style.top = (y - 40) + 'px'; $('ov').appendChild(d); setTimeout(() => d.remove(), 1100);
+    if (r.up) toast(`⭐ ${petName(q)} Lv ${r.lv}!`); if (r.pup) lvUp(r.pup); draw() };
+}
+addEventListener('pointerdown', e => { if (pmEl && !pmEl.contains(e.target)) closePetMenu() }, true);
 function feedPop(id, back) { /* ป้อนจากคลัง: อาหารปรุงแล้ว + ผักดิบ (EXP น้อยกว่า) · back = กลับไปหน้าไหน (ไม่ระบุ = ข้อมูลน้อง · null = ปิด) */
   const p = S.pets.find(q => q.id === id); if (!p) return close(); const goBack = back === undefined ? () => petInfo(id) : back;
   const food = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0), raw = Object.entries(CROPS).filter(([k]) => (S.inv[k] || 0) > 0), full = PL.isFull(p);

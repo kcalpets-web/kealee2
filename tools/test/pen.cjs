@@ -25,11 +25,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(2500); await shot('n3-farm-out');
   if ((await ev(() => __kf.view.petsOut().length)) !== 9) errs.push('เปิดประตูแล้วน้องไม่ออกมา');
   // แตะน้องที่เดินเล่น = ป้อนอาหาร (ผักดิบจากคลัง)
-  { const pid = await ev(() => __kf.view.petsOut()[0]); let xy = await ev(pid => __kf.view.petScreen(pid), pid); const r = await ev(() => document.getElementById('ov').getBoundingClientRect()).catch(() => ({ left: 0, top: 0 }));
+  { const pid = await ev(() => { const W = innerWidth / 2, H = innerHeight / 2; return __kf.view.petsOut().map(id => [id, __kf.view.petScreen(id)]).sort((a, b) => Math.hypot(a[1][0] - W, a[1][1] - H) - Math.hypot(b[1][0] - W, b[1][1] - H))[0][0] }); /* ตัวที่อยู่กลางจอ */ let xy = await ev(pid => __kf.view.petScreen(pid), pid); const r = await ev(() => document.getElementById('ov').getBoundingClientRect()).catch(() => ({ left: 0, top: 0 }));
     await p.mouse.click(xy[0] + (r.left || 0), xy[1] + (r.top || 0)); await p.waitForTimeout(400); await shot('n4-feed');
-    const t = await modal(); if (!/ป้อน/.test(t) || !/ผักดิบ/.test(t)) errs.push('แตะน้องแล้วไม่ขึ้นหน้าป้อนอาหาร (ต้องมีผักดิบ) ' + t.slice(0, 60));
-    else { const c0 = await ev(() => __kf.S.inv.carrot); await ev(() => document.querySelector('#modal [data-food="carrot"]').click()); await p.waitForTimeout(200); if ((await ev(() => __kf.S.inv.carrot)) !== c0 - 1) errs.push('ป้อนแครอทแล้วคลังไม่ลด') }
-    await ev(() => document.querySelector('#modal [data-back]').click()); await p.waitForTimeout(200) }
+    const n = await ev(() => document.querySelectorAll('.pmenu .pmi[data-pmk]').length); if (n !== 3) errs.push('แตะน้องแล้วต้องขึ้นไอคอนอาหารเหนือหัว (ผลไม้รวม ข้าวสาลี แครอท) ได้ ' + n);
+    else { const c0 = await ev(() => __kf.S.inv.carrot); await ev(() => document.querySelector('.pmenu [data-pmk="carrot"]').click()); await p.waitForTimeout(300); await shot('n4b-fed'); if ((await ev(() => __kf.S.inv.carrot)) !== c0 - 1) errs.push('ป้อนแครอทแล้วคลังไม่ลด');
+      if (await ev(() => document.querySelector('.pmenu [data-pmk="carrot"] em').textContent) !== String(c0 - 1)) errs.push('ตัวเลขบนไอคอนไม่ลด') }
+    await ev(() => document.querySelector('.pmenu [data-pmall]').click()); await p.waitForTimeout(300); if (!/ผักดิบ/.test(await modal())) errs.push('ปุ่ม ⋯ ต้องเปิดหน้าป้อนแบบเต็ม'); await ev(() => document.querySelector('#modal [data-back]').click()); await p.waitForTimeout(200) }
   // ปิดประตู → กลับเข้าคอก · รางอาหาร 10 นาทีกินตัวละ 1
   await ev(id => { __kf.penLogic.setGate(__kf.S, id, false); __kf.view.sync() }, id); await p.waitForTimeout(300); if ((await ev(() => __kf.view.petsOut().length)) !== 0) errs.push('ปิดประตูแล้วน้องยังอยู่ข้างนอก');
   await ev(id => { __kf.S.objs.find(o => o.id === id).t -= 10 * 60e3 + 1000 }, id); await p.waitForTimeout(5600);
