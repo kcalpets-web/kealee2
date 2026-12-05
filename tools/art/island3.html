@@ -60,7 +60,15 @@ const segs = []; for (const e of EDGES) for (let i = 0; i < e.length - 1; i++) s
 const dSeg = (x, z, [a, b]) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) };
 const dPath = (x, z) => Math.min(...segs.map(s => dSeg(x, z, s)));
 const segPts = s => { const L = Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]), n = Math.ceil(L / .55), a = []; for (let i = 0; i <= n; i++) a.push([s[0][0] + (s[1][0] - s[0][0]) * i / n, s[0][1] + (s[1][1] - s[0][1]) * i / n]); return a };
-for (const s of segs) for (const [x, z] of segPts(s)) { const m = add(BUILD_PARTS.path, x, z, .85, rnd() * 3); m.position.y = .07 }
+/* ทางเดิน: ?path=dirt (ดิน · ค่าเริ่ม) · grass (หญ้าสีอ่อน) · stone (หินแบบเดิม) */
+const PATH = new URLSearchParams(location.search).get('path') || 'dirt';
+if (PATH === 'stone') for (const s of segs) for (const [x, z] of segPts(s)) { const m = add(BUILD_PARTS.path, x, z, .85, rnd() * 3); m.position.y = .07 }
+else { const [edge, mid] = PATH === 'grass' ? [0x8fd46a, 0xa6e07c] : [0xb08452, 0xcfa46a], strip = (w, c, y) => { const mt = new THREE.MeshLambertMaterial({ color: c });
+    for (const [a, b] of segs) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = new THREE.Mesh(new THREE.BoxGeometry(w, .02, L), mt); m.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); m.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); sc.add(m)
+      for (const q of [a, b]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, .02, 20), mt); d.position.set(q[0], y, q[1]); sc.add(d) } } };
+  strip(2.2, edge, .52); strip(1.7, mid, .53);
+  /* ของเล็กข้างทาง: ก้อนกรวด (ดิน) · ดอกหญ้า (หญ้า) */ for (const s of segs) for (const [x, z] of segPts(s)) if (rnd() < .3) { const ox = (rnd() - .5) * 1.4, oz = (rnd() - .5) * 1.4;
+    add(PATH === 'grass' ? [P('sphere', [.12, .12, .12], [0, .1, 0], [0xffffff, 0xffe066, 0xff8ab0][Math.floor(rnd() * 3)])] : [P('rbox', [.16, .08, .13], [0, .04, 0], 0x9a7a52, { k: .7 })], x + ox, z + oz, 1, rnd() * 3, .5) } }
 
 // ---------- ลำธาร + น้ำตก (ข้ามด้วยสะพานบนทาง 5 → 8) ----------
 const RX = 2.4, RZ0 = -7.5, inRiver = (x, z) => z > RZ0 - 1 && Math.abs(x - (RX + Math.sin(z * .4) * .6)) < 1.25;
