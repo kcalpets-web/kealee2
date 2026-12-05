@@ -9,7 +9,7 @@ import { createHomeView } from './home/view.js';
 import * as H from './home/logic.js';
 import { createBattleView } from './battle/view.js';
 import * as BL from './battle/logic.js';
-import { FOES, expFor, elemMul } from './data/battle.js';
+import { FOES, expFor, elemMul, PET_STATS, statAt } from './data/battle.js';
 import { FURN, ROOM, ROOM_COST } from './data/home.js';
 import * as AC from './ach/logic.js';
 import * as PL from './pets/logic.js';
@@ -301,10 +301,25 @@ function batTick(dt) {
   if (bctx.left <= 0) { bat.over = 'lose'; bat.capped = true; bat.queue = []; if (!bbusy) endBattle() } /* กำลังเล่นท่าอยู่ → runBattle เรียก endBattle เอง */
 }
 const mulTxt = m => m > 1 ? '<b style="color:#3a9a2a">ชนะทาง</b>' : m < 1 ? '<b style="color:#c0503a">แพ้ทาง</b>' : '';
+// 📊 ค่าพลัง (ผู้ออกแบบ 5 ธ.ค.): แถบเทียบกับตัวที่เก่งสุดในเลเวลเดียวกัน · nx = ค่าเมื่อขึ้นเลเวลถัดไป (โชว์ +)
+const ST_ROWS = [['hp', '❤️', 'พลังชีวิต'], ['atk', '⚔️', 'โจมตี'], ['def', '🛡️', 'ป้องกัน'], ['spd', '💨', 'ความเร็ว']];
+const stRef = lv => ST_ROWS.reduce((o, [k]) => (o[k] = Math.max(...PET_STATS.map(b => statAt(b, lv, 1.5)[k])), o), {});
+function statRows(u, nx) {
+  const ref = stRef(u.lv), v = (q, k) => Math.round(k === 'hp' ? q.max : q[k]);
+  return `<div class="pst">${ST_ROWS.map(([k, ic, n]) => { const a = v(u, k), r = nx ? (k === 'hp' ? nx.max - u.max : nx[k] - u[k]) : 0, d = r >= .95 ? Math.round(r) : +r.toFixed(1);
+    return `<div class="sr"><span>${ic} ${n}</span><i class="sb ${k}"><i style="width:${Math.min(100, a / ref[k] * 100)}%"></i></i><b>${k === 'hp' && u.hp !== u.max ? `${Math.max(0, u.hp)}/` : ''}${a}</b><em>${d > 0 ? '+' + d : ''}</em></div>` }).join('')}</div>`;
+}
+const skillRows = u => `<div class="psk">${u.skills.map(k => `<div class="${k.lock ? 'lock' : ''}"><span>${k.lock ? '🔒' : k.ic}</span><b>${k.n}</b><small>${k.lock ? `ปลดล็อก Lv ${k.lv}` : (k.k === 'atk' ? 'พลัง ' + k.pow : 'กัน 2 เทิร์น') + (k.cd ? ` · พัก ${k.cd}` : '')}</small></div>`).join('')}</div>`;
+function statPop(q) {
+  const fo = bat && BL.active(bat, q.side === 'a' ? 'f' : 'a');
+  pop(`<div class="pinfo" style="border-color:${q.side === 'a' ? '#6ac04a' : '#e05a4a'}"><div style="font-size:40px;line-height:1.1">${q.ic}</div><h2 style="margin:2px 0">${q.name} <span class="s">Lv ${q.lv}</span></h2>
+    <div class="s">${q.side === 'a' ? 'ทีมเรา' : q.boss ? '👑 บอส' : q.big ? '⭐ ตัวคุม' : 'ศัตรู'} · ธาตุ${ELEM[q.el]} ${fo && q.hp > 0 ? mulTxt(elemMul(q.el, fo.el)) : ''}</div>${statRows(q)}</div>
+    <div class="s" style="margin:8px 2px 0">สกิล</div>${skillRows(q)}<div class="s" style="text-align:center;margin-top:6px">⏸️ เกมหยุดระหว่างดู</div><div class="btn big sec" data-x style="margin-top:8px">กลับไปสู้</div>`);
+}
 function batHud() {
   if (!bat) return; const u = BL.active(bat, 'a'), fo = BL.active(bat, 'f'), my = BL.curSide(bat) === 'a' && !bbusy && !bat.over, team = BL.side(bat, 'a'), foes = BL.side(bat, 'f');
-  const row = `<span class="s">ทีม</span>${team.map(q => `<span class="bo a${q === u && !bat.pick ? ' cur' : ''}${q.hp <= 0 ? ' ko' : ''}">${q.ic}<i style="width:${q.hp / q.max * 100}%"></i></span>`).join('')}
-    <span class="s" style="margin-left:auto">ศัตรู</span>${foes.map(q => `<span class="bo f${q === fo ? ' cur' : ''}${q.hp <= 0 ? ' ko' : ''}">${q.ic}</span>`).join('')}`;
+  const row = `<span class="s">ทีม</span>${team.map(q => `<span class="bo a${q === u && !bat.pick ? ' cur' : ''}${q.hp <= 0 ? ' ko' : ''}" data-bi="${q.id}">${q.ic}<i style="width:${q.hp / q.max * 100}%"></i></span>`).join('')}
+    <span class="s" style="margin-left:auto">ศัตรู</span>${foes.map(q => `<span class="bo f${q === fo ? ' cur' : ''}${q.hp <= 0 ? ' ko' : ''}" data-bi="${q.id}">${q.ic}</span>`).join('')}`;
   const bag = `<div class="s" style="margin:2px 2px 6px">${bat.pick ? `⚔️ เลือกน้องที่จะออกสู้ · ศัตรู ${fo.ic} ${fo.name} ธาตุ${ELEM[fo.el]}` : bat.need ? `😵 ${u.name} หมดแรง! เลือกตัวต่อไป` : '🎒 เปลี่ยนตัว · ใช้ 1 เทิร์น'}</div><div class="bteam">${team.map((q, i) => { const off = q.hp <= 0 || (q === u && !bat.pick) || !my;
       return `<div class="row ${off ? 'off' : ''}" ${off ? '' : `data-sw="${i}"`}><span class="ic">${q.ic}</span><div style="flex:1"><b>${q.name} Lv ${q.lv}</b> <span class="s">ธาตุ${ELEM[q.el]} ${q.hp > 0 ? mulTxt(elemMul(q.el, fo.el)) : ''}</span>
       <div class="bbar"><span>HP</span><i class="hp"><i style="width:${q.hp / q.max * 100}%"></i></i><span>${q.hp}/${q.max}</span></div></div>${q === u && !bat.pick ? '<span class="s">ในสนาม</span>' : q.hp <= 0 ? '<span class="s">หมดแรง</span>' : ''}</div>` }).join('')}</div>
@@ -318,7 +333,8 @@ function batHud() {
     <div class="border">${row}</div><div class="bpanel">${bbag && !bauto ? bag : main}</div>`;
 }
 $('batHud').addEventListener('click', e => {
-  const t = e.target.closest('[data-sk],[data-bt],[data-sw]'); if (!t || !bat) return;
+  const t = e.target.closest('[data-sk],[data-bt],[data-sw],[data-bi]'); if (!t || !bat) return;
+  if (t.dataset.bi) return statPop(BL.unit(bat, t.dataset.bi)); /* ดูค่าพลัง · ป๊อปอัปเปิดอยู่ = เกมหยุด */
   if (t.dataset.bt === 'pause') return pausePop();
   if (t.dataset.bt === 'auto') { bauto = !bauto; localStorage.setItem('kealeefarm_auto', bauto ? '1' : '0'); batHud(); if (bauto && !bbusy) runBattle(); return }
   if (t.dataset.bt === 'back') { bbag = false; return batHud() }
@@ -741,12 +757,12 @@ function petsPop(pg = petPage) { /* ผู้ออกแบบ 4 ธ.ค.: จ�
 function petInfo(id) {
   petDD = '';
   PL.ensure(S); const p = S.pets.find(q => q.id === id); if (!p) return petsPop(); const sh = sp => S.shard[sp] || 0;
-  const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, nextB = (p.st || 0) >= STARS;
+  const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), u = BL.petUnit(p, 0), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, nextB = (p.st || 0) >= STARS;
   pop(`<div class="pinfo" style="border-color:${B.col}">${pic(p.sp, 96)}<h2 style="margin:4px 0 2px">${petName(p)} ${rtag(p.sp)}</h2><div><b>Lv ${p.lv}/${cap}</b> ${starTxt(p)}</div>
-    <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]} · 🧩 ${sh(p.sp)}${full ? ' · <b style="color:#d0702a">เลเวลตัน ต้องเลื่อนขอบ</b>' : ''}</div><div class="bar" style="width:100%;margin-top:6px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div></div>
+    <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]} · 🧩 ${sh(p.sp)}${full ? ' · <b style="color:#d0702a">เลเวลตัน ต้องเลื่อนขอบ</b>' : ''}</div><div class="bar" style="width:100%;margin-top:6px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div>${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}</div>${skillRows(u)}
     <div class="pbtns"><div class="btn ${on ? '' : 'blue'}" data-tm="${p.id}">${on ? '✓ อยู่ในทีม' : '＋ เข้าทีม'}</div><div class="btn ${full ? 'off' : ''}" data-fd="${p.id}">🍪 ป้อน</div>
-      <div class="btn ${canUp ? 'gold' : 'off'}" data-up="${p.id}">${top ? 'สูงสุด' : (nextB ? '⬆ ขอบ' : '★ อัป') + ' 🧩' + UP_SHARD}</div></div>
-    <div class="s" style="text-align:center;margin-top:8px">ขอบ = เลเวลสูงสุด (เทา 10 · เขียว 15 · ฟ้า 20 · ม่วง 25 · ทอง 30) · อัป 3 ดาวแล้วเลื่อนขอบ · ดาวละพลัง +5%</div><div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
+      <div class="btn ${canUp ? 'gold' : 'off'}" data-up="${p.id}">${top ? 'สูงสุด' : (nextB ? '⬆ ขอบ' : '★ อัป') + ' 🧩' + UP_SHARD}${top ? '' : '<small style="display:block;font-size:10px">พลัง +5%</small>'}</div></div>
+    <div class="s" style="text-align:center;margin-top:8px">ขอบ = เลเวลสูงสุด (เทา 10 · เขียว 15 · ฟ้า 20 · ม่วง 25 · ทอง 30) · อัป 3 ดาวแล้วเลื่อนขอบ · ดาวละพลัง +5% (❤️ ⚔️) · ตัวเลขสีเขียว = เพิ่มเมื่อขึ้นเลเวลถัดไป</div><div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
     if (e.target.closest('[data-back]')) return petsPop();
     const tm = e.target.closest('[data-tm]'); if (tm) { const id = +tm.dataset.tm, on = S.team.includes(id); if (!PL.setTeam(S, id, !on)) toast(on ? 'ทีมต้องมีอย่างน้อย 1 ตัว' : `ทีมเต็มแล้ว (${TEAM} ตัว)`); after(); view.sync(); return petInfo(id) }
     const fd = e.target.closest('[data-fd]'); if (fd) { const p = S.pets.find(q => q.id === +fd.dataset.fd); if (PL.isFull(p)) return toast(`เลเวลตันขอบ${BORDER[p.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ`); return feedPop(p.id) }
