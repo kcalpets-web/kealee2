@@ -522,7 +522,7 @@ function catalog() {
    <div class="s" style="text-align:center;margin-top:4px">เลือกของ → ร้านหลบให้เห็นฟาร์ม → เลื่อนไปจุดที่จะวาง → ✔ วาง</div>`;
 }
 $('buildBar').addEventListener('click', e => {
-  const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); bcat = c.dataset.cat; view.setGhost(null); catalog(); return }
+  const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); $('toast').innerHTML = ''; /* เปลี่ยนแท็บ = ล้างข้อความเด้งของแท็บเดิม (ผู้ออกแบบ 6 ธ.ค.) */ bcat = c.dataset.cat; view.setGhost(null); catalog(); return }
   const bs = e.target.closest('[data-bs]'); if (bs) return shardPop(+bs.dataset.bs, () => { close(); catalog() });
   const tr = e.target.closest('[data-tr]'); if (tr) { const sp = +tr.dataset.tr; if ((S.shard[sp] || 0) < PL.tradeCost(sp)) return toast(`🧩 เศษ${SPECIES[sp].name}ไม่พอ (${S.shard[sp] || 0}/${PL.tradeCost(sp)}) · ซื้อเศษได้ที่แท็บ 💎 ซื้อเศษ`); const p = PL.trade(S, sp); if (!p) return toast('🐾 คอกเต็ม · ขยายคอกหรือสร้างคอกเพิ่มก่อน'); after(); view.sync(); return hatchShow({ pet: p }, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() }) }
   const e1 = e.target.closest('[data-e1]'); if (e1) return eggOpen(e1.dataset.e1);
