@@ -499,7 +499,7 @@ function catalog() {
   const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['shard', '💎 ซื้อเศษ'], ['food', '🍪 อาหาร'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
   const NEW = '<em class="new">ใหม่!</em>', fresh = new Set(newList(bcat).map(q => q.key)); setTimeout(() => { markSeen(bcat); navBadge() }, 0); // เห็นแล้วรอบนี้ → รอบหน้าไม่ขึ้น
   if (bcat === 'shard') { /* 💎 ซื้อเศษ แยกจากแลกน้อง (ผู้ออกแบบ 6 ธ.ค.): น้องที่มีแล้ว (อัปดาว/ขอบ) ก่อน · ตามด้วยที่ยังไม่มี (สะสมไว้แลก) */
-    $('buildBar').innerHTML = seg + `<div class="cat">${shardCards()}</div><div class="s" style="text-align:center;margin-top:4px">💎 ต่อเศษ 1 ชิ้น: B 1 · R 5 · E 10 · L 15 · มีแล้ว = เศษ 40 อัปดาว/ขอบ · ยังไม่มี = เศษครบแลกที่ 🧩 แลกน้อง · มี 💎 ${fmt(S.inv.gem || 0)}</div>`; return }
+    $('buildBar').innerHTML = seg + `<div class="cat">${shardCards()}</div><div class="s" style="text-align:center;margin-top:4px">ราคาต่อเศษ 1 ชิ้น: B 1💎 · R 5💎 · E 10💎 · L 15💎 · มีแล้ว = อัปดาว/ขอบ · ยังไม่มี = สะสมไว้แลกที่ 🧩 แลกน้อง · มี 💎 ${fmt(S.inv.gem || 0)}</div>`; return }
   if (bcat === 'trade') { const cards = tradeCards();
     $('buildBar').innerHTML = seg + `<div class="cat">${cards || '<div class="s" style="padding:14px 6px">มีน้องครบทุกชนิดแล้ว 🎉</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ได้น้องซ้ำจากไข่ = 🧩 เศษชนิดนั้น 40 · เศษครบแลกน้อง (B 40 · R 80 · E 120 · L 160) · เศษไม่พอ ซื้อได้ที่ 💎 ซื้อเศษ · เศษของน้องที่มีแล้วใช้อัปดาวที่ 🐾</div>`; return }
   if (bcat === 'egg') {
@@ -649,8 +649,8 @@ const tradeCards = () => SPECIES.map((q, sp) => sp).filter(sp => !PL.has(S, sp))
   .sort((x, y) => (y.n >= y.c) - (x.n >= x.c) || y.n / y.c - x.n / x.c || RORD[SPECIES[x.sp].rar] - RORD[SPECIES[y.sp].rar] || x.sp - y.sp).map(({ sp, n, c }) => { const ok = n >= c;
   return `<div class="it trd ${ok ? '' : 'poor'}" data-tr="${sp}"><b>${pic(sp, 40).replace('class="pic"', `class="pic${n ? '' : ' sil'}"`)}${rtag(sp)}</b><div>${SPECIES[sp].name}</div><small>🧩 ${n}/${c}</small><i class="tbar"><i style="width:${Math.min(100, n / c * 100)}%"></i></i></div>` }).join('');
 const shardCards = () => SPECIES.map((q, sp) => { const p = S.pets.find(x => x.sp === sp); return { sp, p, n: (S.shard || {})[sp] || 0 } }).filter(c => !(c.p && isMaxUp(c.p)))
-  .sort((x, y) => !!y.p - !!x.p || RORD[SPECIES[x.sp].rar] - RORD[SPECIES[y.sp].rar] || x.sp - y.sp).map(({ sp, p, n }) => { const need = p ? UP_SHARD : PL.tradeCost(sp);
-  return `<div class="it trd" data-bs="${sp}"><b>${pic(sp, 40).replace('class="pic"', `class="pic${p || n ? '' : ' sil'}"`)}${rtag(sp)}</b><div>${SPECIES[sp].name}</div><small>${p ? `<span style="color:${BORDER[p.b || 0].col};font-weight:900">ขอบ${BORDER[p.b || 0].name}</span> ${'★'.repeat(p.st || 0)}` : 'ยังไม่มี'}</small><small>🧩 ${n}/${need} · 💎${PL.shardGem(sp)}</small><i class="tbar"><i style="width:${Math.min(100, n / need * 100)}%"></i></i></div>` }).join('');
+  .sort((x, y) => !!y.p - !!x.p || RORD[SPECIES[x.sp].rar] - RORD[SPECIES[y.sp].rar] || x.sp - y.sp).map(({ sp, p, n }) => { /* ผู้ออกแบบ 6 ธ.ค.: หน้าซื้อเศษแสดงราคาเพชร · ไม่มี 0/40 (อยู่หน้าแลกอย่างเดียว) */
+  return `<div class="it trd" data-bs="${sp}"><b>${pic(sp, 40).replace('class="pic"', `class="pic${p || n ? '' : ' sil'}"`)}${rtag(sp)}</b><div>${SPECIES[sp].name}</div><small>${p ? `<span style="color:${BORDER[p.b || 0].col};font-weight:900">ขอบ${BORDER[p.b || 0].name}</span> ${'★'.repeat(p.st || 0)}` : 'ยังไม่มี'}</small><small class="gprice">💎 ${PL.shardGem(sp)} <span>/ ชิ้น</span></small></div>` }).join('');
 const oddsTxt = e => Object.entries(e.odds).filter(([, w]) => w > 0).map(([r, w]) => `${RAR[r].tag}${w}%`).join(' ');
 // รูปน้องบนการ์ด: วาดจากโมเดลจริงครั้งเดียวแล้วเก็บไว้ (renderer เล็กแยก · ปิดเส้นขอบเพราะภาพเล็ก)
 const PIC = {}; let picR = null, picSc = null, picCam = null;
@@ -1038,7 +1038,7 @@ function shardPop(sp, back) {
   PL.ensure(S); const q = SPECIES[sp], own = PL.has(S, sp), need = own ? UP_SHARD : PL.tradeCost(sp), per = PL.shardGem(sp), have = S.shard[sp] || 0, max = PL.maxShardBuy(S, sp);
   let n = Math.min(max, Math.max(0, need - have));
   pop(`<h2>🧩 เศษ${q.name}</h2><div style="text-align:center">${pic(sp, 64)}${rtag(sp)}</div>
-    <div class="s" style="text-align:center">มีเศษ ${fmt(have)} / ${need} ${own ? '(ใช้อัปดาว/ขอบ)' : '(ครบแล้วไปแลกที่ 🧩 แลกน้อง)'} · 💎 ${fmt(S.inv.gem || 0)}</div>
+    <div class="s" style="text-align:center">${own ? 'ใช้อัปดาว/ขอบ' : 'สะสมไว้แลกที่ 🧩 แลกน้อง'} · มี 💎 ${fmt(S.inv.gem || 0)}</div>
     <div class="crow" style="margin-top:10px"><div class="ctop"><b class="wic">💎</b><div style="flex:1;text-align:left"><b>ซื้อเศษ</b> <small class="s">ชิ้นละ ${per}💎 · ระดับ ${RAR[q.rar].tag}</small></div><div class="btn off" data-bgo>ซื้อ <b data-bout>0💎</b></div></div>
     <div class="cbar"><div class="btn sec cm" data-cm="-1">−</div><small>0</small><input type="range" min="0" max="${max}" value="0" step="1" data-cs ${max ? '' : 'disabled'}><small>${fmt(max)}</small><div class="btn sec cm" data-cm="1">＋</div><b class="cn" data-cn>0</b></div></div>
     ${max ? '' : '<div class="s" style="text-align:center;margin-top:4px">💎 ไม่พอ · ได้จาก 🏆 ความสำเร็จ</div>'}
