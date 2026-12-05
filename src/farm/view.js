@@ -264,16 +264,26 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const footMat = new THREE.MeshBasicMaterial({ color: 0x5ad06a, transparent: true, opacity: .45, depthWrite: false });
   function setBuild(on) { buildOn = on; if (gridLines) gridLines.visible = on; if (!on) setGhost(null); bz = on ? 1.35 : 1; free = false; if (on) { camT.set(pos.x, 0, pos.y) } }
   function setGhost(g) { // g = {k, x, z, r, moving}
-    if (ghost) { scene.remove(ghost.m); scene.remove(ghost.f); if (ghost.moving) { const n = nodes.get(ghost.moving.id); if (n) n.g.visible = true } } ghost = null; if (!g) return; // ยกเลิกย้าย → ของเดิมกลับมาแสดง
+    if (ghost) { scene.remove(ghost.m); scene.remove(ghost.f); ghost.tag && ghost.tag.remove(); if (ghost.moving) { const n = nodes.get(ghost.moving.id); if (n) n.g.visible = true } } ghost = null; if (!g) return; // ยกเลิกย้าย → ของเดิมกลับมาแสดง
     const m = model(THREE, BUILD_PARTS[g.k]()), [w, d] = F.dims(g.k, g.r);
-    m.traverse(q => { if (q.name === 'line') q.visible = false; else if (q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .75 } });
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(w - .06, d - .06), footMat.clone()); f.rotation.x = -Math.PI / 2;
-    scene.add(m, f); ghost = { ...g, m, f }; placeGhost();
+    m.traverse(q => { if (q.name === 'line') q.visible = false; else if (q.material) { q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .8; if (q.material.emissive) q.material.emissiveIntensity = 1 } });
+    /* ผู้ออกแบบ 6 ธ.ค.: วางได้/ไม่ได้ให้ชัด · พื้นเป็นช่องๆ (ช่องที่ชน = แดง) + กรอบหนา + ตัวโมเดลอมสี + ป้ายบอก */
+    const f = new THREE.Group(), tiles = [], tg = new THREE.PlaneGeometry(.9, .9);
+    for (let i = 0; i < w * d; i++) { const t = new THREE.Mesh(tg, footMat.clone()); t.rotation.x = -Math.PI / 2; t.renderOrder = 2; f.add(t); tiles.push(t) }
+    const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, .02, d)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthTest: false })); frame.renderOrder = 3; f.add(frame);
+    const tag = document.createElement('div'); tag.className = 'gtag'; overlay.appendChild(tag);
+    scene.add(m, f); ghost = { ...g, m, f, tiles, frame, tag, w, d }; placeGhost();
   }
   function placeGhost() {
     if (!ghost) return; const [w, d] = F.dims(ghost.k, ghost.r), cx = ghost.x + w / 2, cz = ghost.z + d / 2;
-    ghost.m.position.set(cx, .02, cz); ghost.m.rotation.y = -ghost.r * Math.PI / 2; ghost.f.position.set(cx, .03, cz);
-    const ok = F.canPlace(S(), ghost.k, ghost.x, ghost.z, ghost.r, ghost.moving); ghost.ok = ok; ghost.f.material.color.setHex(ok ? 0x5ad06a : 0xe84a3a);
+    ghost.m.position.set(cx, .02, cz); ghost.m.rotation.y = -ghost.r * Math.PI / 2;
+    const s = S(), ok = F.canPlace(s, ghost.k, ghost.x, ghost.z, ghost.r, ghost.moving); ghost.ok = ok;
+    if (ghost.tiles.length !== w * d) { setGhost({ k: ghost.k, x: ghost.x, z: ghost.z, r: ghost.r, moving: ghost.moving }); return } /* หมุนแล้วขนาดเปลี่ยน */
+    let n = 0; for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const x = ghost.x + i, z = ghost.z + j, o = F.inside(s, x, z) ? F.at(s, x, z) : 'out', bad = o && o !== ghost.moving, t = ghost.tiles[n++];
+      t.position.set(x + .5, .035, z + .5); t.material.color.setHex(bad ? 0xff2a1a : 0x2ee05a); t.material.opacity = bad ? .85 : .7 }
+    ghost.frame.position.set(cx, .05, cz); ghost.frame.scale.set(1, 1, 1); ghost.frame.material.color.setHex(ok ? 0xc8ffd0 : 0xffd0c8);
+    ghost.m.traverse(q => { if (q.material && q.material.color && q.name !== 'line') { q.material.color.setHex(ok ? 0x8cffa0 : 0xff6a5a); if (q.material.emissive) q.material.emissive.setHex(ok ? 0x0a3a12 : 0x5a0800) } }); /* ทั้งตัวอมเขียว/แดง */
+    ghost.tag.textContent = ok ? '✓ วางได้' : '✕ วางไม่ได้'; ghost.tag.classList.toggle('bad', !ok);
     if (ghost.moving) { const n = nodes.get(ghost.moving.id); if (n) n.g.visible = false }
   }
   function ghostTo(x, z) { if (!ghost) return; const [w, d] = F.dims(ghost.k, ghost.r); ghost.x = x - Math.floor((w - 1) / 2); ghost.z = z - Math.floor((d - 1) / 2); placeGhost() }
@@ -302,6 +312,8 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   // ---------- ทุกเฟรม ----------
   let badgeT = 0, cropT = 0;
   function update(dt) {
+    if (ghost && ghost.tag) { const [w, d] = F.dims(ghost.k, ghost.r), [x, y, vis] = toScreen(ghost.x + w / 2, 1.6, ghost.z + d / 2); ghost.tag.style.left = x + 'px'; ghost.tag.style.top = y + 'px'; ghost.tag.style.display = vis ? '' : 'none';
+      if (!ghost.ok) { const a = .55 + Math.abs(Math.sin(performance.now() / 180)) * .4; for (const t of ghost.tiles) if (t.material.color.getHex() === 0xff2a1a) t.material.opacity = a } }
     const T = performance.now() / 1000, now = Date.now(); let moving = false;
     efx.update(dt, cam);
     // เดินตามทาง: ค่อยๆ เร่งออกตัว · ผ่อนก่อนถึงปลายทาง (แบบ KEALEE)
