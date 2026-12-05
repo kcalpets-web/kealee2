@@ -135,7 +135,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     }
   }
   // แตะน้อง (≤ 44px บนจอ) · คืน id
-  function petAt(cx, cy) { const r = overlay.getBoundingClientRect(); let best = null, bd = 44; for (const q of petObjs) { const [x, y] = toScreen(q.p.x, .35, q.p.y), d = Math.hypot(x + r.left - cx, y + r.top - cy); if (d < bd) { bd = d; best = q } } return best }
+  function petAt(cx, cy) { const r = overlay.getBoundingClientRect(); let best = null, bd = 44; for (const q of petObjs) { const [x, y] = toScreen(q.p.x, .35, q.p.y), d = Math.hypot(x + r.left - cx, y + r.top - cy) * (q.box && !q.box.out ? 2 : 1); if (d < bd) { bd = d; best = q } } return best } /* น้องในคอกที่ปิด = ต้องแตะตรงตัว (ผู้ออกแบบ 6 ธ.ค.: แตะรั้ว/มุมคอก = ไอคอนคอก) */
 
   // ---------- จอ ↔ พื้น ----------
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
@@ -149,11 +149,11 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const occCache = { t: 0, m: null };
   function blocked(x, z) { const s = S(); if (!occCache.m || occCache.t !== syncN) { occCache.m = F.occupancy(s); occCache.t = syncN } return !F.walkable(s, Math.floor(x), Math.floor(z), occCache.m) }
   let syncN = 0;
-  function walkTo(o, then) {
+  function walkTo(o, then, quiet) {
     const s = S(), from = [Math.floor(pos.x), Math.floor(pos.y)];
     const tgt = o ? [...F.around(s, o), ...(o.deb || !BUILD[o.k].walk ? [] : F.foot(o))] : null;
     if (tgt && tgt.some(([x, z]) => x === from[0] && z === from[1])) { then && then(); return true }
-    const p = F.pathTo(s, from, tgt); if (!p) { hooks.toast && hooks.toast('ไปไม่ถึง 🚧'); return false }
+    const p = F.pathTo(s, from, tgt); if (!p) { quiet || hooks.toast && hooks.toast('ไปไม่ถึง 🚧'); return false }
     path = p.slice(1); onArrive = then; free = false; return true;
   }
   function walkTile(x, z) { const s = S(); if (!F.walkable(s, x, z)) return; const p = F.pathTo(s, [Math.floor(pos.x), Math.floor(pos.y)], [[x, z]]); if (p) { path = p.slice(1); onArrive = null; free = false } }
@@ -202,9 +202,10 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (buildOn) { hooks.onBuildTap && hooks.onBuildTap(x, z, F.at(s, x, z)); return }
     hideTools(); { const q = petAt(e.clientX, e.clientY); if (q) { q.hop = .5; q.wait = Math.max(q.wait, 1.2); q.tgt = null; q.o.rotation.y = Math.atan2(pos.x - q.p.x, pos.y - q.p.y); hooks.onPet && hooks.onPet(q.id); return } } /* แตะน้อง = ป้อนอาหาร */
     const o = F.at(s, x, z); tapFx(g[2], g[3]);
-    if (!o) { walkTile(x, z); return }
+    if (!o) { walkTile(x, z); hooks.onWalk && hooks.onWalk(); return }
     if (o.k === 'plot') { hooks.onUse && hooks.onUse(o); return } // แปลงผัก: ใช้ได้จากระยะไกล ไม่ต้องเดินไป
     if (!o.deb && BUILD[o.k].walk) { walkTile(x, z); return } // ของที่เดินทับได้ (ทางเดินหิน) = เดินไปช่องที่แตะ เหมือนพื้นปกติ
+    if (hooks.onObjTap) { hooks.onObjTap(o); return } /* ผู้ออกแบบ 6 ธ.ค.: แตะของ = เด้งไอคอนเหนือของ (ไม่ต้องเดินไป) · ชาวสวนเป็นคนงาน */
     walkTo(o, () => { face.y = Math.atan2(center(o)[0] - pos.x, center(o)[1] - pos.y); hooks.onUse && hooks.onUse(o) });
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -339,9 +340,10 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   function resize(w, h) { cam.aspect = w / h; cam.updateProjectionMatrix() }
   function render() { renderer.render(scene, cam) }
   return {
+    idle: () => !path && !busy, freeCam: () => { free = true }, stop: () => { path = null; onArrive = null }, walkTile, faceTo: o => { face.y = Math.atan2(center(o)[0] - pos.x, center(o)[1] - pos.y) }, get working() { return busy && busy.o },
     setActive: b => { active = b; if (!b) { hideTools(); for (const b2 of badges.values()) b2.style.display = 'none' } }, get zoom() { return zoom }, get camTarget() { return [camT.x, camT.z] }, scene, cam, sync: () => { syncN++; sync() }, update, render, resize, work, walkTo, showTools, hideTools, setExpand,
     setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile, tileAt: (x, y) => groundAt(x, y),
-    toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], lvFx: () => efx.play('levelUp', new THREE.Vector3(pos.x, 0, pos.y), 1.3), farmerTile: () => [Math.floor(pos.x), Math.floor(pos.y)], petCount: () => petObjs.length, holdPet: (id, on) => { for (const q of petObjs) q.hold = on && q.id === id; const q = petObjs.find(q => q.id === id); if (q && on) q.o.rotation.y = Math.atan2(cam.position.x - q.p.x, cam.position.z - q.p.y) }, gateAt: o => { const [cx, cz] = center(o); return local(o, cx, cz, 0, F.dims(o.k, 0)[1] / 2) } /* ตำแหน่งประตูหน้า คอก/บ้าน (โลก) */, petScreen: id => { const q = petObjs.find(q => q.id === id); return q && toScreen(q.p.x, .35, q.p.y) }, petsOut: () => petObjs.filter(q => q.box.out).map(q => q.id), heart: id => { const q = petObjs.find(q => q.id === id); if (!q) return; q.hop = .5; const [x, y] = toScreen(q.p.x, 1, q.p.y), d = document.createElement('div'); d.className = 'pop'; d.textContent = '💗'; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) }, teleport: (x, z) => { pos.set(x, z); path = null },
+    toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], lvFx: () => efx.play('levelUp', new THREE.Vector3(pos.x, 0, pos.y), 1.3), farmerTile: () => [Math.floor(pos.x), Math.floor(pos.y)], petCount: () => petObjs.length, holdPet: (id, on) => { for (const q of petObjs) q.hold = on && q.id === id; const q = petObjs.find(q => q.id === id); if (q && on) q.o.rotation.y = Math.atan2(cam.position.x - q.p.x, cam.position.z - q.p.y) }, gateAt: o => { const [cx, cz] = center(o); return local(o, cx, cz, 0, F.dims(o.k, 0)[1] / 2) } /* ตำแหน่งประตูหน้า คอก/บ้าน (โลก) */, petScreen: id => { const q = petObjs.find(q => q.id === id); return q && toScreen(q.p.x, .35, q.p.y) }, petsOut: () => petObjs.filter(q => q.box.out).map(q => q.id), heart: id => { const q = petObjs.find(q => q.id === id); if (!q) return; q.hop = .5; const [x, y] = toScreen(q.p.x, 1, q.p.y), d = document.createElement('div'); d.className = 'pop'; d.textContent = '💗'; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) }, teleport: (x, z) => { pos.set(x, z); path = null; free = false },
     pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },
     clearOverlay: () => { for (const b of badges.values()) b.remove(); badges.clear() },
   };

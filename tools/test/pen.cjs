@@ -9,7 +9,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ctx.route('http://kf.local/**', r => { let f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealeefarm/, '')); if (f.endsWith('/')) f += 'index.html'; r.fulfill({ body: fs.readFileSync(f), contentType: T[path.extname(f)] || 'application/octet-stream' }) });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console: ' + m.text()));
   const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) }, ev = (f, a) => p.evaluate(f, a), modal = () => ev(() => document.getElementById('modal').innerText);
-  await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600);
+  await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await ev(() => { if (__kf.S) __kf.S.noAuto = 1 }); /* ปิดคนงานอัตโนมัติ (ทดสอบแบบสั่งเอง) */ await p.waitForTimeout(600);
   // ผู้ออกแบบ 6 ธ.ค.: น้องทุกตัวอยู่ในคอก (คอกแรกฟรี) · ประตูเปิด = น้องออกมาเดินเล่น · แตะน้อง = ป้อนอาหาร · ขยายคอก · โต๊ะครัว
   await ev(() => { const S = __kf.S; for (let sp = 1; sp < 9; sp++) __kf.petLogic.gain(S, sp); S.lv = 8; S.inv.coin = 9999; S.inv.wood = 199; S.inv.stone = 199; S.inv.carrot = 6; S.inv.wheat = 4; S.food.kibble = 12; S.food.fruit = 3; S.debris.splice(0); __kf.view.sync() }); await p.waitForTimeout(300);
   const id = await ev(() => __kf.S.objs.find(o => o.k === 'pen').id);
@@ -40,25 +40,22 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     await p.mouse.click(30, 700); await p.waitForTimeout(200) }
   // ปิดประตู → กลับเข้าคอก
   await ev(id => { __kf.penLogic.setGate(__kf.S, id, false); __kf.view.sync() }, id); await p.waitForTimeout(300); if ((await ev(() => __kf.view.petsOut().length)) !== 0) errs.push('ปิดประตูแล้วน้องยังอยู่ข้างนอก');
-  /* ปุ่มกลมที่ประตูคอก (ผู้ออกแบบ 6 ธ.ค.): เดินไปถึงประตู → เด้งปุ่ม เปิดรั้ว/ปิดรั้ว */
-  await ev(id => { const o = __kf.S.objs.find(o => o.id === id), [x, z] = __kf.view.gateAt(o); __kf.view.teleport(x, z + .6) }, id); await p.waitForTimeout(400);
-  { const g = await p.$('.gatebtn'); if (!g || !/เปิดรั้ว/.test(await g.innerText())) errs.push('ยืนที่ประตูคอกต้องเด้งปุ่ม เปิดรั้ว'); else { await shot('n4f-gate'); const bb = await g.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(400);
-    if (!(await ev(id => __kf.S.objs.find(o => o.id === id).open, id))) errs.push('กดปุ่มที่ประตูแล้วต้องเปิดรั้ว'); if (!/ปิดรั้ว/.test(await p.innerText('.gatebtn').catch(() => ''))) errs.push('เปิดแล้วปุ่มต้องเปลี่ยนเป็น ปิดรั้ว'); else await shot('n4g-gate-open');
-    await p.click('.gatebtn'); await p.waitForTimeout(300); if (await ev(id => __kf.S.objs.find(o => o.id === id).open, id)) errs.push('กด ปิดรั้ว แล้วต้องปิด') } }
-  await ev(() => __kf.view.teleport(0, 4)); await p.waitForTimeout(300); if (await p.$('.gatebtn')) errs.push('เดินออกจากประตูแล้วปุ่มต้องหาย');
-  /* บ้าน: เดินไปถึงประตูบ้าน → ปุ่ม เข้าบ้าน */
-  await ev(() => { const o = __kf.S.objs.find(o => o.k === 'house'), [x, z] = __kf.view.gateAt(o); __kf.view.teleport(x, z + .6) }); await p.waitForTimeout(400);
-  { const g = await p.$('.gatebtn'); if (!g || !/เข้าบ้าน/.test(await g.innerText())) errs.push('ยืนที่ประตูบ้านต้องเด้งปุ่ม เข้าบ้าน'); else { await shot('n4h-house'); const bb = await g.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(600);
-    if (!(await ev(() => !!__kf.home))) errs.push('กด เข้าบ้าน แล้วต้องเข้าบ้าน'); else { await shot('n4i-inhome'); if (await p.$('.gatebtn')) errs.push('ในบ้านต้องไม่มีปุ่มประตู'); await ev(() => __kf.leaveHome()); await p.waitForTimeout(400) } } }
-  await ev(() => __kf.view.teleport(0, 4)); await p.waitForTimeout(300);
-  /* กล่องขายของ · ยุ้ง · โรงงาน: เดินไปถึงหน้า → ปุ่มกลม → กดแล้วเปิดหน้านั้น */
-  for (const [k, lab, re] of [['sellbox', 'ขายของ', /ขาย/], ['granary', 'เปิดยุ้ง', /ยุ้ง/], ['shed', 'โรงงาน', /โรงงานและคลัง/]]) {
-    await ev(k => { const o = __kf.S.objs.find(o => o.k === k), [x, z] = __kf.view.gateAt(o); __kf.view.teleport(x, z + .6) }, k); await p.waitForTimeout(400);
-    const g = await p.$('.gatebtn'); if (!g || (await g.innerText()).indexOf(lab) < 0) { errs.push(`ยืนหน้า ${k} ต้องเด้งปุ่ม ${lab}`); continue } await shot('n4j-' + k);
-    const bb = await g.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(400);
-    if (!(await ev(() => document.getElementById('modal').classList.contains('on'))) || !re.test(await modal())) errs.push(`กดปุ่ม ${lab} แล้วต้องเปิดหน้านั้น`); if (await p.$('.gatebtn')) errs.push('เปิดหน้าต่างแล้วปุ่มต้องหาย');
+  /* 👆 แตะของในฟาร์ม = ไอคอนกลมเด้งเหนือของ · แตะไอคอน = เปิด (ผู้ออกแบบ 6 ธ.ค.: ไม่ต้องเดินไป) */
+  const tapObj = async k => { const xy = await ev(k => { const o = __kf.S.objs.find(o => o.k === k), c = __kf.view.nodePos(o); __kf.view.teleport(c[0], c[1] + 5); return null }, k); await p.waitForTimeout(500);
+    const s = await ev(k => { const o = __kf.S.objs.find(o => o.k === k), c = __kf.view.nodePos(o), r = document.getElementById('ov').getBoundingClientRect(), pe = k === 'pen', ps = pe ? __kf.S.pets.map(p => __kf.view.petScreen(p.id)).filter(Boolean) : [], far = ([x, y]) => Math.min(999, ...ps.map(([a, b]) => Math.hypot(a - x, b - y))),
+      q = pe ? [[.12, .12], [2.88, .12], [.12, 2.88], [2.88, 2.88]].map(([a, b]) => __kf.view.toScreen(o.x + a, 0, o.z + b)).sort((a, b) => far(b) - far(a))[0] : __kf.view.toScreen(c[0], .4, c[1]); /* คอก: แตะมุมรั้วที่ห่างน้องสุด */ return [q[0] + r.left, q[1] + r.top] }, k); await p.mouse.click(s[0], s[1]); await p.waitForTimeout(300);
+    return ev(() => [...document.querySelectorAll('.omenu [data-ob]')].map(e => e.innerText.replace(/\s+/g, ' ').trim())) };
+  { const f0 = await ev(() => __kf.view.farmerPos()); const b = await tapObj('pen'); if (!b.some(t => /เปิดรั้ว/.test(t)) || !b.some(t => /คอก/.test(t))) { errs.push('แตะคอกต้องเด้ง เปิดรั้ว + คอก: ' + b); await shot('dbg-pen'); console.log(await ev(() => [__kf.view.farmerPos(), __kf.wk.want, document.getElementById('modal').className, !!document.querySelector('.pmenu'), __kf.S.objs.filter(o => o.k === 'pen').map(o => [o.id, o.x, o.z, o.open])])) } else await shot('n4f-gate');
+    await p.click('.omenu [data-ob="0"]'); await p.waitForTimeout(400); if (!(await ev(id => __kf.S.objs.find(o => o.id === id).open, id))) errs.push('กด เปิดรั้ว แล้วต้องเปิด'); if (await p.$('.omenu')) errs.push('กดแล้วไอคอนต้องหาย');
+    const b2 = await tapObj('pen'); if (!b2.some(t => /ปิดรั้ว/.test(t))) errs.push('เปิดแล้วต้องเป็น ปิดรั้ว'); else await shot('n4g-gate-open'); await p.click('.omenu [data-ob="0"]'); await p.waitForTimeout(300); if (await ev(id => __kf.S.objs.find(o => o.id === id).open, id)) errs.push('กด ปิดรั้ว แล้วต้องปิด');
+    await tapObj('pen'); await p.click('.omenu [data-ob="1"]'); await p.waitForTimeout(300); if (!/คอกสัตว์/.test(await modal())) errs.push('ไอคอนคอกต้องเปิดหน้าคอก'); await ev(() => document.getElementById('modal').classList.remove('on')) }
+  for (const [k, lab, re] of [['house', 'เข้าบ้าน', null], ['sellbox', 'ขายของ', /ขาย/], ['granary', 'เปิดยุ้ง', /ยุ้ง/], ['shed', 'โรงงาน', /โรงงานและคลัง/]]) {
+    const b = await tapObj(k); if (!b.some(t => t.includes(lab))) { errs.push(`แตะ ${k} ต้องเด้งไอคอน ${lab}: ${b}`); continue } await shot('n4j-' + k);
+    await p.click('.omenu [data-ob="0"]'); await p.waitForTimeout(600);
+    if (k === 'house') { if (!(await ev(() => !!document.querySelector('#homeHud.on')))) errs.push('กด เข้าบ้าน แล้วต้องเข้าบ้าน'); await ev(() => __kf.leaveHome()); await p.waitForTimeout(400); continue }
+    if (!(await ev(() => document.getElementById('modal').classList.contains('on'))) || !re.test(await modal())) errs.push(`กดไอคอน ${lab} แล้วต้องเปิดหน้านั้น`);
     await ev(() => document.getElementById('modal').classList.remove('on')); await p.waitForTimeout(200) }
-  await ev(() => __kf.view.teleport(0, 4)); await p.waitForTimeout(300);
+  { await tapObj('shed'); await p.mouse.click(30, 760); await p.waitForTimeout(300); if (await p.$('.omenu')) errs.push('แตะที่อื่นแล้วไอคอนต้องหาย') }
   /* กล่องขายของ: แตะผัก → เลือกจำนวน → ขาย → กลับกล่อง (ผู้ออกแบบ 6 ธ.ค.) */
   { await ev(() => { __kf.S.inv.carrot = 20; __kf.S.inv.wheat = 5; __kf.sellPop() }); await p.waitForTimeout(200); await shot('n4k-sellbox');
     const c0 = await ev(() => __kf.S.inv.coin); await p.click('#modal [data-sell="carrot"]'); await p.waitForTimeout(200); await p.fill('#modal [data-cs]', '7'); await shot('n4l-sellpick'); await p.click('#modal [data-sgo]'); await p.waitForTimeout(200);

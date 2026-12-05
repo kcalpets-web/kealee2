@@ -9,9 +9,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console: ' + m.text()));
   const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) }, ev = (f, a) => p.evaluate(f, a);
   const tap = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.up() };
-  await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'บ้าน'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(800);
+  await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'บ้าน'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await ev(() => { if (__kf.S) __kf.S.noAuto = 1 }); /* ปิดคนงานอัตโนมัติ (ทดสอบแบบสั่งเอง) */ await p.waitForTimeout(800);
   // แตะบ้าน → เดินไป → เข้าบ้าน
-  const hs = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'house'); return __kf.view.toScreen(o.x + 1.5, .5, o.z + 1.5) }); await tap(hs[0], hs[1]); await p.waitForTimeout(4000);
+  const hs = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'house'); return __kf.view.toScreen(o.x + 1.5, .5, o.z + 1.5) }); await tap(hs[0], hs[1]); await p.waitForTimeout(400); /* แตะบ้าน → ไอคอน เข้าบ้าน (ผู้ออกแบบ 6 ธ.ค.) */ { const ob = await p.$('.omenu [data-ob="0"]'); if (ob) await ob.click(); else errs.push('แตะบ้านต้องเด้งไอคอน เข้าบ้าน') } await p.waitForTimeout(800);
   if (!(await ev(() => !!document.querySelector('#homeHud.on')))) errs.push('แตะบ้านแล้วไม่เข้าบ้าน'); await shot('h1-inside');
   // ร้าน → ซื้อของ
   await ev(() => { const S = __kf.S; S.inv.coin = 5000; S.lv = 3 }); await p.click('[data-hv="shop"]'); await p.waitForTimeout(300); await shot('h2-shop');

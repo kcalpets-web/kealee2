@@ -150,6 +150,7 @@ body:not(.navBar) #nav:not(.hide){display:grid;grid-template-columns:repeat(3,50
 #toast div{background:rgba(255,251,240,.97);border-radius:14px;padding:8px 16px;font-weight:900;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.15);animation:tst 2.2s forwards;white-space:nowrap}
 @keyframes tst{0%{opacity:0;transform:translateY(8px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 .tmr{position:absolute;transform:translate(-50%,-100%);background:#fffdf5;border:2px solid #8a6a3a;border-radius:12px;padding:2px 8px;font-size:13px;font-weight:900;color:#4a3a20;white-space:nowrap;pointer-events:auto;cursor:pointer;z-index:3;box-shadow:0 2px 4px rgba(0,0,0,.2)}.tmr small{font-weight:400;color:#8a7a60}.tmr.done{border-color:#5aa83a;background:#eaf8dc;animation:pmIn .2s ease-out both}
+.omenu{position:absolute;transform:translate(-50%,-100%);display:flex;gap:8px;pointer-events:auto;z-index:4}.omenu .gatebtn{position:static;transform:none}.omenu .gatebtn:active{transform:scale(.9)}
 /* จอกว้าง (แนวนอน · ไอแพด · คอม · ผู้ออกแบบ 6 ธ.ค.): ฉากเต็มจอ · แผ่นร้าน/แถบกลับอยู่กลางจอไม่เกิน 640px */
 @media (min-width:700px){body #buildBar.full,body.navBar #nav,.abot,.bpanel{left:calc(50% - 320px);right:calc(50% - 320px)}body #ghostBar,body #buildBar:not(.full){left:calc(50% - 300px);right:calc(50% - 300px)}}
 </style></head>

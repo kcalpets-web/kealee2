@@ -45,6 +45,7 @@ src/pen/logic.js      🐾 คอกสัตว์ (ไม่มีภาพ): 
 src/data/craft.js     🔨 สูตร (RECIPES · WB_Q · STATION: อาหาร = cook → 🏚️ ยุ้ง granary ในฟาร์ม หรือ 🍳 ครัวในบ้าน (FURN cook:1) ทำทันที CR.cook/maxCook · วัตถุดิบ = 🏭 โรงงานและคลัง shed ต่อคิว · MAT_LV 4) · src/craft/logic.js ตรรกะ: enqueue · ready · collect · cancelLast · recipesOf
 src/art/kitchen.js    โมเดลยุ้ง (GRANARY_PARTS) + โรงงานและคลัง (SHED_PARTS) + ชุดครัวในบ้าน (KITCHEN_PARTS.home) + คอก 3 ขั้น/ประตู (penParts) · ดูภาพ tools/art/granary.html · kitchen.html
 src/ach/logic.js      🏆 ความสำเร็จ (ACH · ready · claim → 💎)
+src/main.js           (คนงาน: wkTick/wkJobs/wkDo · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick)
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
 tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
 tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ
@@ -54,6 +55,7 @@ tools/test/stages.mjs ทดสอบตรรกะด่าน + แผนท�
 tools/test/home.mjs   ทดสอบตรรกะในบ้าน · tools/test/home.cjs เล่นในบ้านจริงในเบราว์เซอร์
 tools/test/tap.cjs    แตะของในแผนที่ด่าน = เดินไปเก็บ (เล่นเอง + ออโต้)
 tools/test/pets.cjs   สัตว์ในเบราว์เซอร์ (แตะไข่ = เปิดเลย · ซ้ำ = เศษ · อัปดาว/ขอบ · แลก)
+tools/test/worker.cjs 🧑‍🌾 ชาวสวนทำงานเอง (เก็บผัก · หญ้า/หิน/ตอ · ตัดไม้ · เดินเล่น) · แตะของ = ไอคอน (.omenu) · ปิดในตั้งค่า (S.noAuto) · เทสต์อื่นปิดคนงานหลัง #hOk
 tools/test/layout.cjs ทุกหน้า × ขนาดจอ (มือถือแนวตั้ง/นอน · ไอแพด · คอม) ภาพหน้าจอ · SIZES=844x390,1366x800
 tools/test/update.cjs ป๊อปอัปมีเวอร์ชันใหม่ (เทียบ VER ใน src/data/farm.js) + เซฟก่อนรีเฟรช
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
@@ -73,5 +75,7 @@ NODE_PATH=$(npm root -g) node tools/test/battle.cjs /tmp/kfb   # ต่อสู
 NODE_PATH=$(npm root -g) node tools/test/pets.cjs /tmp/kfp     # สัตว์เลี้ยง
 NODE_PATH=$(npm root -g) node tools/test/pen.cjs /tmp/kfpen    # คอกสัตว์
 NODE_PATH=$(npm root -g) node tools/test/craft.cjs /tmp/kfcr    # โต๊ะช่าง
+NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
+NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
 ```

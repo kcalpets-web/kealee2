@@ -13,7 +13,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const SIZES = (process.env.SIZES || '844x390,1024x768,768x1024,1366x800,390x844').split(',').map(s => s.split('x').map(Number));
   const at = async (tag) => { for (const [w, h] of SIZES) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(700); await shot(`${tag}-${w}x${h}`) } await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300) };
   await at('L0-title');
-  await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600);
+  await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await ev(() => { if (__kf.S) __kf.S.noAuto = 1 }); /* ปิดคนงานอัตโนมัติ (ทดสอบแบบสั่งเอง) */ await p.waitForTimeout(600);
   await at('L1-farm');
   await ev(() => __kf.nav('build')); await p.waitForTimeout(300); await at('L2-shop'); await ev(() => __kf.nav('farm'));
   await ev(() => __kf.bagPop()); await p.waitForTimeout(300); await at('L3-bag'); await ev(() => document.getElementById('modal').classList.remove('on'));

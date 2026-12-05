@@ -14,7 +14,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const ev = (f, a) => p.evaluate(f, a);
   await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await shot('1-title');
   await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.click('[data-k="outfit"][data-v="1"]'); await p.fill('#nm', 'ลิน'); await p.waitForTimeout(300); await shot('2-create');
-  await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600); await shot('3-farm');
+  await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await ev(() => { if (__kf.S) __kf.S.noAuto = 1 }); /* ปิดคนงานอัตโนมัติ (ทดสอบแบบสั่งเอง) */ await p.waitForTimeout(600); await shot('3-farm');
   /* เมนูปุ่มกลมเล็กล่างขวา กดซ่อนได้ (ผู้ออกแบบ 5 ธ.ค.) */ await p.click('#nav [data-tog]'); await p.waitForTimeout(200); await shot('3a-menu-hidden'); if (!(await ev(() => document.querySelector('#nav.hide') && !document.querySelector('#nav [data-tab="bag"]').offsetParent))) errs.push('ซ่อนเมนูไม่ได้');
   await p.click('#nav [data-tog]'); await p.waitForTimeout(200); if (!(await ev(() => !!document.querySelector('#nav [data-tab="bag"]').offsetParent))) errs.push('เปิดเมนูไม่ได้');
   // แตะหญ้ารกที่ใกล้สุด → เดินไปเคลียร์
@@ -50,7 +50,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // ขาย
   await ev(() => __kf.view.teleport(1.5, -1.5)); await p.waitForTimeout(1200);
   const box = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'sellbox'); const [x, y] = __kf.view.toScreen(o.x + .5, .3, o.z + .5); return [x, y] });
-  await tap(...box); await p.waitForTimeout(3500); await shot('7-sell'); const sb = await p.$('[data-s]'); if (sb) await sb.click(); else { errs.push('ไม่เห็นปุ่มขาย'); await ev(() => document.getElementById('modal').click()) }
+  await tap(...box); await p.waitForTimeout(400); { const ob = await p.$('.omenu [data-ob="0"]'); if (ob) await ob.click(); else errs.push('แตะกล่องขายของต้องเด้งไอคอน') } await p.waitForTimeout(400); await shot('7-sell'); const sb = await p.$('[data-s]'); if (sb) await sb.click(); else { errs.push('ไม่เห็นปุ่มขาย'); await ev(() => document.getElementById('modal').click()) }
   // โหมดสร้าง: วางแปลงผัก
   await ev(() => { __kf.S.inv.coin += 500; __kf.S.inv.stone += 20; __kf.S.inv.wood += 30 });
   await p.click('[data-tab="build"]'); await p.waitForTimeout(500); await shot('8a-shop-farm'); if (!(await p.evaluate(() => document.body.classList.contains('navBar') && document.getElementById('nav').offsetWidth > 300 && document.getElementById('buildBar').offsetWidth > 350 && document.querySelector('#nav [data-back]').offsetParent && !document.querySelector('#nav [data-tab="bag"]').offsetParent))) errs.push('เปิดร้านแล้วไม่เต็มจอ/ไม่มีปุ่มกลับด้านล่าง'); if (!(await p.evaluate(() => document.getElementById('buildBar').classList.contains('full')))) errs.push('ร้านหมวดฟาร์มต้องเต็มจอ'); await p.click('[data-b="plot"]'); await p.waitForTimeout(500); await shot('8-build');

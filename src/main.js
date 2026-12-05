@@ -127,7 +127,7 @@ $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'
 function startGame() {
   $('hud').style.display = ''; $('nav').style.display = '';
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
-  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onBuildPress, onGhostDrop, onPet: id => petMenu(id), toast, onToolEnd, onExpandTap } });
+  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onObjTap: o => onObjTap(o), onWalk: () => { wk.pause = 5; wk.want = null; gateHide() }, onBuildTap, onBuildPress, onGhostDrop, onPet: id => petMenu(id), toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
@@ -844,27 +844,57 @@ function wbPop(id) {
 }
 // 🍽️ แตะน้องในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.): ไอคอนอาหารกลมๆ 4 อย่างเหนือหัว (อาหารปรุงแล้วก่อน · EXP มากก่อน) · แตะ = ป้อน 1 ชิ้น · แตะที่อื่น = ปิด
 let pmEl = null, pmId = null, pmRaf = 0;
-// 🚪 เดินไปถึงหน้า คอก บ้าน กล่องขายของ ยุ้ง โรงงาน = ปุ่มกลมเด้งขึ้นเหนือประตู (ผู้ออกแบบ 6 ธ.ค.) · กดได้ทันที
-let gateEl = null, gateId = null;
-const DOORS = {
-  pen: { ic: o => '🚪', t: o => o.open ? 'ปิดรั้ว' : 'เปิดรั้ว', go: o => { PN.setGate(S, o.id, !o.open); after(); view.sync(); toast(o.open ? '🚪 เปิดรั้วแล้ว น้องออกไปเดินเล่น · แตะน้องเพื่อป้อนอาหาร' : '🚪 ปิดรั้ว น้องกลับเข้าคอก') } },
-  house: { ic: () => '🏡', t: () => 'เข้าบ้าน', y: 1.3, go: () => enterHome() },
-  sellbox: { ic: () => '📦', t: () => 'ขายของ', y: .9, go: () => sellPop() },
-  granary: { ic: () => '🏚️', t: () => 'เปิดยุ้ง', go: o => granaryPop(undefined, false, o.id) },
-  shed: { ic: () => '🏭', t: () => 'โรงงาน', go: o => wbPop(o.id) },
+// 👆 แตะของในฟาร์ม = ไอคอนกลมเด้งเหนือของ · แตะไอคอน = เปิด (ผู้ออกแบบ 6 ธ.ค.: ไม่ต้องเดินไป · ชาวสวนเป็นคนงาน)
+// หญ้า/หิน/ตอ/ต้นไม้ที่โตแล้ว = สั่งชาวสวนไปทำทันที
+let gateEl = null, gateId = null, gateT = 0;
+const OBJ_BTN = {
+  pen: o => [{ ic: '🚪', t: o.open ? 'ปิดรั้ว' : 'เปิดรั้ว', on: !!o.open, go: () => { PN.setGate(S, o.id, !o.open); after(); view.sync(); toast(o.open ? '🚪 เปิดรั้วแล้ว น้องออกไปเดินเล่น · แตะน้องเพื่อป้อนอาหาร' : '🚪 ปิดรั้ว น้องกลับเข้าคอก') } }, { ic: '🐾', t: 'คอก', go: () => penPop(o.id) }],
+  house: () => [{ ic: '🏡', t: 'เข้าบ้าน', go: () => enterHome() }],
+  sellbox: () => [{ ic: '📦', t: 'ขายของ', go: () => sellPop() }],
+  granary: o => [{ ic: '🏚️', t: 'เปิดยุ้ง', go: () => granaryPop(undefined, false, o.id) }],
+  shed: o => [{ ic: '🏭', t: 'โรงงาน', go: () => wbPop(o.id) }],
 };
 const gateHide = () => { if (gateEl) { gateEl.remove(); gateEl = null; gateId = null } };
-const gateKey = o => o.k === 'pen' ? String(!!o.open) : o.k;
-function gateTick() {
-  const busy = build || lay || modal.classList.contains('on') || !S; let best = null, bd = 1.7;
-  if (!busy) { const [fx, fz] = view.farmerPos(); for (const o of S.objs) if (DOORS[o.k]) { const [gx, gz] = view.gateAt(o), d = Math.hypot(gx - fx, gz - fz); if (d < bd) { bd = d; best = o } } }
-  if (!best) return gateHide();
-  const D = DOORS[best.k];
-  if (!gateEl || gateId !== best.id || gateEl.dataset.open !== gateKey(best)) { if (gateEl) gateEl.remove(); gateId = best.id;
-    gateEl = document.createElement('div'); gateEl.className = 'gatebtn'; gateEl.dataset.open = gateKey(best); gateEl.innerHTML = `<b>${D.ic(best)}</b><span>${D.t(best)}</span>`; $('ov').appendChild(gateEl);
-    gateEl.onpointerdown = e => e.stopPropagation();
-    gateEl.onclick = e => { e.stopPropagation(); const o = S.objs.find(q => q.id === gateId); if (!o) return; if (o.k !== 'pen') gateHide(); else gateEl.dataset.open = ''; DOORS[o.k].go(o) } }
-  const [gx, gz] = view.gateAt(best), [x, y] = view.toScreen(gx, D.y || 1.1, gz); gateEl.style.left = x + 'px'; gateEl.style.top = y + 'px';
+function onObjTap(o) {
+  if (o.deb || (BUILD[o.k] && BUILD[o.k].grow)) { gateHide(); if (!o.deb && F.treeStage(o) < 1) return onUse(o); return wkOrder(o) }
+  const f = OBJ_BTN[o.k]; if (!f) { gateHide(); return onUse(o) }
+  if (gateId === o.id) return gateHide(); gateHide(); gateId = o.id; gateT = 6;
+  const btns = f(o); gateEl = document.createElement('div'); gateEl.className = 'omenu';
+  gateEl.innerHTML = btns.map((b, i) => `<div class="gatebtn" data-ob="${i}" data-open="${b.on ? 'true' : ''}"><b>${b.ic}</b><span>${b.t}</span></div>`).join(''); $('ov').appendChild(gateEl);
+  gateEl.onpointerdown = e => e.stopPropagation();
+  gateEl.onclick = e => { e.stopPropagation(); const el = e.target.closest('[data-ob]'); if (!el) return; const b = btns[+el.dataset.ob]; gateHide(); b.go() };
+  gateTick(0);
+}
+function gateTick(dt) {
+  if (!gateEl) return; const o = S && S.objs.find(q => q.id === gateId);
+  if (!o || build || lay || modal.classList.contains('on') || (gateT -= dt) <= 0) return gateHide();
+  const [cx, cz] = view.nodePos(o), [x, y] = view.toScreen(cx, o.k === 'house' ? 2.6 : o.k === 'sellbox' ? 1.2 : 2.1, cz); gateEl.style.left = x + 'px'; gateEl.style.top = y + 'px';
+}
+// 🧑‍🌾 ชาวสวนเป็นคนงาน (ผู้ออกแบบ 6 ธ.ค.): ว่างแล้วหางานเอง = เก็บผักที่สุก → เคลียร์หญ้า/หิน/ตอ → ตัดต้นไม้ที่โตแล้ว · ไม่มีงาน = เดินเล่น
+// แตะพื้น = เดินไปเอง (คนงานพักสักครู่) · แตะหญ้า/ต้นไม้ = สั่งไปทำก่อน · ปิดได้ที่ ⚙️ ตั้งค่า
+const wk = { want: null, pause: 0, wander: 2, fullT: 0, skip: {} };
+const wkOn = () => S && !S.noAuto;
+function wkOrder(o) { wk.want = o.id; wk.pause = 0; if (view.idle()) wkTick(0) }
+function wkDo(o) {
+  view.faceTo(o);
+  if (o.k === 'plot') return view.work(o, .6, () => { if (!o.crop || F.stage(o) < 1) return; const r = F.harvest(S, o.id); if (!r) return; if (r.full) { wk.fullT = Date.now() + 30e3; return fullToast('granary') } view.pop(o, `+1 ${CROPS[r.crop].ic}`); bagBump(); view.sync(); lvUp(r.up); after() });
+  onUse(o);
+}
+function wkJobs() {
+  const now = Date.now(), all = [];
+  if (now > wk.fullT) for (const o of S.objs) if (o.k === 'plot' && o.crop && F.stage(o) >= 1) all.push(o);
+  for (const d of S.debris) all.push(d);
+  for (const o of S.objs) if (BUILD[o.k] && BUILD[o.k].grow && F.treeStage(o) >= 1) all.push(o);
+  return all.filter(o => !(wk.skip[o.id] > now));
+}
+function wkTick(dt) {
+  if (mode !== 'game' || !S || build || lay || !view.idle()) return;
+  if (wk.want) { const o = S.debris.find(q => q.id === wk.want) || S.objs.find(q => q.id === wk.want); wk.want = null; if (o && view.walkTo(o, () => wkDo(o))) { view.freeCam(); return } }
+  if (!wkOn()) return; if ((wk.pause -= dt) > 0) return;
+  const [fx, fz] = view.farmerPos(), js = wkJobs().map(o => { const [x, z] = view.nodePos(o); return { o, d: Math.hypot(x - fx, z - fz) } }).sort((a, b) => a.d - b.d);
+  for (const { o } of js.slice(0, 6)) { if (view.walkTo(o, () => wkDo(o), true)) { view.freeCam(); return } wk.skip[o.id] = Date.now() + 30e3 }
+  if ((wk.wander -= dt) > 0) return; wk.wander = 3 + Math.random() * 4;
+  for (let i = 0; i < 8; i++) { const x = Math.floor(fx + (Math.random() - .5) * 10), z = Math.floor(fz + (Math.random() - .5) * 10); if (F.inside(S, x, z) && F.walkable(S, x, z)) { view.walkTile(x, z); view.freeCam(); return } }
 }
 // ⏱ นับถอยหลังเหนือโรงงาน (ผู้ออกแบบ 6 ธ.ค.): กำลังทำ = ไอคอนของ + เวลาที่เหลือ (+ คิวที่รอ) · เสร็จ = ✅ ×จำนวน · แตะ = เปิดโรงงาน
 const tmrEl = {};
@@ -1035,10 +1065,12 @@ function sellItemPop(k, back) {
 function settingsPop() {
   pop(`<h2>⚙️ ตั้งค่า</h2>
     <div class="row tap" data-s="low"><span class="ic">🔋</span><div style="flex:1"><b>โหมดประหยัด</b><div class="s">ลดความละเอียดภาพ</div></div><b>${low ? 'เปิด' : 'ปิด'}</b></div>
+    <div class="row tap" data-s="auto"><span class="ic">🧑‍🌾</span><div style="flex:1"><b>ชาวสวนทำงานเอง</b><div class="s">เก็บผักที่สุก · เคลียร์หญ้า/หิน/ตอ · ตัดต้นไม้ · เดินเล่น</div></div><b>${S && S.noAuto ? 'ปิด' : 'เปิด'}</b></div>
     <div class="row tap" data-s="acc"><span class="ic">${user ? '☁️' : '👤'}</span><div style="flex:1"><b>${user ? esc(user.name || 'บัญชี Google') : 'Guest'}</b><div class="s">${user ? 'เซฟบนคลาวด์ · แตะเพื่อออกจากระบบ' : 'เซฟอยู่บนเครื่องนี้ · แตะเพื่อไปหน้าเข้าสู่ระบบ'}</div></div><b>›</b></div>
     <div class="row tap" data-s="reset"><span class="ic">🗑️</span><div style="flex:1"><b style="color:#b0442e">ลบเซฟแล้วเริ่มใหม่</b></div><b>›</b></div>
     <div class="s" style="text-align:center;margin-top:10px">KEALEE FARM v${VER} · เซฟอยู่บนเครื่องนี้เท่านั้น</div><div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => {
     const r = e.target.closest('[data-s]'); if (!r) return;
+    if (r.dataset.s === 'auto') { S.noAuto = !S.noAuto ? 1 : 0; after(); toast(S.noAuto ? '🧑‍🌾 ชาวสวนพักงาน · แตะของเพื่อสั่งทีละอย่าง' : '🧑‍🌾 ชาวสวนทำงานเองแล้ว'); return settingsPop() }
     if (r.dataset.s === 'low') { low = !low; localStorage.setItem('kealeefarm_low', low ? '1' : '0'); location.reload() }
     if (r.dataset.s === 'reset' && confirm('ลบเซฟทั้งหมด? ย้อนกลับไม่ได้')) { wipe(); if (user) Cloud.wipe(user.uid).finally(() => location.reload()); else location.reload() }
     if (r.dataset.s === 'acc') { close(); if (user) Cloud.signOut(); else { save(S); toTitle() } }
@@ -1109,7 +1141,7 @@ function loop(now) {
   if (mode === 'battle' && bv) { bv.update(dt); bv.render(); batTick(dt) }
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
   else if (mode === 'home' && home) { home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
-  else if (mode === 'game' && view) { view.update(dt); view.render(); gateTick(); tmrTick(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
+  else if (mode === 'game' && view) { view.update(dt); view.render(); gateTick(dt); tmrTick(); wkTick(dt); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
 /* หมุนจอ (ผู้ออกแบบ 6 ธ.ค.): iOS ปรับขนาดช้ากว่า event + หน้าเลื่อนค้าง → ตำแหน่งแตะเพี้ยน · ดึงหน้ากลับ 0,0 แล้วคำนวณขนาดซ้ำหลายจังหวะ */
@@ -1119,7 +1151,7 @@ addEventListener('resize', relayout); addEventListener('orientationchange', rela
 addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore')) { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)
