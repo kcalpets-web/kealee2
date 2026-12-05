@@ -838,12 +838,13 @@ function petMenu(id) {
   const items = [...Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0).map(([k, f]) => ({ k, f, n: S.food[k] })).sort((a, b) => b.f.exp - a.f.exp),
     ...Object.entries(CROPS).filter(([k]) => (S.inv[k] || 0) > 0).map(([k, f]) => ({ k, f, n: S.inv[k], raw: 1 })).sort((a, b) => b.f.exp - a.f.exp)].slice(0, 4);
   pmId = id; view.holdPet(id, true); pmEl = document.createElement('div'); pmEl.className = 'pmenu'; $('ov').appendChild(pmEl);
-  const draw = () => { const q = S.pets.find(r => r.id === id), full = PL.isFull(q), ang = items.length === 1 ? [0] : items.map((_, i) => -62 + i * 124 / (items.length - 1));
-    pmEl.innerHTML = `<div class="pmb"><b>${petName(q)} Lv ${q.lv}</b><i class="tbar"><i style="width:${Math.min(100, q.exp / petExpNeed(q.lv) * 100)}%"></i></i></div>` + (items.length ? items.map((it, i) => { const a = ang[i] * Math.PI / 180;
-      return `<div class="pmi ${it.raw ? 'raw' : ''} ${full || !it.n ? 'off' : ''}" data-pmk="${it.k}" style="left:${Math.sin(a) * 70}px;top:${-Math.cos(a) * 70 - 20}px"><span>${it.f.ic}</span><em>${it.n}</em></div>` }).join('')
-      : `<div class="pmi none" data-pmall style="left:0;top:-90px"><span>🛒</span></div><div class="pmno">ไม่มีอาหารในคลัง</div>`) + `<div class="pmi more" data-pmall style="left:${items.length ? 0 : 999}px;top:-138px"><span>⋯</span></div>` };
+  const draw = () => { const q = S.pets.find(r => r.id === id), full = PL.isFull(q), ang = items.length === 1 ? [0] : items.map((_, i) => -60 + i * 120 / (items.length - 1));
+    /* ผู้ออกแบบ 6 ธ.ค.: ไอคอนชิดเหนือหัวน้อง · โค้งรอบหัว รัศมี 54 · ชื่อ + ⋯ อยู่บนสุด */
+    pmEl.innerHTML = `<div class="pmb"><b>${petName(q)} Lv ${q.lv}</b>${items.length ? '<span class="pmi more" data-pmall><span>⋯</span></span>' : ''}<i class="tbar"><i style="width:${Math.min(100, q.exp / petExpNeed(q.lv) * 100)}%"></i></i></div>` + (items.length ? items.map((it, i) => { const a = ang[i] * Math.PI / 180;
+      return `<div class="pmi ${it.raw ? 'raw' : ''} ${full || !it.n ? 'off' : ''}" data-pmk="${it.k}" style="left:${Math.sin(a) * 54}px;top:${-Math.cos(a) * 54 - 22}px"><span>${it.f.ic}</span><em>${it.n}</em></div>` }).join('')
+      : `<div class="pmi none" data-pmall style="left:0;top:-70px"><span>🛒</span></div><div class="pmno">ไม่มีอาหารในคลัง</div>`) };
   draw();
-  const place = () => { const xy = view.petScreen(id); if (!xy || mode !== 'game') return closePetMenu(); const W = $('ov').clientWidth; pmEl.style.left = Math.max(115, Math.min(W - 115, xy[0])) + 'px'; pmEl.style.top = Math.max(215, xy[1]) + 'px'; /* ชิดขอบจอ = เลื่อนเข้ามา */ pmRaf = requestAnimationFrame(place) }; place();
+  const place = () => { const xy = view.petScreen(id); if (!xy || mode !== 'game') return closePetMenu(); const W = $('ov').clientWidth; pmEl.style.left = Math.max(80, Math.min(W - 80, xy[0])) + 'px'; pmEl.style.top = Math.max(150, xy[1]) + 'px'; /* ชิดขอบจอ = เลื่อนเข้ามานิดหน่อย */ pmRaf = requestAnimationFrame(place) }; place();
   pmEl.onpointerdown = e => e.stopPropagation();
   pmEl.onclick = e => { e.stopPropagation();
     if (e.target.closest('[data-pmall]')) { closePetMenu(); return items.length ? feedPop(id, null) : (nav('build'), 0) }
