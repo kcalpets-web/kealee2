@@ -2,8 +2,8 @@
 // in = ของที่ใช้ (วัตถุดิบ/ผักใน inv) · out = ได้ (food: อาหารน้องเข้า s.food · อื่นๆ เข้า s.inv) · sec = เวลาต่อชิ้น
 // อาหาร: ทำเองถูกกว่าซื้อ (ขนมเม็ด ×3 ≈ 90🪙 ใช้ผักขายได้ ~48🪙)
 export const WB_Q = 5;
-// สถานี (ผู้ออกแบบ 6 ธ.ค.): อาหาร = 🍳 โต๊ะครัว · วัตถุดิบ = 🔨 โต๊ะช่าง
-export const STATION = { food: 'kitchen', mat: 'workbench' };
+// สถานี (ผู้ออกแบบ 6 ธ.ค.): อาหาร = 'cook' (🏚️ ยุ้ง / 🍳 ครัวในบ้าน · เสร็จทันที เลือกจำนวน · sec ไม่ใช้แล้ว) · วัตถุดิบ = 🔨 โต๊ะช่าง (ต่อคิว)
+export const STATION = { food: 'cook', mat: 'workbench' };
 export const RECIPES = {
   plank: { cat: 'mat', in: { wood: 3 }, out: { plank: 1 }, sec: 120 },
   brick: { cat: 'mat', in: { stone: 3 }, out: { brick: 1 }, sec: 180 },

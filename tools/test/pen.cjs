@@ -42,9 +42,15 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(id => { __kf.penLogic.setGate(__kf.S, id, false); __kf.view.sync() }, id); await p.waitForTimeout(300); if ((await ev(() => __kf.view.petsOut().length)) !== 0) errs.push('ปิดประตูแล้วน้องยังอยู่ข้างนอก');
   // คลังต้องเห็นอาหารน้อง (ผู้ออกแบบ 6 ธ.ค.)
   await ev(() => __kf.bagPop()); await p.waitForTimeout(300); await shot('n4e-bag'); { const t = await modal(); if (!/อาหารน้อง/.test(t) || !/ขนมเม็ด/.test(t) || !/ผลไม้รวม/.test(t)) errs.push('คลังต้องแสดงอาหารน้อง') } await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(200);
-  // โต๊ะครัว
-  await ev(() => { const S = __kf.S, L = __kf.logic, f = __kf.view.farmerTile(); let at = null; for (let d = 2; d < 9 && !at; d++) for (let x = -d; x <= d && !at; x++) for (const z of [-d, d]) if (!at && L.canPlace(S, 'kitchen', f[0] + x, f[1] + z, 0)) at = [f[0] + x, f[1] + z];
-    window.__k = L.place(S, 'kitchen', at[0], at[1], 0).o.id; __kf.view.sync() }); await p.waitForTimeout(300);
-  await ev(() => __kf.wbPop(window.__k)); await p.waitForTimeout(300); await shot('n5-kitchen'); { const t = await modal(); if (!/โต๊ะครัว/.test(t) || !/ขนมเม็ด/.test(t) || /ไม้แผ่น/.test(t)) errs.push('โต๊ะครัวต้องมีแต่อาหาร') }
+  // 🛖 ยุ้ง (ผู้ออกแบบ 6 ธ.ค.): แท็บทำอาหาร (แถบเลื่อน 0 ➡️ สูงสุด · − +) + แท็บคลัง
+  await ev(() => { const S = __kf.S, L = __kf.logic, f = __kf.view.farmerTile(); S.inv.wheat = 8; S.inv.carrot = 8; let at = null; for (let d = 2; d < 9 && !at; d++) for (let x = -d; x <= d && !at; x++) for (const z of [-d, d]) if (!at && L.canPlace(S, 'granary', f[0] + x, f[1] + z, 0)) at = [f[0] + x, f[1] + z];
+    L.place(S, 'granary', at[0], at[1], 0); __kf.view.sync() }); await p.waitForTimeout(300);
+  await ev(() => __kf.granaryPop('cook')); await p.waitForTimeout(300);
+  { const row = '#modal [data-cr="kibble"]', k0 = await ev(() => __kf.S.food.kibble || 0); if ((await p.getAttribute(row + ' [data-cs]', 'max')) !== '8') errs.push('แถบเลื่อนขนมเม็ดต้องสูงสุด 8');
+    await p.fill(row + ' [data-cs]', '5'); await p.click(row + ' [data-cm="1"]'); await p.click(row + ' [data-cm="-1"]'); await p.click(row + ' [data-cm="-1"]'); await p.waitForTimeout(100); await shot('n5-granary');
+    if ((await p.textContent(row + ' [data-cn]')) !== '4' || (await p.textContent(row + ' [data-cout]')) !== '×12') errs.push('เลื่อน 5 แล้ว + − − ต้องเป็น 4 ชุด (×12)');
+    await p.click(row + ' [data-cgo]'); await p.waitForTimeout(200); if (!(await ev(k0 => __kf.S.food.kibble === k0 + 12 && __kf.S.inv.wheat === 4, k0))) errs.push('กด ทำ แล้วต้องได้ขนมเม็ด 12 ทันที') }
+  await p.click('#modal [data-gt="bag"]'); await p.waitForTimeout(200); await shot('n5b-granary-bag'); if (!/อาหารน้อง/.test(await modal()) || !/วัตถุดิบ/.test(await modal())) errs.push('แท็บคลังในยุ้งต้องเห็นอาหาร + วัตถุดิบ');
+  await ev(() => __kf.granaryPop('cook', true)); await p.waitForTimeout(200); if (!/ครัว/.test(await modal()) || (await ev(() => !!document.querySelector('#modal [data-gt]')))) errs.push('ครัวในบ้าน = หน้าทำอาหารอย่างเดียว');
   await b.close(); if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');
 })();

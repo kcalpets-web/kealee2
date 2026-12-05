@@ -90,6 +90,13 @@ export function move(s, id, x, z, r) {
 function unpen(s, o) {
   if ((o.k === 'workbench' || o.k === 'kitchen') && o.q) { /* โต๊ะช่าง: เสร็จแล้ว → ของเข้ากระเป๋า · ยังไม่เสร็จ → คืนวัตถุดิบ */ const now = Date.now(); s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], done = j.end <= now; for (const [k, v] of Object.entries(done ? R.out : R.in)) { if (done && !ITEMS[k]) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v } } delete o.q; return }
   if (o.k !== 'pen') return; s.food = s.food || {}; for (const [k, v] of Object.entries(o.food || {})) s.food[k] = (s.food[k] || 0) + v; delete o.food; delete o.pets; delete o.t }
+// เซฟเก่า (v0.27.0–0.27.6): โต๊ะครัวนอกบ้าน → 🏚️ ยุ้ง (ที่เดิม ถ้าไม่พอวางใกล้ๆ ไม่มีที่ = เข้าคลังของ) · คืนจำนวนที่เปลี่ยน
+export function migKitchen(s) {
+  let n = 0; for (const o of s.objs.filter(q => q.k === 'kitchen')) { unpen(s, o); s.objs.splice(s.objs.indexOf(o), 1); n++;
+    const at = canPlace(s, 'granary', o.x, o.z, 0) ? [o.x, o.z] : nearFree(s, 'granary', o.x, o.z, 0); if (at) add(s, 'granary', at[0], at[1], 0); else { s.store = s.store || {}; s.store.granary = (s.store.granary || 0) + 1 } }
+  if (s.store && s.store.kitchen) { s.store.granary = (s.store.granary || 0) + s.store.kitchen; n += s.store.kitchen; delete s.store.kitchen }
+  return n;
+}
 export function remove(s, id) {
   const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!o || BUILD[o.k].fixed) return false;
   if (o.crop) return false; // ต้องเก็บผักก่อน

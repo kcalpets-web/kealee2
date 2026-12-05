@@ -99,7 +99,7 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
     if (roomOn) { const rx = Math.floor(x / ROOM), rz = Math.floor(z / ROOM); if (H.roomSlots(s).some(r => r[0] === rx && r[1] === rz)) hooks.onRoomTap && hooks.onRoomTap(rx, rz); return }
     if (editOn) { hooks.onEditTap && hooks.onEditTap(x, z, H.at(s, x, z)); return }
     if (z >= ROOM - 1 && z <= ROOM + 1 && x >= 1 && x <= 4 && H.roomOf(x, ROOM - 1)[0] === 0) return go(H.FRONT, () => { face.y = 0; hooks.onExit && hooks.onExit() }); // แตะประตูหน้าบ้าน = ออก
-    const o = H.at(s, x, z); if (o && !FURN[o.k].walk) { const t = []; for (const [fx, fz] of H.foot(o)) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) t.push([fx + a, fz + b]); return go(t, () => { const [w, dd] = H.dims(o.k, o.r); face.y = Math.atan2(o.x + w / 2 - pos.x, o.z + dd / 2 - pos.y) }) }
+    const o = H.at(s, x, z); if (o && !FURN[o.k].walk) { const t = []; for (const [fx, fz] of H.foot(o)) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) t.push([fx + a, fz + b]); return go(t, () => { const [w, dd] = H.dims(o.k, o.r); face.y = Math.atan2(o.x + w / 2 - pos.x, o.z + dd / 2 - pos.y); hooks.onFurn && hooks.onFurn(o) /* เช่น 🍳 ครัว = ทำอาหาร */ }) }
     if (H.walkable(s, x, z)) go([[x, z]]);
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);

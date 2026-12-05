@@ -2,7 +2,7 @@
 import { part as P, pair, PARTS, model } from './kit.js';
 import { LOOK } from '../data/farm.js';
 import { K3_NODE, LATE2_CROP_PARTS, LATE2_PARTS } from './k3.js';
-import { KITCHEN_PARTS, penParts } from './kitchen.js';
+import { GRANARY_PARTS, penParts } from './kitchen.js';
 
 const SKIN = LOOK.skin;
 export function farmerParts(look = {}) {
@@ -157,5 +157,5 @@ const CACHE = new Map();
 export function make(T, k, fn, opt) { if (!CACHE.has(k)) CACHE.set(k, model(T, fn(), opt)); return CACHE.get(k).clone() }
 export { model };
 // 🍳 โต๊ะครัว + 🐾 คอกแบบใหม่ (ผู้ออกแบบ 6 ธ.ค.) · คอกตามขั้น/ประตูวาดใน farm/view (penParts)
-Object.assign(BUILD_PARTS, { kitchen: KITCHEN_PARTS.kitchen, pen: () => penParts(0, false) });
+Object.assign(BUILD_PARTS, { granary: GRANARY_PARTS, pen: () => penParts(0, false) });
 export { penParts };

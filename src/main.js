@@ -33,7 +33,7 @@ const $ = id => document.getElementById(id), app = $('app'), cv = $('c'), ov = $
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cost = c => Object.entries(c || {}).map(([k, v]) => `${ITEMS[k].ic}${v}`).join(' ');
-const mig = s => { if (!s) return s; PL.migrate(F.migrate(s)); if (s.pets && s.pets.length) PN.migrate(s); return s }; /* 🐾 เซฟเก่า: คอกฟรีให้พอใส่น้อง (v0.27) */
+const mig = s => { if (!s) return s; PL.migrate(F.migrate(s)); if (F.migKitchen(s)) { const h = H.ensure(s); h.store.kitchen = (h.store.kitchen || 0) + 1; s.kitv = 1 } /* 🏚️ โต๊ะครัว → ยุ้ง + ชุดครัวในบ้านฟรี (v0.27.7) */ if (s.pets && s.pets.length) PN.migrate(s); return s }; /* 🐾 เซฟเก่า: คอกฟรีให้พอใส่น้อง (v0.27) */
 let S = mig(load()), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
@@ -131,7 +131,7 @@ function startGame() {
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
-  { const r = PN.clean(S); if (r) { save(S); toast(`🐾 คืนอาหารในรางคอก ${r} ชิ้นเข้าคลังแล้ว (คอกเป็นที่พักน้องอย่างเดียว)`) } } { const n = S.objs.filter(CR.isStation).reduce((a, o) => a + CR.ready(o), 0); if (n) toast(`🔨🍳 ทำเสร็จ ${n} ชิ้น แตะโต๊ะเพื่อเก็บ`) }
+  if (S.kitv === 1) { S.kitv = 2; save(S); toast('🏚️ โต๊ะครัวกลายเป็นยุ้งแล้ว (คลัง + ทำอาหาร) · ได้ 🍳 ชุดครัวไปวางในบ้านฟรี') } { const r = PN.clean(S); if (r) { save(S); toast(`🐾 คืนอาหารในรางคอก ${r} ชิ้นเข้าคลังแล้ว (คอกเป็นที่พักน้องอย่างเดียว)`) } } { const n = S.objs.filter(CR.isStation).reduce((a, o) => a + CR.ready(o), 0); if (n) toast(`🔨🍳 ทำเสร็จ ${n} ชิ้น แตะโต๊ะเพื่อเก็บ`) }
   seenInit();   PL.ensure(S); if (!S.pets.length) { save(S); return starterPick() } // เซฟเก่าที่ยังไม่มีสัตว์ → เลือกตัวแรก
   view.setActive(true); migrateAdv();
 }
@@ -404,7 +404,8 @@ function onUse(o) {
   if (o.k === 'sellbox') return sellPop();
   if (o.k === 'house') return enterHome();
   if (o.k === 'pen') return penPop(o.id);
-  if (o.k === 'workbench' || o.k === 'kitchen') return wbPop(o.id);
+  if (o.k === 'workbench') return wbPop(o.id);
+  if (o.k === 'granary') return granaryPop();
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
 function after() { save(S); hud() }
@@ -863,8 +864,8 @@ function feedPop(id, back) { /* ป้อนจากคลัง: อาหา�
   const row = ([k, f], n) => `<div class="row ${n ? '' : 'dim'}" data-food="${k}"><span class="qpin ${pins.includes(k) ? 'on' : ''}" data-qpin="${k}">${pins.includes(k) ? '★' : '☆'}</span><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${n}</b><div class="s">+${f.exp} EXP</div></div><div class="btn ${full || !n ? 'off' : ''}">ป้อน</div></div>`;
   pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2><div class="bar" style="width:100%;margin:4px 0 8px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div><div class="s qhint">★ = ปุ่มลัดเหนือหัวน้อง เลือกได้ ${QMAX} อย่าง (${pins.length}/${QMAX})${pins.length ? '' : ' · ยังไม่เลือก = ขึ้นอาหาร EXP มากสุดเอง'}</div>${full ? `<div class="s" style="text-align:center;color:#d0702a">เลเวลตันขอบ${BORDER[p.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ</div>` : ''}
     <div style="max-height:52vh;overflow:auto">${food.length ? `<div class="s" style="margin:2px">🍳 อาหาร (EXP มาก)</div><div class="list">${food.map(f => row(f, S.food[f[0]])).join('')}</div>` : ''}
-    ${raw.length ? `<div class="s" style="margin:8px 2px 2px">🥕 ผักดิบ (EXP น้อย · ปรุงที่ 🍳 โต๊ะครัวได้มากกว่า)</div><div class="list">${raw.map(c => row(c, S.inv[c[0]])).join('')}</div>` : ''}
-    ${food.length || raw.length ? '' : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหารในคลัง · ปลูกผัก ทำที่ 🍳 โต๊ะครัว หรือซื้อที่ 🛒 ร้าน</div>'}</div>
+    ${raw.length ? `<div class="s" style="margin:8px 2px 2px">🥕 ผักดิบ (EXP น้อย · ทำอาหารที่ 🏚️ ยุ้ง ได้ EXP มากกว่า)</div><div class="list">${raw.map(c => row(c, S.inv[c[0]])).join('')}</div>` : ''}
+    ${food.length || raw.length ? '' : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหารในคลัง · ปลูกผัก ทำที่ 🏚️ ยุ้ง หรือซื้อที่ 🛒 ร้าน</div>'}</div>
     <div class="btn big sec" data-back style="margin-top:10px">${back === null ? 'ปิด' : 'กลับ'}</div>`, e => {
     if (e.target.closest('[data-back]')) return back === null ? close() : goBack();
     const qp = e.target.closest('[data-qpin]'); if (qp) { const k = qp.dataset.qpin, l = qPins(); if (l.includes(k)) S.qfeed = l.filter(q => q !== k); else { if (l.length >= QMAX) return toast(`ปุ่มลัดเลือกได้ ${QMAX} อย่าง · แตะ ★ เพื่อเอาออกก่อน`); S.qfeed = [...l, k] } after(); return feedPop(id, back) }
@@ -918,12 +919,30 @@ $('expUi').addEventListener('click', e => {
   if (t.dataset.ex === 'back') return closeExpand();
   if (t.dataset.ex === 'go') { if (!expSel) return; if (!F.expandAt(S, ...expSel)) return toast('ของไม่พอ'); closeExpand(); view.sync(); after(); toast(`🌾 ขยายฟาร์มแล้ว! (${S.chunks.length} / 9 แปลง)`) }
 });
-function bagPop() {
-  const rows = Object.entries(ITEMS).filter(([k]) => S.inv[k] > 0 && k !== 'coin' && k !== 'gem') /* คลัง = วัตถุดิบเท่านั้น 🪙💎 ดูที่หน้าหลัก (ผู้ออกแบบ 6 ธ.ค.) */.map(([k, it]) => `<div class="cell"><span>${it.ic}</span><b>${fmt(S.inv[k])}</b><small>${it.name}</small></div>`).join('');
-  const foods = Object.entries(FOODS).filter(([k]) => (S.food || {})[k] > 0).map(([k, f]) => `<div class="cell"><span>${f.ic}</span><b>${fmt(S.food[k])}</b><small>${f.name}</small></div>`).join(''); /* ผู้ออกแบบ 6 ธ.ค.: อาหารน้องต้องเห็นในคลังด้วย */
-  pop(`<h2>🎒 คลัง</h2><div class="s bagh">🍳 อาหารน้อง <small>(แตะน้องในฟาร์มเพื่อป้อน)</small></div><div class="grid">${foods || '<div class="s">ยังไม่มี · ทำที่ 🍳 โต๊ะครัว หรือซื้อที่ 🛒 ร้าน</div>'}</div>
-    <div class="s bagh">📦 วัตถุดิบ</div><div class="grid">${rows || '<div class="s">ว่างเปล่า</div>'}</div><div class="btn big" data-x style="margin-top:12px">ปิด</div>`);
+// ---------- 🏚️ ยุ้ง / 🍳 ครัวในบ้าน (ผู้ออกแบบ 6 ธ.ค.): ทำอาหารทันที เลือกจำนวนด้วยแถบเลื่อน 0 ➡️ สูงสุด · − + ----------
+let gTab = 'cook'; const cookN = {};
+function granaryPop(tab = gTab, inHome = false) {
+  if (!inHome) gTab = tab; const cookT = inHome || tab === 'cook';
+  const list = CR.recipesOf('cook').filter(r => !CR.recipeLock(S, r)), rows = list.map(r => { const R = CR.RECIPES[r], [k, n] = Object.entries(R.out)[0], f = FOODS[k], mx = CR.maxCook(S, r), c = cookN[r] = Math.min(cookN[r] || 0, mx);
+    const ins = Object.entries(R.in).map(([q, v]) => `<span class="${(S.inv[q] || 0) >= v ? '' : 'bad'}">${icOf(q)}${v}</span>`).join(' ');
+    return `<div class="crow ${mx ? '' : 'dim'}" data-cr="${r}"><div class="ctop"><b class="wic">${f.ic}</b><div style="flex:1;text-align:left;min-width:0"><b>${f.name}</b> <small class="s">×${n} ต่อชุด · มี ${S.food[k] || 0}</small><div class="s">ใช้ ${ins} · +${f.exp} EXP</div></div><div class="btn ${c ? 'gold' : 'off'}" data-cgo>ทำ <b data-cout>×${c * n}</b></div></div>
+      <div class="cbar"><div class="btn sec cm" data-cm="-1">−</div><small>0</small><input type="range" min="0" max="${mx}" value="${c}" step="1" data-cs ${mx ? '' : 'disabled'}><small>${mx}</small><div class="btn sec cm" data-cm="1">＋</div><b class="cn" data-cn>${c}</b></div></div>` }).join('');
+  const body = cookT ? `<div class="s" style="margin:4px 2px 0">เลื่อนเลือกจำนวนชุด แล้วกด ทำ = ได้อาหารทันที</div>${rows || '<div class="s" style="padding:20px;text-align:center">ยังไม่มีเมนูที่ทำได้ · ปลูกผักให้ปลดล็อกก่อน</div>'}` : bagBody();
+  pop(`<h2>${inHome ? '🍳 ครัว' : '🏚️ ยุ้ง'}</h2>${inHome ? '' : `<div class="seg gseg"><div class="${cookT ? 'on' : ''}" data-gt="cook">🍳 ทำอาหาร</div><div class="${cookT ? '' : 'on'}" data-gt="bag">🎒 คลัง</div></div>`}<div class="gbody">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+    const t = e.target.closest('[data-gt]'); if (t) return granaryPop(t.dataset.gt);
+    const row = e.target.closest('[data-cr]'); if (!row) return; const r = row.dataset.cr, mx = CR.maxCook(S, r);
+    const m = e.target.closest('[data-cm]'); if (m) { if (!mx) return toast('วัตถุดิบไม่พอ'); setN(row, r, (cookN[r] || 0) + +m.dataset.cm); return }
+    if (e.target.closest('[data-cgo]')) { const n = cookN[r] || 0; if (!n) return toast(mx ? 'เลื่อนเลือกจำนวนก่อน' : 'วัตถุดิบไม่พอ'); const got = CR.cook(S, r, n); if (!got) return toast('วัตถุดิบไม่พอ'); cookN[r] = 0; after(); toast('🍳 ได้ ' + Object.entries(got).map(([k, v]) => `${FOODS[k].name} ×${v}`).join(' ')); return granaryPop(gTab, inHome) }
+  });
+  const setN = (row, r, v) => { const R = CR.RECIPES[r], n = Object.values(R.out)[0], mx = CR.maxCook(S, r), c = cookN[r] = Math.max(0, Math.min(mx, v | 0)); row.querySelector('[data-cs]').value = c; row.querySelector('[data-cn]').textContent = c; row.querySelector('[data-cout]').textContent = '×' + c * n; row.querySelector('[data-cgo]').className = 'btn ' + (c ? 'gold' : 'off') };
+  modal.querySelectorAll('[data-cs]').forEach(el => { el.oninput = () => { const row = el.closest('[data-cr]'); setN(row, row.dataset.cr, +el.value) } });
 }
+function bagBody() {
+  const rows = Object.entries(ITEMS).filter(([k]) => S.inv[k] > 0 && k !== 'coin' && k !== 'gem').map(([k, it]) => `<div class="cell"><span>${it.ic}</span><b>${fmt(S.inv[k])}</b><small>${it.name}</small></div>`).join('');
+  const foods = Object.entries(FOODS).filter(([k]) => (S.food || {})[k] > 0).map(([k, f]) => `<div class="cell"><span>${f.ic}</span><b>${fmt(S.food[k])}</b><small>${f.name}</small></div>`).join('');
+  return `<div class="s bagh">🍳 อาหารน้อง <small>(แตะน้องในฟาร์มเพื่อป้อน)</small></div><div class="grid">${foods || '<div class="s">ยังไม่มี · ทำที่ 🏚️ ยุ้ง / 🍳 ครัวในบ้าน หรือซื้อที่ 🛒 ร้าน</div>'}</div><div class="s bagh">📦 วัตถุดิบ</div><div class="grid">${rows || '<div class="s">ว่างเปล่า</div>'}</div>`;
+}
+function bagPop() { pop(`<h2>🎒 คลัง</h2>${bagBody()}<div class="btn big" data-x style="margin-top:12px">ปิด</div>`) }
 function settingsPop() {
   pop(`<h2>⚙️ ตั้งค่า</h2>
     <div class="row tap" data-s="low"><span class="ic">🔋</span><div style="flex:1"><b>โหมดประหยัด</b><div class="s">ลดความละเอียดภาพ</div></div><b>${low ? 'เปิด' : 'ปิด'}</b></div>
@@ -940,7 +959,7 @@ function settingsPop() {
 // ---------- 🏠 ในบ้าน (ผู้ออกแบบ 3–4 ธ.ค.): ห้อง 6×6 · ต่อเติมทีละห้อง (📜 + เหรียญ/ไม้/หิน) · ของแต่งอย่างเดียว ----------
 let home = null, hmode = '';
 function enterHome() {
-  if (!home) home = createHomeView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { toast, onExit: leaveHome, onEditTap: homeEditTap, onEditPress: homeEditPress, onGhostDrop: () => { if (home.ghost && home.ghost.ok) homeDrop() }, onRoomTap } });
+  if (!home) home = createHomeView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { toast, onExit: leaveHome, onEditTap: homeEditTap, onEditPress: homeEditPress, onGhostDrop: () => { if (home.ghost && home.ghost.ok) homeDrop() }, onRoomTap, onFurn: o => { if (FURN[o.k].cook) granaryPop('cook', true) } } });
   H.ensure(S); if (build) nav('farm'); view.setActive(false); view.hideTools(); mode = 'home'; hmode = ''; home.setActive(true); home.enter(); resize();
   $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('homeHud').classList.add('on'); homeHud();
 }
@@ -1005,7 +1024,7 @@ function loop(now) {
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore')) { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { petsPop, penPop, bagPop, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { petsPop, penPop, bagPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

@@ -4,7 +4,7 @@ import { CROPS } from '../data/farm.js';
 import { FOODS } from '../data/pets.js';
 import { lockOf, canPay, pay } from '../farm/logic.js';
 export { RECIPES, WB_Q, STATION };
-export const isStation = o => !!o && (o.k === 'workbench' || o.k === 'kitchen');
+export const isStation = o => !!o && o.k === 'workbench';
 export const recipesOf = k => Object.keys(RECIPES).filter(r => STATION[RECIPES[r].cat] === k);
 export const isFood = k => !!FOODS[k];
 // สูตรล็อกถ้าอาหารที่ได้หรือผักที่ใช้ยังไม่ปลดล็อก
@@ -19,6 +19,13 @@ export function collect(s, id, now = Date.now()) {
   const o = wb(s, id); if (!o) return null; const got = {}; s.food = s.food || {};
   while (o.q.length && o.q[0].end <= now) { const j = o.q.shift(); for (const [k, v] of Object.entries(RECIPES[j.r].out)) { if (isFood(k)) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v; got[k] = (got[k] || 0) + v } s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + 1 }
   return got;
+}
+// 🍳 ทำอาหารทันที (ผู้ออกแบบ 6 ธ.ค.): n ชุด · สูงสุด = วัตถุดิบพอ (ไม่เกิน 999)
+export const maxCook = (s, r) => { const R = RECIPES[r]; if (!R || R.cat !== 'food' || recipeLock(s, r)) return 0; return Math.min(999, ...Object.entries(R.in).map(([k, v]) => Math.floor((s.inv[k] || 0) / v))) };
+export function cook(s, r, n) {
+  const R = RECIPES[r]; n = Math.floor(n); if (!R || !(n >= 1) || n > maxCook(s, r)) return null; const got = {}; s.food = s.food || {};
+  for (const [k, v] of Object.entries(R.in)) s.inv[k] -= v * n; for (const [k, v] of Object.entries(R.out)) { s.food[k] = (s.food[k] || 0) + v * n; got[k] = v * n }
+  s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + n; return got;
 }
 // ยกเลิกชิ้นที่ยังไม่เริ่ม (ตัวท้ายคิว) → คืนของ
 export function cancelLast(s, id, now = Date.now()) {

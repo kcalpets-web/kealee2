@@ -42,8 +42,8 @@ src/art/models.js     โมเดลทุกชิ้นในเกม (ช�
 src/art/rig.js        ชาวสวนแบบมีข้อต่อ (หัว แขน ขา) + ท่าเดินแบบ KEALEE (เร่ง/ผ่อน · ขาแกว่ง แขนสวน · เอน · เด้ง · หายใจ · ท่าทำงาน) · ใช้ในฟาร์ม ในบ้าน แผนที่ · ดูท่า tools/art/walk.html
 src/pen/logic.js      🐾 คอกสัตว์ (ไม่มีภาพ): น้องทุกตัวอยู่ในคอก (รวมทีม · คอกแรกฟรี) · 10/15/20 ตัว (upgrade) · ประตู setGate (เปิด = เดินเล่นในฟาร์ม · แตะน้อง = ป้อน) · house/homeless · migrate (เซฟเก่า → คอกฟรี) · คอก = ที่พักน้องอย่างเดียว (ไม่มีรางอาหาร · อาหารค้างในรางเซฟเก่าคืนคลังใน clean)
                       คอกเต็ม = น้องใหม่เป็นเศษ (pets/logic room) · ผักดิบป้อนได้ (CROPS.exp = เมล็ด/2)
-src/data/craft.js     🔨 สูตร (RECIPES · WB_Q · STATION: อาหาร = 🍳 โต๊ะครัว kitchen · วัตถุดิบ = 🔨 โต๊ะช่าง) · src/craft/logic.js ตรรกะ: enqueue · ready · collect · cancelLast · recipesOf
-src/art/kitchen.js    โมเดลโต๊ะครัว + คอก 3 ขั้น/ประตู (penParts) · ดูภาพ tools/art/kitchen.html
+src/data/craft.js     🔨 สูตร (RECIPES · WB_Q · STATION: อาหาร = cook → 🏚️ ยุ้ง granary ในฟาร์ม หรือ 🍳 ครัวในบ้าน (FURN cook:1) ทำทันที CR.cook/maxCook · วัตถุดิบ = 🔨 โต๊ะช่าง ต่อคิว) · src/craft/logic.js ตรรกะ: enqueue · ready · collect · cancelLast · recipesOf
+src/art/kitchen.js    โมเดลยุ้ง (GRANARY_PARTS) + ชุดครัวในบ้าน (KITCHEN_PARTS.home) + คอก 3 ขั้น/ประตู (penParts) · ดูภาพ tools/art/granary.html · kitchen.html
 src/ach/logic.js      🏆 ความสำเร็จ (ACH · ready · claim → 💎)
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
 tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
@@ -57,7 +57,7 @@ tools/test/pets.cjs   สัตว์ในเบราว์เซอร์ (�
 tools/test/update.cjs ป๊อปอัปมีเวอร์ชันใหม่ (เทียบ VER ใน src/data/farm.js) + เซฟก่อนรีเฟรช
 tools/art/            ห้องทำภาพตัวอย่าง (old/ = ของแนวเก่า)
 ```
-- hook ทดสอบ: `window.__kf` (petsPop, penPop, bagPop, penLogic, wbPop, craftLogic, eggOpen, eggOpen10, achPop, ach, lvUp, ico, petLogic, S, ex, run, exploreLogic, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
+- hook ทดสอบ: `window.__kf` (petsPop, penPop, bagPop, granaryPop, cookN, penLogic, wbPop, craftLogic, eggOpen, eggOpen10, achPop, ach, lvUp, ico, petLogic, S, ex, run, exploreLogic, bat, bv, bctx, onBump, battleLogic, openStages, closeStages, startStage, stageLogic, view, home, enterHome, leaveHome, homeLogic, logic, startGame, sync, save)
 - ฟาร์ม ในบ้าน แผนที่ด่าน ต่อสู้ ใช้ canvas เดียวกัน (mode: game · home · explore · battle) · แต่ละ view มี `setActive()` ปิดการรับนิ้วตอนไม่ได้ใช้
 - ระวัง: คอมเมนต์ `//` กลางบรรทัดกลืนโค้ดที่ตามมา (เคยทำให้ลากฉากพัง) · ใช้ `/* */` ถ้าต้องมีโค้ดต่อท้าย
 
