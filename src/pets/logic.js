@@ -31,6 +31,10 @@ export function roll(s, eggId, rnd = Math.random, min) {
 // แลกน้องด้วยเศษ (ยังไม่มีชนิดนี้ · ชนิดต้องเปิดแล้ว)
 export const tradeCost = sp => RAR[SPECIES[sp].rar].trade;
 export function trade(s, sp) { ensure(s); if (has(s, sp) || room(s) <= 0 || !spOpen(s, sp) || (s.shard[sp] || 0) < tradeCost(sp)) return null; s.shard[sp] -= tradeCost(sp); return addPet(s, sp) }
+// 💎 ซื้อเศษด้วยเพชร (ผู้ออกแบบ 6 ธ.ค.): B 1 · R 5 · E 10 · L 15 ต่อชิ้น
+export const shardGem = sp => RAR[SPECIES[sp].rar].gem;
+export const maxShardBuy = (s, sp) => Math.min(999, Math.floor(((s.inv && s.inv.gem) || 0) / shardGem(sp)));
+export function buyShard(s, sp, n) { ensure(s); n = n | 0; if (n <= 0 || !SPECIES[sp] || n > maxShardBuy(s, sp)) return 0; s.inv.gem -= n * shardGem(sp); s.shard[sp] = (s.shard[sp] || 0) + n; return n }
 // อัปดาว/ขอบ: 40 เศษ · ดาว 1-3 · ครั้งที่ 4 = เลื่อนขอบ (ดาวกลับเป็น 0) · ทอง ★3 = สูงสุด · คืน 'star' | 'border' | null
 export function upgrade(s, petId) { ensure(s); const p = s.pets.find(q => q.id === petId); if (!p || isMaxUp(p) || (s.shard[p.sp] || 0) < UP_SHARD) return null;
   s.shard[p.sp] -= UP_SHARD; if ((p.st || 0) < STARS) { p.st = (p.st || 0) + 1; return 'star' } p.b = (p.b || 0) + 1; p.st = 0; levelUp(p); return 'border' }

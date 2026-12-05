@@ -68,4 +68,10 @@ ok(BORDER.map(b => b.cap).join() === '10,15,20,25,30', 'เพดาน เท�
   const g0 = t.inv.gem; ok(AC.claim(t, 's3-k1-1') === 10 && t.inv.gem === g0 + 10 && AC.claim(t, 's3-k1-1') === 0, 'รับ 💎10 ได้ครั้งเดียว');
   ok(AC.claim(t, 'lv5') === 20 && !AC.claim(t, 'lv10'), 'Lv 5 = 💎20 · Lv 10 ยังไม่ได้'); ok(AC.sorted(t)[0].id !== 's3-k1-1', 'รับแล้วไม่อยู่บนสุด');
   ok(AC.ACH.reduce((a, q) => a + q.gem, 0) === 1950, `รวมเพชรทั้งหมด ${AC.ACH.reduce((a, q) => a + q.gem, 0)}`) }
+// 💎 ซื้อเศษ (ผู้ออกแบบ 6 ธ.ค.): B 1 · R 5 · E 10 · L 15 ต่อชิ้น
+{ const t = F.newFarm('ซื้อเศษ', {}, () => .5); P.starter(t, 0); t.inv.gem = 100; const sp = r => SPECIES.findIndex(q => q.rar === r);
+  ok(['B', 'R', 'E', 'L'].map(r => P.shardGem(sp(r))).join() === '1,5,10,15', 'ราคาเศษ B1 R5 E10 L15💎');
+  ok(P.buyShard(t, sp('R'), 7) === 7 && t.inv.gem === 65 && t.shard[sp('R')] === 7, 'ซื้อเศษ R 7 ชิ้น = 35💎');
+  ok(P.maxShardBuy(t, sp('L')) === 4 && !P.buyShard(t, sp('L'), 5) && t.inv.gem === 65, 'เพชรไม่พอ ซื้อไม่ได้ · ไม่หักเพชร');
+  ok(!P.buyShard(t, sp('B'), 0) && !P.buyShard(t, sp('B'), -3), 'จำนวน 0/ติดลบ ซื้อไม่ได้') }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

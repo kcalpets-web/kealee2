@@ -28,7 +28,7 @@ export const SPECIES = [
 ];
 export const ELEM = { leaf: 'พืช', fire: 'ไฟ', water: 'น้ำ', earth: 'ดิน', wind: 'ลม', bolt: 'สายฟ้า' };
 // ระดับ: ป้ายตัวอักษรมุมการ์ด (ไม่ใช้สีขอบ) · trade = เศษที่ใช้แลกน้อง 1 ตัว
-export const RAR = { B: { name: 'Basic', tag: 'B', col: '#7a8692', trade: 40 }, R: { name: 'Rare', tag: 'R', col: '#2a80c8', trade: 80 }, E: { name: 'Epic', tag: 'E', col: '#8a3ac8', trade: 120 }, L: { name: 'Legendary', tag: 'L', col: '#d08a00', trade: 160 } };
+export const RAR = { B: { name: 'Basic', tag: 'B', col: '#7a8692', trade: 40, gem: 1 }, R: { name: 'Rare', tag: 'R', col: '#2a80c8', trade: 80, gem: 5 }, E: { name: 'Epic', tag: 'E', col: '#8a3ac8', trade: 120, gem: 10 }, L: { name: 'Legendary', tag: 'L', col: '#d08a00', trade: 160, gem: 15 } }; /* gem = 💎 ต่อเศษ 1 ชิ้น (ผู้ออกแบบ 6 ธ.ค.) */
 // ขอบ = เพดานเลเวล · ขอบละ 3 ดาว · อัป 1 ครั้ง = 40 เศษ (ครั้งที่ 4 = เลื่อนขอบ) · ดาวละพลัง +5% (สะสม) · ทอง ★3 = สูงสุด
 export const BORDER = [{ name: 'เทา', col: '#9aa4ae', cap: 10 }, { name: 'เขียว', col: '#4ab84a', cap: 15 }, { name: 'ฟ้า', col: '#3aa0e8', cap: 20 }, { name: 'ม่วง', col: '#9a5ae0', cap: 25 }, { name: 'ทอง', col: '#f0b020', cap: 30 }];
 export const STARS = 3, UP_SHARD = 40, DUP_SHARD = 40, STAR_BONUS = .05;
