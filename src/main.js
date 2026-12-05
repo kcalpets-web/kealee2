@@ -837,6 +837,18 @@ function wbPop(id) {
 }
 // 🍽️ แตะน้องในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.): ไอคอนอาหารกลมๆ 4 อย่างเหนือหัว (อาหารปรุงแล้วก่อน · EXP มากก่อน) · แตะ = ป้อน 1 ชิ้น · แตะที่อื่น = ปิด
 let pmEl = null, pmId = null, pmRaf = 0;
+// 🚪 เดินไปถึงประตูคอก = ปุ่มกลมเด้งขึ้นเหนือประตู "เปิดรั้ว / ปิดรั้ว" (ผู้ออกแบบ 6 ธ.ค.) · ไม่ต้องเข้าหน้าคอก
+let gateEl = null, gateId = null;
+function gateTick() {
+  const busy = build || lay || modal.classList.contains('on') || !S; let best = null, bd = 1.7;
+  if (!busy) { const [fx, fz] = view.farmerPos(); for (const o of S.objs) if (o.k === 'pen') { const [gx, gz] = view.gateAt(o), d = Math.hypot(gx - fx, gz - fz); if (d < bd) { bd = d; best = o } } }
+  if (!best) { if (gateEl) { gateEl.remove(); gateEl = null; gateId = null } return }
+  if (!gateEl || gateId !== best.id || gateEl.dataset.open !== String(!!best.open)) { if (gateEl) gateEl.remove(); gateId = best.id;
+    gateEl = document.createElement('div'); gateEl.className = 'gatebtn'; gateEl.dataset.open = String(!!best.open); gateEl.innerHTML = `<b>🚪</b><span>${best.open ? 'ปิดรั้ว' : 'เปิดรั้ว'}</span>`; $('ov').appendChild(gateEl);
+    gateEl.onpointerdown = e => e.stopPropagation();
+    gateEl.onclick = e => { e.stopPropagation(); const o = S.objs.find(q => q.id === gateId); if (!o) return; PN.setGate(S, o.id, !o.open); after(); view.sync(); toast(o.open ? '🚪 เปิดรั้วแล้ว น้องออกไปเดินเล่น · แตะน้องเพื่อป้อนอาหาร' : '🚪 ปิดรั้ว น้องกลับเข้าคอก'); gateEl.dataset.open = '' } }
+  const [gx, gz] = view.gateAt(best), [x, y] = view.toScreen(gx, 1.1, gz); gateEl.style.left = x + 'px'; gateEl.style.top = y + 'px';
+}
 function closePetMenu() { if (!pmEl) return; pmEl.remove(); pmEl = null; cancelAnimationFrame(pmRaf); view.holdPet(pmId, false); pmId = null }
 const QMAX = 4, qOf = k => FOODS[k] ? { k, f: FOODS[k], n: S.food[k] || 0 } : CROPS[k] ? { k, f: CROPS[k], n: S.inv[k] || 0, raw: 1 } : null;
 const qPins = () => (S.qfeed || []).filter(k => FOODS[k] || CROPS[k]);
@@ -1047,7 +1059,7 @@ function loop(now) {
   if (mode === 'battle' && bv) { bv.update(dt); bv.render(); batTick(dt) }
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
   else if (mode === 'home' && home) { home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
-  else if (mode === 'game' && view) { view.update(dt); view.render(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
+  else if (mode === 'game' && view) { view.update(dt); view.render(); gateTick(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
 addEventListener('resize', resize);

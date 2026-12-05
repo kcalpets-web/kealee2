@@ -40,6 +40,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     await p.mouse.click(30, 700); await p.waitForTimeout(200) }
   // ปิดประตู → กลับเข้าคอก
   await ev(id => { __kf.penLogic.setGate(__kf.S, id, false); __kf.view.sync() }, id); await p.waitForTimeout(300); if ((await ev(() => __kf.view.petsOut().length)) !== 0) errs.push('ปิดประตูแล้วน้องยังอยู่ข้างนอก');
+  /* ปุ่มกลมที่ประตูคอก (ผู้ออกแบบ 6 ธ.ค.): เดินไปถึงประตู → เด้งปุ่ม เปิดรั้ว/ปิดรั้ว */
+  await ev(id => { const o = __kf.S.objs.find(o => o.id === id), [x, z] = __kf.view.gateAt(o); __kf.view.teleport(x, z + .6) }, id); await p.waitForTimeout(400);
+  { const g = await p.$('.gatebtn'); if (!g || !/เปิดรั้ว/.test(await g.innerText())) errs.push('ยืนที่ประตูคอกต้องเด้งปุ่ม เปิดรั้ว'); else { await shot('n4f-gate'); const bb = await g.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(400);
+    if (!(await ev(id => __kf.S.objs.find(o => o.id === id).open, id))) errs.push('กดปุ่มที่ประตูแล้วต้องเปิดรั้ว'); if (!/ปิดรั้ว/.test(await p.innerText('.gatebtn').catch(() => ''))) errs.push('เปิดแล้วปุ่มต้องเปลี่ยนเป็น ปิดรั้ว'); else await shot('n4g-gate-open');
+    await p.click('.gatebtn'); await p.waitForTimeout(300); if (await ev(id => __kf.S.objs.find(o => o.id === id).open, id)) errs.push('กด ปิดรั้ว แล้วต้องปิด') } }
+  await ev(() => __kf.view.teleport(0, 4)); await p.waitForTimeout(300); if (await p.$('.gatebtn')) errs.push('เดินออกจากประตูแล้วปุ่มต้องหาย');
   // คลังต้องเห็นอาหารน้อง (ผู้ออกแบบ 6 ธ.ค.)
   await ev(() => __kf.bagPop()); await p.waitForTimeout(300); await shot('n4e-bag'); { const t = await modal(); if (!/อาหารน้อง/.test(t) || !/ขนมเม็ด/.test(t) || !/ผลไม้รวม/.test(t)) errs.push('คลังต้องแสดงอาหารน้อง') } await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(200);
   // 🛖 ยุ้ง (ผู้ออกแบบ 6 ธ.ค.): แท็บทำอาหาร (แถบเลื่อน 0 ➡️ สูงสุด · − +) + แท็บคลัง
