@@ -29,6 +29,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { const m = __kf.ex.items().find(i => i.t === 'mob'); __kf.ex.tp(m.x, m.z) }); await p.waitForTimeout(1200); await shot('b2-battle');
   /* เริ่มสู้ = เลือกน้องก่อนเสมอ 1 ใน 3 (ผู้ออกแบบ 5 ธ.ค.) */
   if (!(await ev(() => !!__kf.bat && __kf.bat.pick && __kf.bv.shown().length === 1 && document.querySelectorAll('#batHud [data-sw]').length === 3 && /เลือกน้องที่จะออกสู้/.test(document.getElementById('batHud').innerText)))) errs.push('เข้าฉากสู้แล้วไม่ให้เลือกน้องก่อน (ต้องมีให้เลือก 3 ตัว · ยังไม่มีน้องในสนาม)');
+  { const t0 = await ev(() => __kf.bctx.left); await p.waitForTimeout(1000); if (!(await ev(t => __kf.bctx.left === t, t0))) errs.push('หน้าเลือกน้องแล้วนาฬิกาสู้ยังเดิน') }
   await shot('b2a-pick'); await p.click('#batHud [data-sw="1"]'); await p.waitForTimeout(1200);
   if (!(await ev(() => __kf.bat && __kf.bat.ai === 1 && !__kf.bat.pick && __kf.bv.shown().length === 2))) errs.push('เลือกน้องตัวที่ 2 แล้วไม่ออกสนาม');
   /* ⏸️ หยุดพัก: เวลาสู้หยุด · เล่นต่อแล้วเดินต่อ (ผู้ออกแบบ 6 ธ.ค.) */

@@ -296,7 +296,7 @@ async function batAct(a) { if (!bat || bbusy || bat.over) return; bbusy = true; 
 // นาฬิกาต่อสู้ (BAT_SEC) · หยุดเมื่อมีป๊อปอัป · หมดเวลา = แพ้ (capped)
 const batClock = () => { const t = Math.max(0, Math.ceil(bctx.left)); return `⏱ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` };
 function batTick(dt) {
-  if (!bat || bat.over || !bctx || modal.classList.contains('on')) return; const was = Math.ceil(bctx.left); bctx.left -= dt;
+  if (!bat || bat.over || !bctx || bat.pick || modal.classList.contains('on')) return; /* หน้าเลือกน้องก่อนสู้ = นาฬิกายังไม่เดิน (ผู้ออกแบบ 6 ธ.ค.) */ const was = Math.ceil(bctx.left); bctx.left -= dt;
   if (Math.ceil(bctx.left) !== was) { const el = $('batTime'); if (el) { el.textContent = batClock(); el.classList.toggle('full', bctx.left <= 20) } }
   if (bctx.left <= 0) { bat.over = 'lose'; bat.capped = true; bat.queue = []; if (!bbusy) endBattle() } /* กำลังเล่นท่าอยู่ → runBattle เรียก endBattle เอง */
 }
