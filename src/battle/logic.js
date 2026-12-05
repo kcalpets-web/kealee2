@@ -8,6 +8,9 @@ export function petUnit(p, i) {
   const sp = SPECIES[p.sp], st = statAt(PET_STATS[p.sp], p.lv, (RAR_MUL[p.rar || sp.rar] || 1) * (1 + STAR_BONUS * starsOf(p))), sk = SKILLS[sp.el].map((s, j) => ({ ...s, lv: SKILL_LV[j], lock: p.lv < SKILL_LV[j] }));
   return { id: 'a' + i, side: 'a', pet: p.id, sp: p.sp, name: sp.name, ic: sp.ic, el: sp.el, lv: p.lv, hp: st.hp, max: st.hp, cd: sk.map(() => 0), atk: st.atk, def: st.def, spd: st.spd, skills: sk, guard: 0 };
 }
+// ⚡ พลังรวม (ผู้ออกแบบ 6 ธ.ค.): ตัวเลขเดียวไว้เทียบความเก่ง · แสดงผลเท่านั้น ไม่มีผลต่อการต่อสู้
+export const power = u => Math.round(u.max / 2 + u.atk * 3 + u.def * 3 + u.spd * 2);
+export const petPower = p => power(petUnit(p, 0));
 export function foeUnit(k, lv, i, { guardian = false, wild = null, gm = guardian ? GUARD_MUL : null } = {}) {
   const F = wild != null ? { name: SPECIES[wild].name, ic: SPECIES[wild].ic, el: SPECIES[wild].el, st: { ...PET_STATS[wild], hp: PET_STATS[wild].hp * .9 }, skills: [0, 1] } : FOES[k];
   const st = statAt(F.st, lv, gm ? gm.pow : 1), hp = Math.round(st.hp * FOE_MUL.hp * (gm ? gm.hp / gm.pow : 1)); st.atk *= FOE_MUL.atk; /* gm = ตัวคูณความแรง (ตัวคุม/ด่าน) */
