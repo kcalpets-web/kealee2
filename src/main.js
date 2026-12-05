@@ -33,7 +33,7 @@ const $ = id => document.getElementById(id), app = $('app'), cv = $('c'), ov = $
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cost = c => Object.entries(c || {}).map(([k, v]) => `${ITEMS[k].ic}${v}`).join(' ');
-const mig = s => s && PL.migrate(F.migrate(s));
+const mig = s => { if (!s) return s; PL.migrate(F.migrate(s)); if (s.pets && s.pets.length) PN.migrate(s); return s }; /* 🐾 เซฟเก่า: คอกฟรีให้พอใส่น้อง (v0.27) */
 let S = mig(load()), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
@@ -127,11 +127,11 @@ $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'
 function startGame() {
   $('hud').style.display = ''; $('nav').style.display = '';
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
-  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onBuildPress, onGhostDrop, onGate, toast, onToolEnd, onExpandTap } });
+  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onBuildTap, onBuildPress, onGhostDrop, onGate, onPet: id => feedPop(id, null), toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
-  penTick(1); { const n = S.objs.filter(o => o.k === 'workbench').reduce((a, o) => a + CR.ready(o), 0); if (n) toast(`🔨 โต๊ะช่างทำเสร็จ ${n} ชิ้น แตะโต๊ะเพื่อเก็บ`) }
+  penTick(1); { const n = S.objs.filter(CR.isStation).reduce((a, o) => a + CR.ready(o), 0); if (n) toast(`🔨🍳 ทำเสร็จ ${n} ชิ้น แตะโต๊ะเพื่อเก็บ`) }
   seenInit();   PL.ensure(S); if (!S.pets.length) { save(S); return starterPick() } // เซฟเก่าที่ยังไม่มีสัตว์ → เลือกตัวแรก
   view.setActive(true); migrateAdv();
 }
@@ -404,7 +404,7 @@ function onUse(o) {
   if (o.k === 'sellbox') return sellPop();
   if (o.k === 'house') return enterHome();
   if (o.k === 'pen') return penPop(o.id);
-  if (o.k === 'workbench') return wbPop(o.id);
+  if (o.k === 'workbench' || o.k === 'kitchen') return wbPop(o.id);
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
 function after() { save(S); hud() }
@@ -521,7 +521,7 @@ function catalog() {
 }
 $('buildBar').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); bcat = c.dataset.cat; view.setGhost(null); catalog(); return }
-  const tr = e.target.closest('[data-tr]'); if (tr) { const sp = +tr.dataset.tr; const p = PL.trade(S, sp); if (!p) return toast(`🧩 เศษ${SPECIES[sp].name}ไม่พอ (ต้องใช้ ${PL.tradeCost(sp)})`); after(); view.sync(); return hatchShow({ pet: p }, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() }) }
+  const tr = e.target.closest('[data-tr]'); if (tr) { const sp = +tr.dataset.tr; const p = PL.trade(S, sp); if (!p) return toast(PL.room(S) <= 0 ? '🐾 คอกเต็ม · ขยายคอกหรือสร้างคอกเพิ่มก่อน' : `🧩 เศษ${SPECIES[sp].name}ไม่พอ (ต้องใช้ ${PL.tradeCost(sp)})`); after(); view.sync(); return hatchShow({ pet: p }, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() }) }
   const e1 = e.target.closest('[data-e1]'); if (e1) return eggOpen(e1.dataset.e1);
   const e10 = e.target.closest('[data-e10]'); if (e10) return eggOpen10(e10.dataset.e10);
   const by = e.target.closest('[data-buy]'); if (by) { const [cat, k] = by.dataset.buy.split(':'), it = cat === 'egg' ? EGGS[k] : FOODS[k]; const l = F.lockOf(S, it); if (l) return toast(lockMsg(l));
@@ -713,16 +713,17 @@ function hatchShow(res, then) {
   setTimeout(() => { el.querySelector('.hegg').classList.add('pop'); mini.setParts(PETS[sp][2](), 1.6) }, 1600);
   const S2 = SPECIES[sp], r = RAR[S2.rar], have = (S.shard || {})[sp] || 0;
   const body = res.pet ? `<div style="font-size:26px;font-weight:900">ได้ ${S2.name}!</div><div style="margin:4px 0 12px">${rtag(sp)} <b style="color:${r.col}">${r.name}</b> · ธาตุ${ELEM[S2.el]}</div>`
-    : `<div style="font-size:24px;font-weight:900">${S2.name} มีแล้ว → เศษ +${res.shard}</div><div style="margin:4px 0 12px">${rtag(sp)} เศษ${S2.name} มี ${have} ชิ้น · ใช้อัปดาวที่ 🐾 สัตว์</div>`;
+    : `<div style="font-size:24px;font-weight:900">${S2.name} ${res.full ? '🐾 คอกเต็ม' : 'มีแล้ว'} → เศษ +${res.shard}</div><div style="margin:4px 0 12px">${rtag(sp)} เศษ${S2.name} มี ${have} ชิ้น · ใช้อัปดาวที่ 🐾 สัตว์</div>`;
   setTimeout(() => { el.querySelector('.htxt').innerHTML = body + `<div class="btn big" id="hOk" style="width:220px;margin:0 auto">เยี่ยม!</div>`;
     $('hOk').onclick = () => { el.classList.remove('on'); el.innerHTML = ''; mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null; if (then) then(); else { mode = prev; show('game'); view.setActive(true); view.sync(); resize() } } }, 2100);
 }
 // ไข่ = กาชา (ผู้ออกแบบ 4 ธ.ค.): แตะไข่ในร้าน → จ่าย (หรือใช้ไข่ที่มี) → เปิดลุ้นทันที → กลับร้าน
 // สุ่ม 10 ครั้ง → ไข่ 10 ใบแตกทีละใบ (ตัวใหม่เด่น · ซ้ำ = 🧩)
-function eggOpen10(k) {
+function eggOpen10(k, ok) {
+  if (!ok && PL.room(S) < 10) return fullAsk(() => eggOpen10(k, 1), PL.room(S));
   const rs = PL.openEgg10(S, k); if (!rs) return toast('💎 เพชรไม่พอ · ได้จาก 🏆 ความสำเร็จ'); after(); view.sync(); const e = EGGS[k], pl = PL.pityLeft(S, k);
   pop(`<h2>${e.ic} ${e.name} ×10</h2><div class="grid g10">${rs.map((r, i) => { const sp = r.pet ? r.pet.sp : r.sp, R = RAR[SPECIES[sp].rar];
-    return `<div class="cell ${r.pet ? 'nw' : ''}" style="animation-delay:${.25 + i * .18}s;border-color:${R.col}">${pic(sp, 44)}<small>${rtag(sp)} ${SPECIES[sp].name}</small><small>${r.pet ? '<b class="newb">✨ ใหม่!</b>' : '🧩 +' + r.shard}</small></div>` }).join('')}</div>
+    return `<div class="cell ${r.pet ? 'nw' : ''}" style="animation-delay:${.25 + i * .18}s;border-color:${R.col}">${pic(sp, 44)}<small>${rtag(sp)} ${SPECIES[sp].name}</small><small>${r.pet ? '<b class="newb">✨ ใหม่!</b>' : '🧩 +' + r.shard + (r.full ? ' คอกเต็ม' : '')}</small></div>` }).join('')}</div>
     ${pl ? `<div class="s" style="text-align:center;margin-top:6px">อีก ${pl} ครั้งได้ ${RAR.L.tag} แน่นอน</div>` : ''}<div class="btn big ${(S.inv.gem || 0) >= e.ten ? 'gold' : 'off'}" data-again style="margin-top:10px">เปิดอีก 10 ครั้ง 💎${e.ten}</div><div class="btn big sec" data-x style="margin-top:8px">ตกลง</div>`, ev => {
     if (ev.target.closest('[data-again]')) { close(); eggOpen10(k) } });
   catalog();
@@ -734,7 +735,12 @@ function achPop() {
   pop(`<h2>🏆 ความสำเร็จ</h2><div class="s" style="text-align:center;margin-bottom:6px">ทำครบแล้วกดรับ 💎 · 💎 ใช้เปิดไข่ที่ 🛒 ร้าน</div><div class="achl">${L.map(row).join('')}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, ev => {
     const b = ev.target.closest('[data-ac]'); if (!b) return; const g = AC.claim(S, b.dataset.ac); if (!g) return toast('ยังทำไม่ครบ'); toast(`🏆 ได้ 💎${g}!`); after(); const sc = document.querySelector('.achl').scrollTop; achPop(); document.querySelector('.achl').scrollTop = sc });
 }
-function eggOpen(k) {
+// คอกเต็ม (ผู้ออกแบบ 6 ธ.ค.): เตือนก่อนเปิดไข่ · น้องตัวใหม่จะกลายเป็นเศษ
+function fullAsk(go, left) { if (left == null && PL.room(S) > 0) return go();
+  pop(`<h2>🐾 ${left > 0 ? `คอกเหลือที่ว่าง ${left} ตัว` : 'คอกเต็มแล้ว'}</h2><div class="s" style="text-align:center;margin:6px 0 12px">น้องตัวใหม่ที่${left > 0 ? 'เกินที่ว่าง' : 'ได้'}จะกลายเป็น 🧩 เศษ (40 ชิ้น)<br>ขยายคอกหรือสร้างคอกเพิ่มก่อน ถึงจะเก็บน้องตัวใหม่ได้</div>
+    <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ยกเลิก</div><div class="btn big" data-ok style="flex:1">เปิดต่อ</div></div>`, e => { if (e.target.closest('[data-ok]')) { close(); go() } }) }
+function eggOpen(k, ok) {
+  if (!ok) return fullAsk(() => eggOpen(k, 1));
   const r = PL.openEgg(S, k); if (!r) return toast('💎 เพชรไม่พอ · ได้จาก 🏆 ความสำเร็จ'); after(); view.sync();
   hatchShow(r, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() });
 }
@@ -783,27 +789,31 @@ function penTick(boot) {
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function penPop(id) {
   PN.clean(S); PN.tick(S); const o = S.objs.find(q => q.id === id); if (!o) return close(); PN.prep(o); view.sync();
-  const n = PN.troughN(o), slots = Array.from({ length: PN.PEN_CAP }, (_, i) => o.pets[i]).map(pid => { const p = pid != null && S.pets.find(q => q.id === pid);
-    return p ? `<div class="it pit" data-pout="${p.id}" style="border-color:${BORDER[p.b || 0].col}"><em class="new">✕</em><b>${pic(p.sp, 40)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${capOf(p)}</small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>`
-      : `<div class="it pit empty" data-padd>＋<small>ใส่น้อง</small></div>` }).join('');
-  const foods = Object.entries(FOODS).map(([k, f]) => { const have = S.food[k] || 0, inT = o.food[k] || 0;
-    return `<div class="pfood"><span class="ic">${f.ic}</span><div style="flex:1;text-align:left"><b>${f.name}</b><div class="s">ในราง ${inT} · กระเป๋า ${have} · +${f.exp} EXP</div></div><div class="btn ${have && n < PN.TROUGH_MAX ? '' : 'off'}" data-pf1="${k}">＋1</div><div class="btn ${have && n < PN.TROUGH_MAX ? 'gold' : 'off'}" data-pfa="${k}">ทั้งหมด</div></div>` }).join('');
-  pop(`<h2>🐾 คอกสัตว์ <span class="s">${o.pets.length}/${PN.PEN_CAP} ตัว</span></h2><div class="pgrid pen">${slots}</div>
-    <div class="trough"><b>🥕 รางอาหาร ${n}/${PN.TROUGH_MAX}</b><div class="s">${n && o.pets.length ? `มื้อถัดไปอีก ${mmss(PN.nextMeal(o))} · กินตัวละ 1 ชิ้นทุก 10 นาที (ปิดเกมก็กิน)` : n ? 'ใส่น้องเข้าคอกแล้วน้องจะมากินเอง' : 'เติมอาหาร แล้วน้องในคอกจะกินเองทุก 10 นาที'}</div>${foods}</div>
-    <div class="s" style="text-align:center;margin-top:6px">น้องในทีมเข้าคอกไม่ได้ · ซื้ออาหารที่ 🛒 ร้าน → 🍪 อาหาร</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
-    const out = e.target.closest('[data-pout]'); if (out) { PN.removePet(S, +out.dataset.pout); after(); view.sync(); return penPop(id) }
+  const cap = PN.penCap(o), upC = PN.upCost(o), n = PN.troughN(o), slots = Array.from({ length: cap }, (_, i) => o.pets[i]).map(pid => { const p = pid != null && S.pets.find(q => q.id === pid);
+    return p ? `<div class="it pit${S.team.includes(p.id) ? ' on' : ''}" data-pfeed="${p.id}" style="border-color:${BORDER[p.b || 0].col}">${S.team.includes(p.id) ? '<em class="tm">✓ ทีม</em>' : ''}<b>${pic(p.sp, 40)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${capOf(p)}</small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>`
+      : `<div class="it pit empty" data-padd>＋<small>ย้ายน้องมา</small></div>` }).join('');
+  const foods = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) + (o.food[k] || 0) > 0).map(([k, f]) => { const have = S.food[k] || 0, inT = o.food[k] || 0;
+    return `<div class="pfood"><span class="ic">${f.ic}</span><div style="flex:1;text-align:left"><b>${f.name}</b><div class="s">ในราง ${inT} · คลัง ${have} · +${f.exp} EXP</div></div><div class="btn ${have && n < PN.TROUGH_MAX ? '' : 'off'}" data-pf1="${k}">＋1</div><div class="btn ${have && n < PN.TROUGH_MAX ? 'gold' : 'off'}" data-pfa="${k}">ทั้งหมด</div></div>` }).join('');
+  pop(`<h2>🐾 คอกสัตว์ ขั้น ${(o.lv || 0) + 1} <span class="s">${o.pets.length}/${cap} ตัว</span></h2>
+    <div style="display:flex;gap:6px;margin-top:6px"><div class="btn ${o.open ? 'gold' : 'blue'}" data-gate style="flex:1">${o.open ? '🚪 ปิดประตู (เรียกน้องกลับ)' : '🚪 เปิดประตู (น้องออกไปเดินเล่น)'}</div></div>
+    <div class="pgrid pen">${slots}</div>
+    ${upC ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขยายคอก → ${PN.PEN_CAPS[(o.lv || 0) + 1]} ตัว</b><div class="s">${cost(upC)}</div></div><div class="btn ${F.canPay(S, upC) ? 'gold' : 'off'}" data-pup>ขยาย</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขยายคอกสูงสุดแล้ว</div>'}
+    <div class="trough"><b>🥕 รางอาหาร ${n}/${PN.TROUGH_MAX}</b><div class="s">${n && o.pets.length ? `มื้อถัดไปอีก ${mmss(PN.nextMeal(o))} · กินตัวละ 1 ชิ้นทุก 10 นาที (ปิดเกมก็กิน)` : 'เติมอาหาร แล้วน้องในคอกจะกินเองทุก 10 นาที'}</div>${foods || '<div class="s" style="margin-top:6px">ไม่มีอาหารในคลัง · ทำที่ 🍳 โต๊ะครัว หรือซื้อที่ 🛒 ร้าน</div>'}</div>
+    <div class="s" style="text-align:center;margin-top:6px">แตะน้อง = ป้อนอาหาร · น้องทุกตัวอยู่ในคอก · คอกเต็ม = น้องใหม่กลายเป็น 🧩 เศษ</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+    if (e.target.closest('[data-gate]')) { PN.setGate(S, id, !o.open); after(); view.sync(); toast(o.open ? '🚪 เปิดประตูแล้ว น้องออกไปเดินเล่น · แตะน้องเพื่อป้อนอาหาร' : '🚪 ปิดประตู น้องกลับเข้าคอก'); return penPop(id) }
+    if (e.target.closest('[data-pup]')) { if (!PN.upgrade(S, id)) return toast('ของไม่พอ: ' + cost(upC)); after(); view.sync(); toast(`⬆ ขยายคอกแล้ว! จุ ${PN.penCap(o)} ตัว`); return penPop(id) }
+    const fp = e.target.closest('[data-pfeed]'); if (fp) return feedPop(+fp.dataset.pfeed, () => penPop(id));
     if (e.target.closest('[data-padd]')) return penPick(id);
     const f1 = e.target.closest('[data-pf1]'), fa = e.target.closest('[data-pfa]'), fk = (f1 || fa) && (f1 || fa).dataset[f1 ? 'pf1' : 'pfa'];
-    if (fk) { if (!(S.food[fk] > 0)) return toast(`ไม่มี${FOODS[fk].name}ในกระเป๋า · ซื้อได้ที่ 🛒 ร้าน → 🍪 อาหาร`); if (!PN.fill(S, id, fk, f1 ? 1 : 999)) return toast('รางเต็มแล้ว'); after(); view.sync(); return penPop(id) }
+    if (fk) { if (!(S.food[fk] > 0)) return toast(`ไม่มี${FOODS[fk].name}ในคลัง`); if (!PN.fill(S, id, fk, f1 ? 1 : 999)) return toast('รางเต็มแล้ว'); after(); view.sync(); return penPop(id) }
   });
 }
 function penPick(id) {
-  const o = S.objs.find(q => q.id === id), list = S.pets.filter(p => !S.team.includes(p.id) && !(o.pets || []).includes(p.id)).sort((a, b) => !!PN.penOf(S, a.id) - !!PN.penOf(S, b.id) || a.lv - b.lv || a.sp - b.sp);
-  pop(`<h2>＋ เลือกน้องเข้าคอก</h2>${list.length ? `<div class="pgrid">${list.slice(0, 25).map(p => { const other = PN.penOf(S, p.id);
-    return `<div class="it pit" data-pin="${p.id}" style="border-color:${BORDER[p.b || 0].col}">${other ? '<em class="tm" style="background:#a08050">คอกอื่น</em>' : ''}<b>${pic(p.sp, 40)}${rtag(p.sp)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${capOf(p)}</small><small>${PL.isFull(p) ? 'เลเวลตัน' : starTxt(p)}</small></div>` }).join('')}</div>`
-    : '<div class="s pempty">ไม่มีน้องว่าง · น้องในทีมเข้าคอกไม่ได้</div>'}<div class="btn big sec" data-back style="margin-top:8px">กลับ</div>`, e => {
+  const o = S.objs.find(q => q.id === id), list = S.pets.filter(p => !(o.pets || []).includes(p.id)).sort((a, b) => a.lv - b.lv || a.sp - b.sp);
+  pop(`<h2>＋ ย้ายน้องเข้าคอกนี้</h2>${list.length ? `<div class="pgrid">${list.slice(0, 25).map(p => `<div class="it pit" data-pin="${p.id}" style="border-color:${BORDER[p.b || 0].col}">${PN.penOf(S, p.id) ? '<em class="tm" style="background:#a08050">คอกอื่น</em>' : ''}<b>${pic(p.sp, 40)}${rtag(p.sp)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${capOf(p)}</small></div>`).join('')}</div>`
+    : '<div class="s pempty">น้องทุกตัวอยู่ในคอกนี้แล้ว</div>'}<div class="btn big sec" data-back style="margin-top:8px">กลับ</div>`, e => {
     if (e.target.closest('[data-back]')) return penPop(id);
-    const c = e.target.closest('[data-pin]'); if (!c) return; if (!PN.addPet(S, id, +c.dataset.pin)) return toast(`คอกเต็มแล้ว (${PN.PEN_CAP} ตัว)`); after(); view.sync(); penPop(id);
+    const c = e.target.closest('[data-pin]'); if (!c) return; if (!PN.addPet(S, id, +c.dataset.pin)) return toast(`คอกเต็มแล้ว (${PN.penCap(o)} ตัว)`); after(); view.sync(); penPop(id);
   });
 }
 // ---------- 🔨 โต๊ะช่าง (ผู้ออกแบบ 4 ธ.ค.): คราฟวัตถุดิบ + ทำอาหารน้อง · เวลาจริง ต่อคิว 5 ชิ้น (src/craft/logic.js) ----------
@@ -814,12 +824,12 @@ function wbPop(id) {
   const q = Array.from({ length: CR.WB_Q }, (_, i) => o.q[i]).map((j, i) => { if (!j) return `<div class="wq empty">ว่าง</div>`;
     const R = CR.RECIPES[j.r], k = Object.keys(R.out)[0], left = (j.end - now) / 1000, start = j.end - R.sec * 1000, run = start <= now;
     return `<div class="wq ${left <= 0 ? 'done' : run ? 'run' : ''}"><b>${icOf(k)}</b><small>${left <= 0 ? '✓ เสร็จ' : run ? mmss(left) : 'รอคิว'}</small>${run && left > 0 ? `<i class="tbar"><i style="width:${Math.min(100, (1 - left / R.sec) * 100)}%"></i></i>` : ''}</div>` }).join('');
-  const rows = Object.entries(CR.RECIPES).filter(([, R]) => R.cat === wbTab).map(([r, R]) => { const lock = CR.recipeLock(S, r), [ok, okIn] = [F.canPay(S, R.in), Object.entries(R.in).map(([k, v]) => `<span class="${(S.inv[k] || 0) >= v ? '' : 'bad'}">${icOf(k)}${v}</span>`).join(' ')], [k, n] = Object.entries(R.out)[0];
+  const kit = o.k === 'kitchen', rows = CR.recipesOf(o.k).map(r => [r, CR.RECIPES[r]]).map(([r, R]) => { const lock = CR.recipeLock(S, r), [ok, okIn] = [F.canPay(S, R.in), Object.entries(R.in).map(([k, v]) => `<span class="${(S.inv[k] || 0) >= v ? '' : 'bad'}">${icOf(k)}${v}</span>`).join(' ')], [k, n] = Object.entries(R.out)[0];
     return `<div class="wrow ${lock ? 'lock' : ''}"><b class="wic">${lock ? '🔒' : icOf(k)}</b><div style="flex:1;text-align:left"><b>${nmOf(k)} ×${n}</b><div class="s">${lock ? (lock.crop ? `ปลูก${CROPS[lock.crop].name}ได้ก่อน` : `ปลดล็อกที่ Lv ${lock.lv}`) : `${okIn} · ⏱ ${R.sec / 60} นาที`}</div></div><div class="btn ${!lock && ok && o.q.length < CR.WB_Q ? '' : 'off'}" data-wr="${r}">ทำ</div></div>` }).join('');
-  pop(`<h2>🔨 โต๊ะช่าง <span class="s">คิว ${o.q.length}/${CR.WB_Q}</span></h2><div class="wqs">${q}</div>
+  pop(`<h2>${kit ? '🍳 โต๊ะครัว' : '🔨 โต๊ะช่าง'} <span class="s">คิว ${o.q.length}/${CR.WB_Q}</span></h2><div class="wqs">${q}</div>
     <div style="display:flex;gap:6px;margin-top:6px"><div class="btn ${rd ? 'gold' : 'off'}" data-wget style="flex:1">${rd ? `เก็บของที่เสร็จ (${rd})` : 'ยังไม่มีของเสร็จ'}</div>${o.q.length > rd ? '<div class="btn sec" data-wcancel style="flex:none">ยกเลิกชิ้นท้าย</div>' : ''}</div>
-    <div class="seg wseg"><div class="${wbTab === 'mat' ? 'on' : ''}" data-wt="mat">🪵 วัตถุดิบ</div><div class="${wbTab === 'food' ? 'on' : ''}" data-wt="food">🍪 อาหารน้อง</div></div><div class="wrows">${rows}</div>
-    <div class="s" style="text-align:center;margin-top:6px">ทำทีละชิ้นตามคิว · ปิดเกมก็ทำต่อ · ${wbTab === 'food' ? 'อาหารที่ทำเข้ากล่องอาหาร ใช้ป้อนน้อง/เติมรางในคอก' : 'ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน'}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+    <div class="s wseg" style="margin:8px 2px 0">${kit ? '🍳 ทำอาหารน้องจากผักที่ปลูก' : '🪵 ทำวัตถุดิบ'}</div><div class="wrows">${rows}</div>
+    <div class="s" style="text-align:center;margin-top:6px">ทำทีละชิ้นตามคิว · ปิดเกมก็ทำต่อ · ${kit ? 'อาหารปรุงแล้วให้ EXP มากกว่าผักดิบราว 3 เท่า · ทำเองถูกกว่าซื้อ' : 'ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน · อาหารน้องย้ายไปที่ 🍳 โต๊ะครัว'}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     const t = e.target.closest('[data-wt]'); if (t) { wbTab = t.dataset.wt; return wbPop(id) }
     if (e.target.closest('[data-wget]')) { const g = CR.collect(S, id); if (!g || !Object.keys(g).length) return; toast(Object.entries(g).map(([k, v]) => `+${v}${icOf(k)}`).join(' ')); after(); hud(); return wbPop(id) }
     if (e.target.closest('[data-wcancel]')) { if (CR.cancelLast(S, id)) { toast('ยกเลิกแล้ว คืนวัตถุดิบ'); after() } return wbPop(id) }
@@ -829,15 +839,19 @@ function wbPop(id) {
   });
   clearTimeout(wbPop.t); wbPop.t = setTimeout(() => { if (modal.classList.contains('on') && modal.querySelector('.wqs')) wbPop(id) }, 1000); /* นับเวลาถอยหลัง */
 }
-function feedPop(id) {
-  const p = S.pets.find(q => q.id === id), have = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0);
-  pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2>${have.length ? `<div class="list">${have.map(([k, f]) => `<div class="row" data-food="${k}"><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${S.food[k]}</b><div class="s">+${f.exp} EXP</div></div><div class="btn">ป้อน</div></div>`).join('')}</div>`
-    : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหาร · ซื้อได้ที่ 🛒 ร้าน → 🍪 อาหาร</div>'}<div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
-    if (e.target.closest('[data-back]')) return petInfo(id);
-    const r = e.target.closest('[data-food]'); if (!r) return; const res = PL.feed(S, id, r.dataset.food); if (!res) return; after(); if (res.up) toast(`⭐ ${petName(p)} Lv ${res.lv}!`); if (res.pup) lvUp(res.pup); feedPop(id);
+function feedPop(id, back) { /* ป้อนจากคลัง: อาหารปรุงแล้ว + ผักดิบ (EXP น้อยกว่า) · back = กลับไปหน้าไหน (ไม่ระบุ = ข้อมูลน้อง · null = ปิด) */
+  const p = S.pets.find(q => q.id === id); if (!p) return close(); const goBack = back === undefined ? () => petInfo(id) : back;
+  const food = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0), raw = Object.entries(CROPS).filter(([k]) => (S.inv[k] || 0) > 0), full = PL.isFull(p);
+  const row = ([k, f], n) => `<div class="row" data-food="${k}"><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${n}</b><div class="s">+${f.exp} EXP</div></div><div class="btn ${full ? 'off' : ''}">ป้อน</div></div>`;
+  pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2><div class="bar" style="width:100%;margin:4px 0 8px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div>${full ? `<div class="s" style="text-align:center;color:#d0702a">เลเวลตันขอบ${BORDER[p.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ</div>` : ''}
+    <div style="max-height:52vh;overflow:auto">${food.length ? `<div class="s" style="margin:2px">🍳 อาหาร (EXP มาก)</div><div class="list">${food.map(f => row(f, S.food[f[0]])).join('')}</div>` : ''}
+    ${raw.length ? `<div class="s" style="margin:8px 2px 2px">🥕 ผักดิบ (EXP น้อย · ปรุงที่ 🍳 โต๊ะครัวได้มากกว่า)</div><div class="list">${raw.map(c => row(c, S.inv[c[0]])).join('')}</div>` : ''}
+    ${food.length || raw.length ? '' : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหารในคลัง · ปลูกผัก ทำที่ 🍳 โต๊ะครัว หรือซื้อที่ 🛒 ร้าน</div>'}</div>
+    <div class="btn big sec" data-back style="margin-top:10px">${back === null ? 'ปิด' : 'กลับ'}</div>`, e => {
+    if (e.target.closest('[data-back]')) return back === null ? close() : goBack();
+    const r = e.target.closest('[data-food]'); if (!r) return; if (full) return toast(`เลเวลตันขอบ${BORDER[p.b || 0].name}`); const res = PL.feed(S, id, r.dataset.food); if (!res) return; after(); view.heart && view.heart(id); if (res.up) toast(`⭐ ${petName(p)} Lv ${res.lv}!`); if (res.pup) lvUp(res.pup); feedPop(id, back);
   });
 }
-
 // ---------- ป๊อปอัป ----------
 const modal = $('modal');
 function pop(html, onClick) { modal.innerHTML = `<div class="card">${html}</div>`; modal.classList.add('on'); modal.onclick = e => { if (e.target === modal || e.target.closest('[data-x]')) close(); else onClick && onClick(e) } }

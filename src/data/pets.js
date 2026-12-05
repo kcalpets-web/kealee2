@@ -41,14 +41,15 @@ export const EGGS = {
 };
 // ไข่แบบเก่า (เซฟก่อน v0.10) → ไข่สุ่มแบบใหม่
 export const OLD_EGG = { e0B: 'egg', e1B: 'egg', e2B: 'egg', e3B: 'egg', e4B: 'egg', e5B: 'egg', e0R: 'egg2', e1R: 'egg2', e2R: 'egg2' };
+// ราคาร้าน (ผู้ออกแบบ 6 ธ.ค.) = ต้นทุนทำเองที่โต๊ะครัว (ราคาขายผักที่ใช้ ÷ จำนวนที่ได้) +40% · สตูว์ใช้เห็ดจากด่าน (ไม่มีราคา) คงเดิม
 export const FOODS = {
-  kibble: { name: 'ขนมเม็ด', ic: '🍪', coin: 30, exp: 20, lv: 1 },
-  fruit: { name: 'ผลไม้รวม', ic: '🍓', coin: 80, exp: 60, lv: 2 },
-  cake: { name: 'เค้กพลัง', ic: '🍰', coin: 250, exp: 200, lv: 4 },
-  salad: { name: 'สลัดผักบุ้ง', ic: '🥙', coin: 450, exp: 380, lv: 12 }, /* Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.) */
-  soup: { name: 'ซุปมะเขือเทศ', ic: '🥣', coin: 800, exp: 700, lv: 16 },
+  kibble: { name: 'ขนมเม็ด', ic: '🍪', coin: 22, exp: 20, lv: 1 },
+  fruit: { name: 'ผลไม้รวม', ic: '🍓', coin: 84, exp: 60, lv: 2 },
+  cake: { name: 'เค้กพลัง', ic: '🍰', coin: 302, exp: 200, lv: 4 },
+  salad: { name: 'สลัดผักบุ้ง', ic: '🥙', coin: 118, exp: 380, lv: 12 }, /* Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.) */
+  soup: { name: 'ซุปมะเขือเทศ', ic: '🥣', coin: 882, exp: 700, lv: 16 },
   stew: { name: 'สตูว์เห็ด', ic: '🍲', coin: 1300, exp: 1150, lv: 22 }, /* Lv 21–30 (ผู้ออกแบบ 5 ธ.ค.) */
-  pie: { name: 'พายบลูเบอร์รี', ic: '🥧', coin: 2000, exp: 1800, lv: 26 },
+  pie: { name: 'พายบลูเบอร์รี', ic: '🥧', coin: 1562, exp: 1800, lv: 26 },
 };
 export const TEAM = 3, PET_MAX_LV = 30;
 // EXP ต่อเลเวล: ถึง Lv 20 โต 35%/เลเวล · หลังจากนั้นโต 15%/เลเวล (เกมยาว แต่ไม่พุ่งเกินไป)

@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.26.6';
+export const VER = '0.27.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -31,6 +31,8 @@ export const CROPS = {
 // ราคาขาย = ราคาเมล็ด +20% เป็นมาตรฐาน (ผู้ออกแบบ 4 ธ.ค.) · ผักใหม่ใส่แค่ seed ก็พอ
 export const SELL_MARGIN = 1.2;
 for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * SELL_MARGIN);
+// ผักดิบป้อนน้องได้ (ผู้ออกแบบ 6 ธ.ค.): EXP = ครึ่งหนึ่งของราคาเมล็ด · อาหารที่ปรุงแล้วได้มากกว่าราว 3 เท่า
+for (const c of Object.values(CROPS)) c.exp = Math.round(c.seed / 2);
 export const ITEMS = {
   coin: { name: 'เหรียญ', ic: '🪙' }, gem: { name: 'เพชร', ic: '💎' }, wood: { name: 'ไม้', ic: '🪵' }, stone: { name: 'หิน', ic: '🪨' }, fiber: { name: 'หญ้าแห้ง', ic: '🌿' },
   plank: { name: 'ไม้แผ่น', ic: '🪜' }, clay: { name: 'ดินเหนียว', ic: '🏺' }, reed: { name: 'ป่านกก', ic: '🎋' }, hardwood: { name: 'ไม้เนื้อแข็ง', ic: '🌰' }, mushroom: { name: 'เห็ดป่า', ic: '🍄' }, brick: { name: 'อิฐ', ic: '🧱' }, rope: { name: 'เชือก', ic: '🪢' }, /* ทำที่โต๊ะช่าง */
@@ -38,6 +40,9 @@ export const ITEMS = {
 };
 
 // สิ่งก่อสร้าง: w×d ช่อง · walk = เดินทับได้ · cost · lv ปลดล็อก · fixed = ย้ายได้แต่เก็บไม่ได้
+// 🐾 คอก (ผู้ออกแบบ 6 ธ.ค.): น้องทุกตัวอยู่ในคอก · ความจุตามขั้น (o.lv) · ขยายได้ 2 ขั้น
+export const PEN_CAPS = [10, 15, 20], PEN_UP = [{ wood: 60, stone: 30, coin: 800 }, { plank: 10, brick: 10, coin: 2500 }];
+export const penCap = o => PEN_CAPS[o.lv || 0];
 export const BUILD = {
   plot: { name: 'แปลงผัก', ic: '🟫', w: 1, d: 1, walk: 1, cost: { coin: 10 }, lv: 1, cat: 'farm' },
   path: { name: 'ทางเดินหิน', ic: '🪨', w: 1, d: 1, walk: 1, cost: { stone: 1 }, lv: 1, cat: 'deco' },
@@ -68,7 +73,8 @@ export const BUILD = {
   glowTree: { name: 'ต้นไม้เรืองแสง', ic: '🎄', w: 2, d: 2, cost: { hardwood: 30, mushroom: 20, coin: 6000 }, lv: 30, cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 300 }, lv: 7, cat: 'deco' },
   workbench: { name: 'โต๊ะช่าง', ic: '🔨', w: 2, d: 1, cost: { wood: 12, stone: 6 }, lv: 4, cat: 'farm' },
-  pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 4, cat: 'farm' },
+  kitchen: { name: 'โต๊ะครัว', ic: '🍳', w: 2, d: 1, cost: { wood: 8, stone: 4 }, lv: 2, cat: 'farm' }, /* 🍳 ทำอาหารน้อง (ผู้ออกแบบ 6 ธ.ค.) */
+  pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 1, cat: 'farm' }, /* คอกแรกฟรีตอนเริ่มเกม */
   house: { name: 'บ้าน', ic: '🏡', w: 3, d: 3, fixed: 1, cat: 'farm' },
   sellbox: { name: 'กล่องขายของ', ic: '📦', w: 1, d: 1, fixed: 1, cat: 'farm' },
 };

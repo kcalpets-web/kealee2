@@ -1,15 +1,17 @@
 // ตรรกะโต๊ะช่าง (ไม่มีภาพ) · คิวอยู่บนของในฟาร์ม: o.q = [{ r, end }] เรียงตามเวลาเสร็จ
-import { RECIPES, WB_Q } from '../data/craft.js';
+import { RECIPES, WB_Q, STATION } from '../data/craft.js';
 import { CROPS } from '../data/farm.js';
 import { FOODS } from '../data/pets.js';
 import { lockOf, canPay, pay } from '../farm/logic.js';
-export { RECIPES, WB_Q };
+export { RECIPES, WB_Q, STATION };
+export const isStation = o => !!o && (o.k === 'workbench' || o.k === 'kitchen');
+export const recipesOf = k => Object.keys(RECIPES).filter(r => STATION[RECIPES[r].cat] === k);
 export const isFood = k => !!FOODS[k];
 // สูตรล็อกถ้าอาหารที่ได้หรือผักที่ใช้ยังไม่ปลดล็อก
 export const recipeLock = (s, r) => { for (const k of Object.keys(RECIPES[r].out)) if (FOODS[k]) { const l = lockOf(s, FOODS[k]); if (l) return l } for (const k of Object.keys(RECIPES[r].in)) if (CROPS[k]) { const l = lockOf(s, CROPS[k]); if (l) return { ...l, crop: k } } return null };
-const wb = (s, id) => { const o = s.objs.find(q => q.id === id && q.k === 'workbench'); if (o) o.q = o.q || []; return o };
+const wb = (s, id) => { const o = s.objs.find(q => q.id === id && isStation(q)); if (o) o.q = o.q || []; return o };
 export function enqueue(s, id, r, now = Date.now()) {
-  const o = wb(s, id), R = RECIPES[r]; if (!o || !R || recipeLock(s, r) || o.q.length >= WB_Q || !canPay(s, R.in)) return null;
+  const o = wb(s, id), R = RECIPES[r]; if (!o || !R || STATION[R.cat] !== o.k || recipeLock(s, r) || o.q.length >= WB_Q || !canPay(s, R.in)) return null;
   pay(s, R.in); const start = Math.max(now, o.q.length ? o.q[o.q.length - 1].end : now), job = { r, end: start + R.sec * 1000 }; o.q.push(job); return job;
 }
 export const ready = (o, now = Date.now()) => (o.q || []).filter(j => j.end <= now).length;
@@ -24,4 +26,4 @@ export function cancelLast(s, id, now = Date.now()) {
   o.q.pop(); for (const [k, v] of Object.entries(R.in)) s.inv[k] = (s.inv[k] || 0) + v; return true;
 }
 // เก็บ/รื้อโต๊ะ → ของที่ทำเสร็จเข้ากระเป๋า · ที่ยังไม่เสร็จคืนวัตถุดิบ
-export function unload(s, o, now = Date.now()) { if (!o || o.k !== 'workbench' || !o.q) return; s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], src = j.end <= now ? R.out : R.in; for (const [k, v] of Object.entries(src)) { if (src === R.out && isFood(k)) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v } } o.q = [] }
+export function unload(s, o, now = Date.now()) { if (!isStation(o) || !o.q) return; s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], src = j.end <= now ? R.out : R.in; for (const [k, v] of Object.entries(src)) { if (src === R.out && isFood(k)) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v } } o.q = [] }

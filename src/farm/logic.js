@@ -35,9 +35,12 @@ export function newFarm(name, look, rnd = Math.random) {
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
   for (const [x, z] of [[-3, 0], [-2, 0], [-3, 1], [-2, 1]]) add(s, 'plot', x, z, 0);
+  add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
 }
+// วางของฟรีในช่องว่างใกล้ (x,z) (คอกฟรีให้เซฟเก่า) · คืนของ หรือ null ถ้าไม่มีที่
+export function addFree(s, k, x = 2, z = 0) { const p = nearFree(s, k, x, z, 0); return p ? add(s, k, p[0], p[1], 0) : null }
 function add(s, k, x, z, r) { const o = { id: ++s.seq, k, x, z, r }; s.objs.push(o); return o }
 // วางสิ่งกีดขวางสุ่มในช่องว่าง · เว้นทางกลางฟาร์มกับรอบตัวผู้เล่น
 function pickDebris(r) { let v = r(); for (const [k, w] of DEBRIS_MIX) { if ((v -= w) < 0) return k } return 'weed' }
@@ -85,7 +88,7 @@ export function move(s, id, x, z, r) {
 }
 // คอกสัตว์ถูกเก็บ/รื้อ → อาหารในรางคืนกระเป๋า · น้องออกจากคอก (ดู src/pen/logic.js)
 function unpen(s, o) {
-  if (o.k === 'workbench' && o.q) { /* โต๊ะช่าง: เสร็จแล้ว → ของเข้ากระเป๋า · ยังไม่เสร็จ → คืนวัตถุดิบ */ const now = Date.now(); s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], done = j.end <= now; for (const [k, v] of Object.entries(done ? R.out : R.in)) { if (done && !ITEMS[k]) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v } } delete o.q; return }
+  if ((o.k === 'workbench' || o.k === 'kitchen') && o.q) { /* โต๊ะช่าง: เสร็จแล้ว → ของเข้ากระเป๋า · ยังไม่เสร็จ → คืนวัตถุดิบ */ const now = Date.now(); s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], done = j.end <= now; for (const [k, v] of Object.entries(done ? R.out : R.in)) { if (done && !ITEMS[k]) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v } } delete o.q; return }
   if (o.k !== 'pen') return; s.food = s.food || {}; for (const [k, v] of Object.entries(o.food || {})) s.food[k] = (s.food[k] || 0) + v; delete o.food; delete o.pets; delete o.t }
 export function remove(s, id) {
   const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!o || BUILD[o.k].fixed) return false;

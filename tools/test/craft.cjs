@@ -16,11 +16,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     window.__wb = L.place(S, 'workbench', at[0], at[1], 0).o.id; __kf.view.sync() });
   const id = await ev(() => window.__wb); await ev(id => __kf.wbPop(id), id); await p.waitForTimeout(300); await shot('c1-wb');
   await ev(() => document.querySelector('#modal [data-wr="plank"]').click()); await p.waitForTimeout(200); await ev(() => document.querySelector('#modal [data-wr="plank"]').click()); await p.waitForTimeout(200);
-  await ev(() => document.querySelector('#modal [data-wt="food"]').click()); await p.waitForTimeout(200); await ev(() => document.querySelector('#modal [data-wr="kibble"]').click()); await p.waitForTimeout(1300); await shot('c2-queue');
-  if (!(await ev(id => { const o = __kf.S.objs.find(o => o.id === id); return o.q.length === 3 && __kf.S.inv.wood === 40 - 12 - 6 && __kf.S.inv.wheat === 3 }, id))) errs.push('ต่อคิว 3 ชิ้นไม่ถูก');
+  if (await ev(() => !!document.querySelector('#modal [data-wr="kibble"]'))) errs.push('โต๊ะช่างยังมีอาหาร (ต้องย้ายไปโต๊ะครัว)');
+  await ev(() => document.querySelector('#modal [data-wr="rope"]').click()); await p.waitForTimeout(1300); await shot('c2-queue');
+  if (!(await ev(id => { const o = __kf.S.objs.find(o => o.id === id); return o.q.length === 3 && __kf.S.inv.wood === 40 - 12 - 6 && __kf.S.inv.fiber === 6 }, id))) errs.push('ต่อคิว 3 ชิ้นไม่ถูก');
   await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end -= 3600e3) }, id); await p.waitForTimeout(1200); await shot('c3-done');
   await ev(() => document.querySelector('#modal [data-wget]').click()); await p.waitForTimeout(300); await shot('c4-got');
-  if (!(await ev(() => __kf.S.inv.plank === 2 && __kf.S.food.kibble >= 3))) errs.push('เก็บของไม่ได้ (ไม้แผ่น 2 · ขนมเม็ด 3)');
+  if (!(await ev(() => __kf.S.inv.plank === 2 && __kf.S.inv.rope === 1))) errs.push('เก็บของไม่ได้ (ไม้แผ่น 2 · เชือก 1)');
   await ev(() => { const S = __kf.S, L = __kf.logic; S.lv = 7; Object.assign(S.inv, { coin: 2000, plank: 30, brick: 20, rope: 20 }); const f = __kf.view.farmerTile();
     for (const k of ['windmill', 'gazebo', 'well']) { let at = null; for (let d = 2; d < 9 && !at; d++) for (let x = -d; x <= d && !at; x++) for (const z of [-d, d]) if (!at && L.canPlace(S, k, f[0] + x, f[1] + z, 0)) at = [f[0] + x, f[1] + z]; L.place(S, k, at[0], at[1], 0) }
     __kf.view.sync(); document.getElementById('modal').classList.remove('on') }); await p.waitForTimeout(800); await shot('c5-farm-new');

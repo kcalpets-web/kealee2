@@ -1,17 +1,21 @@
 // KEALEE FARM · ตรรกะสัตว์เลี้ยง (ไม่มีภาพ): ไข่ · ฟัก · ทีม · ให้อาหาร
 import { EGGS, OLD_EGG, FOODS, TEAM, SPECIES, RAR, BORDER, STARS, UP_SHARD, DUP_SHARD, petExpNeed, capOf, isMaxUp } from '../data/pets.js';
-import { BUILD } from '../data/farm.js';
+import { BUILD, CROPS, penCap } from '../data/farm.js';
 import { lockOf, pay, gainXp } from '../farm/logic.js';
 // เลี้ยงน้อง = XP ผู้เล่น (ผู้ออกแบบ 4 ธ.ค.): ป้อนเอง 1 ชิ้น +FEED_XP · น้องในคอกกินเอง 1 ชิ้น +PEN_XP (pen/logic)
 export const FEED_XP = 2, PEN_XP = 1;
 
 export function ensure(s) { s.pets = s.pets || []; s.team = s.team || []; s.eggs = s.eggs || {}; s.food = s.food || {}; s.shard = s.shard || {}; return s }
 // น้อง 1 ตัว = { id, sp, lv, exp, b: ขอบ 0..4, st: ดาว 0..3 } · ชนิดละ 1 ตัว
-function addPet(s, sp) { ensure(s); const p = { id: ++s.seq, sp, lv: 1, exp: 0, b: 0, st: 0 }; s.pets.push(p); if (s.team.length < TEAM) s.team.push(p.id); return p }
+// 🐾 น้องทุกตัวอยู่ในคอก (ผู้ออกแบบ 6 ธ.ค.): ที่ว่าง = ความจุรวม − น้องทั้งหมด · เต็ม = น้องใหม่กลายเป็นเศษ
+const penList = s => (s.objs || []).filter(o => o.k === 'pen');
+export const room = s => penList(s).reduce((a, o) => a + penCap(o), 0) - ensure(s).pets.length;
+function addPet(s, sp) { ensure(s); const p = { id: ++s.seq, sp, lv: 1, exp: 0, b: 0, st: 0 }; s.pets.push(p); if (s.team.length < TEAM) s.team.push(p.id);
+  const o = penList(s).find(q => (q.pets || []).length < penCap(q)); if (o) (o.pets = o.pets || []).push(p.id); return p }
 export const has = (s, sp) => ensure(s).pets.some(p => p.sp === sp);
 export const spOpen = () => true; /* ผู้ออกแบบ 4 ธ.ค.: น้องทุกตัวเปิดตั้งแต่เริ่ม */
 // ได้ชนิด sp (จากไข่): ยังไม่มี = ได้น้อง · มีแล้ว = เศษ DUP_SHARD · คืน { pet } | { sp, shard }
-export function gain(s, sp) { if (!has(s, sp)) return { pet: addPet(s, sp) }; s.shard[sp] = (s.shard[sp] || 0) + DUP_SHARD; return { sp, shard: DUP_SHARD } }
+export function gain(s, sp) { if (!has(s, sp) && room(s) > 0) return { pet: addPet(s, sp) }; const full = !has(s, sp); s.shard[sp] = (s.shard[sp] || 0) + DUP_SHARD; return { sp, shard: DUP_SHARD, full } } /* full = คอกเต็ม เลยเป็นเศษ */
 // สัตว์ตัวแรก (ฟักทันที ไม่เสียเงิน)
 export function starter(s, sp) { ensure(s); if (s.pets.length) return null; return addPet(s, sp) }
 // สุ่มชนิดจากไข่: เลือกระดับตามโอกาส (ข้ามระดับที่ยังไม่มีชนิดเปิด) แล้วสุ่มชนิดในระดับนั้นเท่าๆ กัน
@@ -26,7 +30,7 @@ export function roll(s, eggId, rnd = Math.random, min) {
 }
 // แลกน้องด้วยเศษ (ยังไม่มีชนิดนี้ · ชนิดต้องเปิดแล้ว)
 export const tradeCost = sp => RAR[SPECIES[sp].rar].trade;
-export function trade(s, sp) { ensure(s); if (has(s, sp) || !spOpen(s, sp) || (s.shard[sp] || 0) < tradeCost(sp)) return null; s.shard[sp] -= tradeCost(sp); return addPet(s, sp) }
+export function trade(s, sp) { ensure(s); if (has(s, sp) || room(s) <= 0 || !spOpen(s, sp) || (s.shard[sp] || 0) < tradeCost(sp)) return null; s.shard[sp] -= tradeCost(sp); return addPet(s, sp) }
 // อัปดาว/ขอบ: 40 เศษ · ดาว 1-3 · ครั้งที่ 4 = เลื่อนขอบ (ดาวกลับเป็น 0) · ทอง ★3 = สูงสุด · คืน 'star' | 'border' | null
 export function upgrade(s, petId) { ensure(s); const p = s.pets.find(q => q.id === petId); if (!p || isMaxUp(p) || (s.shard[p.sp] || 0) < UP_SHARD) return null;
   s.shard[p.sp] -= UP_SHARD; if ((p.st || 0) < STARS) { p.st = (p.st || 0) + 1; return 'star' } p.b = (p.b || 0) + 1; p.st = 0; levelUp(p); return 'border' }
@@ -65,14 +69,15 @@ export function openEgg10(s, id, rnd = Math.random) {
 }
 export function setTeam(s, petId, on) {
   ensure(s); const i = s.team.indexOf(petId);
-  if (on && i < 0) { if (s.team.length >= TEAM) return false; s.team.push(petId); for (const o of (s.objs || [])) if (o.k === 'pen' && o.pets) o.pets = o.pets.filter(q => q !== petId); return true } /* เข้าทีม = ออกจากคอก */
+  if (on && i < 0) { if (s.team.length >= TEAM) return false; s.team.push(petId); return true } /* น้องในทีมก็อยู่ในคอก (ผู้ออกแบบ 6 ธ.ค.) */
   if (!on && i >= 0) { if (s.team.length <= 1) return false; s.team.splice(i, 1); return true } // ทีมต้องมีอย่างน้อย 1 ตัว
   return false;
 }
 // EXP จากการต่อสู้/อาหาร · คืนจำนวนเลเวลที่ขึ้น
 export function gainExp(s, petId, n) { const p = ensure(s).pets.find(q => q.id === petId); if (!p || isFull(p)) return 0; p.exp += n; return levelUp(p) }
+// ป้อน: อาหาร (s.food) หรือผักดิบจากคลัง (s.inv · EXP น้อยกว่า)
 export function feed(s, petId, k) {
-  ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k]; if (!p || !f || !(s.food[k] > 0) || isFull(p)) return null;
-  s.food[k]--; p.exp += f.exp; const up = levelUp(p); s.stat.feed = (s.stat.feed || 0) + 1; return { up, lv: p.lv, pup: gainXp(s, FEED_XP) };
+  ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k] || CROPS[k], bag = FOODS[k] ? s.food : s.inv; if (!p || !f || !(bag[k] > 0) || isFull(p)) return null;
+  bag[k]--; p.exp += f.exp; const up = levelUp(p); s.stat.feed = (s.stat.feed || 0) + 1; return { up, lv: p.lv, pup: gainXp(s, FEED_XP) };
 }
 export { BUILD };
