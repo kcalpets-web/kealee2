@@ -46,6 +46,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     if (!(await ev(id => __kf.S.objs.find(o => o.id === id).open, id))) errs.push('กดปุ่มที่ประตูแล้วต้องเปิดรั้ว'); if (!/ปิดรั้ว/.test(await p.innerText('.gatebtn').catch(() => ''))) errs.push('เปิดแล้วปุ่มต้องเปลี่ยนเป็น ปิดรั้ว'); else await shot('n4g-gate-open');
     await p.click('.gatebtn'); await p.waitForTimeout(300); if (await ev(id => __kf.S.objs.find(o => o.id === id).open, id)) errs.push('กด ปิดรั้ว แล้วต้องปิด') } }
   await ev(() => __kf.view.teleport(0, 4)); await p.waitForTimeout(300); if (await p.$('.gatebtn')) errs.push('เดินออกจากประตูแล้วปุ่มต้องหาย');
+  /* บ้าน: เดินไปถึงประตูบ้าน → ปุ่ม เข้าบ้าน */
+  await ev(() => { const o = __kf.S.objs.find(o => o.k === 'house'), [x, z] = __kf.view.gateAt(o); __kf.view.teleport(x, z + .6) }); await p.waitForTimeout(400);
+  { const g = await p.$('.gatebtn'); if (!g || !/เข้าบ้าน/.test(await g.innerText())) errs.push('ยืนที่ประตูบ้านต้องเด้งปุ่ม เข้าบ้าน'); else { await shot('n4h-house'); const bb = await g.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(600);
+    if (!(await ev(() => !!__kf.home))) errs.push('กด เข้าบ้าน แล้วต้องเข้าบ้าน'); else { await shot('n4i-inhome'); if (await p.$('.gatebtn')) errs.push('ในบ้านต้องไม่มีปุ่มประตู'); await ev(() => __kf.leaveHome()); await p.waitForTimeout(400) } } }
+  await ev(() => __kf.view.teleport(0, 4)); await p.waitForTimeout(300);
   // คลังต้องเห็นอาหารน้อง (ผู้ออกแบบ 6 ธ.ค.)
   await ev(() => __kf.bagPop()); await p.waitForTimeout(300); await shot('n4e-bag'); { const t = await modal(); if (!/อาหารน้อง/.test(t) || !/ขนมเม็ด/.test(t) || !/ผลไม้รวม/.test(t)) errs.push('คลังต้องแสดงอาหารน้อง') } await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(200);
   // 🛖 ยุ้ง (ผู้ออกแบบ 6 ธ.ค.): แท็บทำอาหาร (แถบเลื่อน 0 ➡️ สูงสุด · − +) + แท็บคลัง
