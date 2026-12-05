@@ -34,18 +34,20 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => __kf.S.objs.filter(o => o.k === 'pen').forEach(o => o.lv = 2)); /* ขยายคอกให้มีที่ว่าง (สุ่ม 10 แล้วคอกเต็ม) */
   await p.click('[data-tr="1"]'); await p.waitForTimeout(2400); if (!(await ev(() => __kf.S.pets.some(q => q.sp === 1) && __kf.S.shard[1] === 0))) errs.push('แลกถ่านแดงด้วยเศษไม่ได้'); await shot('p5-trade');
   await p.click('#hOk'); await p.waitForTimeout(300); if (await ev(() => !!document.querySelector('[data-tr="1"]'))) errs.push('แลกแล้วร้านยังแสดงช่องแลกถ่านแดง'); await ev(() => __kf.nav('farm')); await ev(() => __kf.petsPop()); await p.waitForTimeout(400); await shot('p6-pets2');
-  /* 💎 ซื้อเศษ (ผู้ออกแบบ 6 ธ.ค.): ร้าน → แลกน้อง → แตะการ์ดที่เศษไม่พอ → ซื้อเศษ → ครบแล้วแลกได้ */
+  /* 💎 ซื้อเศษ แยกแท็บจากแลกน้อง (ผู้ออกแบบ 6 ธ.ค.): ร้าน → 💎 ซื้อเศษ → แตะน้อง → ซื้อ · ครบแล้วไปแลกที่ 🧩 แลกน้อง */
   { await ev(() => { __kf.S.inv.gem = 500; document.getElementById('modal').classList.remove('on'); __kf.nav('build') }); await p.click('[data-cat="trade"]'); await p.waitForTimeout(300);
-    const sp = await ev(() => { const c = [...document.querySelectorAll('#buildBar [data-tr]')].map(e => +e.dataset.tr).find(sp => __kf.petLogic.shardGem(sp) === 1 && !(__kf.S.shard[sp] > 0)); return c });
-    await p.click(`[data-tr="${sp}"]`); await p.waitForTimeout(300); if (!/ซื้อเศษ/.test(await ev(() => document.getElementById('modal').innerText))) errs.push('แตะการ์ดเศษไม่พอต้องเปิดหน้าซื้อเศษ');
-    if ((await p.textContent('#modal [data-cn]')) !== '40') errs.push('ค่าเริ่มต้นต้องเป็นเศษที่ขาด (40)'); await shot('p5b-buyshard');
+    const sp = await ev(() => [...document.querySelectorAll('#buildBar [data-tr]')].map(e => +e.dataset.tr).find(sp => __kf.petLogic.shardGem(sp) === 1 && !(__kf.S.shard[sp] > 0)));
+    await p.click(`[data-tr="${sp}"]`); await p.waitForTimeout(300); if (await ev(() => document.getElementById('modal').classList.contains('on'))) errs.push('แท็บแลกน้อง: เศษไม่พอต้องแค่บอก ไม่เปิดหน้าซื้อ');
+    await p.click('[data-cat="shard"]'); await p.waitForTimeout(300); await shot('p5a-shardtab');
+    if (!(await ev(() => { const c = [...document.querySelectorAll('#buildBar [data-bs]')]; return c.length > 30 && /มีแล้ว|ขอบ/.test(c[0].innerText) && __kf.S.pets.some(p => p.sp === +c[0].dataset.bs) }))) errs.push('แท็บซื้อเศษ: น้องที่มีแล้วต้องขึ้นก่อน');
+    await p.click(`#buildBar [data-bs="${sp}"]`); await p.waitForTimeout(300); if ((await p.textContent('#modal [data-cn]')) !== '40') errs.push('ค่าเริ่มต้นต้องเป็นเศษที่ขาด (40)'); await shot('p5b-buyshard');
     await p.click('#modal [data-bgo]'); await p.waitForTimeout(300); if (!(await ev(sp => __kf.S.shard[sp] === 40 && __kf.S.inv.gem === 460, sp))) errs.push('ซื้อเศษ B 40 ชิ้นต้องใช้ 40💎');
-    if (!(await ev(() => !!document.querySelector('#modal [data-trn]')))) errs.push('เศษครบแล้วต้องมีปุ่มแลกน้อง'); await shot('p5c-canTrade');
-    await p.click('#modal [data-trn]'); await p.waitForTimeout(2400); if (!(await ev(sp => __kf.S.pets.some(q => q.sp === sp) && !__kf.S.shard[sp], sp))) errs.push('ซื้อเศษครบแล้วแลกน้องไม่ได้'); await p.click('#hOk'); await p.waitForTimeout(300);
-    if (await ev(sp => !!document.querySelector(`#buildBar [data-tr="${sp}"]`), sp)) errs.push('แลกแล้วต้องหายจากหน้าแลกน้อง');
-    /* น้องที่มีแล้ว: หน้าข้อมูล → 💎 ซื้อเศษ (ใช้อัปดาว) */ await ev(() => { __kf.nav('farm'); __kf.petInfo(__kf.S.pets[1].id) }); await p.waitForTimeout(300); await p.click('#modal [data-bsh]'); await p.waitForTimeout(300);
-    if (!/ใช้อัปดาว/.test(await ev(() => document.getElementById('modal').innerText))) errs.push('หน้าน้องต้องซื้อเศษไว้อัปดาวได้'); await shot('p5d-buyshard-own'); await p.click('#modal [data-back]'); await p.waitForTimeout(200);
-    if (!(await ev(() => !!document.querySelector('#modal [data-up]')))) errs.push('กลับต้องกลับหน้าข้อมูลน้อง'); await ev(() => document.getElementById('modal').classList.remove('on')) }
+    if (await ev(() => !!document.querySelector('#modal [data-trn]'))) errs.push('หน้าซื้อเศษต้องไม่มีปุ่มแลก (แยกฟังก์ชัน)'); await p.click('#modal [data-back]'); await p.waitForTimeout(300);
+    await p.click('[data-cat="trade"]'); await p.waitForTimeout(300); await p.click(`[data-tr="${sp}"]`); await p.waitForTimeout(2400); if (!(await ev(sp => __kf.S.pets.some(q => q.sp === sp) && !__kf.S.shard[sp], sp))) errs.push('ซื้อเศษครบแล้วแลกที่แท็บแลกน้องไม่ได้'); await p.click('#hOk'); await p.waitForTimeout(300);
+    /* อัปขอบ: น้องที่มีแล้ว ซื้อเศษ 40 → อัปดาวได้ */ const ow = await ev(() => __kf.S.pets[1].sp); await p.click('[data-cat="shard"]'); await p.waitForTimeout(300); await p.click(`#buildBar [data-bs="${ow}"]`); await p.waitForTimeout(300);
+    if (!/ใช้อัปดาว/.test(await ev(() => document.getElementById('modal').innerText))) errs.push('น้องที่มีแล้วต้องซื้อเศษไว้อัปดาว/ขอบ'); await shot('p5d-buyshard-own'); await p.click('#modal [data-back]'); await p.waitForTimeout(200);
+    await ev(() => { __kf.nav('farm'); __kf.petInfo(__kf.S.pets[1].id) }); await p.waitForTimeout(300); await p.click('#modal [data-bsh]'); await p.waitForTimeout(300); await p.click('#modal [data-back]'); await p.waitForTimeout(200);
+    if (!(await ev(() => !!document.querySelector('#modal [data-up]')))) errs.push('หน้าน้อง → ซื้อเศษ → กลับ ต้องกลับหน้าข้อมูลน้อง'); await ev(() => document.getElementById('modal').classList.remove('on')) }
   /* 5×5 ต่อหน้า */ await ev(() => { const S = __kf.S; S.debris.splice(0); for (let i = 0; i < 3; i++) __kf.logic.addFree(S, 'pen'); S.objs.filter(o => o.k === 'pen').forEach(o => o.lv = 2); for (let sp = 0; sp < 40; sp++) __kf.petLogic.gain(__kf.S, sp); __kf.petsPop(0) }); await p.waitForTimeout(500); await shot('p7-page1');
   if (!(await ev(() => document.querySelectorAll('#modal .pit').length === 25 && document.querySelector('#modal .pnav').innerText.includes('1 / 2')))) errs.push('หน้าแรกต้องมี 25 ตัว (1 / 2)');
   await ev(() => document.querySelector('#modal [data-pg="1"]').click()); await p.waitForTimeout(400); await shot('p8-page2');

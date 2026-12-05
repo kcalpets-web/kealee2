@@ -496,10 +496,12 @@ function catalog() {
   /* ของที่ไม่ต้องวางในฟาร์ม (ไข่ · อาหาร · แลกน้อง) = หน้าร้านเต็มจอ ไม่ต้องเห็นฟาร์ม (ผู้ออกแบบ 4 ธ.ค.) */
   /* ทุกหมวดเต็มจอแบบแลกน้อง ไม่เด้งขึ้นลง (ผู้ออกแบบ 4 ธ.ค.) · เลือกของฟาร์ม/ตกแต่ง → ร้านหลบ เห็นฟาร์มเพื่อวาง (ghostBar) */
   $('buildBar').classList.add('full'); document.body.classList.toggle('shopFull', build && !view.ghost)
-  const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['food', '🍪 อาหาร'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
+  const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['shard', '💎 ซื้อเศษ'], ['food', '🍪 อาหาร'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
   const NEW = '<em class="new">ใหม่!</em>', fresh = new Set(newList(bcat).map(q => q.key)); setTimeout(() => { markSeen(bcat); navBadge() }, 0); // เห็นแล้วรอบนี้ → รอบหน้าไม่ขึ้น
+  if (bcat === 'shard') { /* 💎 ซื้อเศษ แยกจากแลกน้อง (ผู้ออกแบบ 6 ธ.ค.): น้องที่มีแล้ว (อัปดาว/ขอบ) ก่อน · ตามด้วยที่ยังไม่มี (สะสมไว้แลก) */
+    $('buildBar').innerHTML = seg + `<div class="cat">${shardCards()}</div><div class="s" style="text-align:center;margin-top:4px">💎 ต่อเศษ 1 ชิ้น: B 1 · R 5 · E 10 · L 15 · มีแล้ว = เศษ 40 อัปดาว/ขอบ · ยังไม่มี = เศษครบแลกที่ 🧩 แลกน้อง · มี 💎 ${fmt(S.inv.gem || 0)}</div>`; return }
   if (bcat === 'trade') { const cards = tradeCards();
-    $('buildBar').innerHTML = seg + `<div class="cat">${cards || '<div class="s" style="padding:14px 6px">มีน้องครบทุกชนิดแล้ว 🎉</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ได้น้องซ้ำจากไข่ = 🧩 เศษชนิดนั้น 40 · เศษครบแลกน้อง (B 40 · R 80 · E 120 · L 160) · เศษไม่พอ แตะการ์ด = 💎 ซื้อเศษ (B 1 · R 5 · E 10 · L 15 ต่อชิ้น) · เศษของน้องที่มีแล้วใช้อัปดาวที่ 🐾</div>`; return }
+    $('buildBar').innerHTML = seg + `<div class="cat">${cards || '<div class="s" style="padding:14px 6px">มีน้องครบทุกชนิดแล้ว 🎉</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ได้น้องซ้ำจากไข่ = 🧩 เศษชนิดนั้น 40 · เศษครบแลกน้อง (B 40 · R 80 · E 120 · L 160) · เศษไม่พอ ซื้อได้ที่ 💎 ซื้อเศษ · เศษของน้องที่มีแล้วใช้อัปดาวที่ 🐾</div>`; return }
   if (bcat === 'egg') {
     const rows = Object.entries(EGGS).filter(([, e]) => !F.lockOf(S, e)).map(([k, e]) => { const have = (S.eggs || {})[k] || 0, pl = PL.pityLeft(S, k), g = S.inv.gem || 0;
       return `<div class="egrow">${fresh.has('e:' + k) ? NEW : ''}<b class="eic">${e.ic}</b><div class="ebody"><div><b>${e.name}</b> <small>${oddsTxt(e)}</small></div><small>10 ครั้ง การันตี ${RAR[e.min10].tag} ขึ้นไป${pl ? ` · อีก ${pl} ครั้งได้ ${RAR.L.tag} แน่นอน` : ''}</small>
@@ -521,7 +523,8 @@ function catalog() {
 }
 $('buildBar').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); bcat = c.dataset.cat; view.setGhost(null); catalog(); return }
-  const tr = e.target.closest('[data-tr]'); if (tr) { const sp = +tr.dataset.tr; if ((S.shard[sp] || 0) < PL.tradeCost(sp)) return shardPop(sp, () => { close(); catalog() }); const p = PL.trade(S, sp); if (!p) return toast('🐾 คอกเต็ม · ขยายคอกหรือสร้างคอกเพิ่มก่อน'); after(); view.sync(); return hatchShow({ pet: p }, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() }) }
+  const bs = e.target.closest('[data-bs]'); if (bs) return shardPop(+bs.dataset.bs, () => { close(); catalog() });
+  const tr = e.target.closest('[data-tr]'); if (tr) { const sp = +tr.dataset.tr; if ((S.shard[sp] || 0) < PL.tradeCost(sp)) return toast(`🧩 เศษ${SPECIES[sp].name}ไม่พอ (${S.shard[sp] || 0}/${PL.tradeCost(sp)}) · ซื้อเศษได้ที่แท็บ 💎 ซื้อเศษ`); const p = PL.trade(S, sp); if (!p) return toast('🐾 คอกเต็ม · ขยายคอกหรือสร้างคอกเพิ่มก่อน'); after(); view.sync(); return hatchShow({ pet: p }, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() }) }
   const e1 = e.target.closest('[data-e1]'); if (e1) return eggOpen(e1.dataset.e1);
   const e10 = e.target.closest('[data-e10]'); if (e10) return eggOpen10(e10.dataset.e10);
   const by = e.target.closest('[data-buy]'); if (by) { const [cat, k] = by.dataset.buy.split(':'), it = cat === 'egg' ? EGGS[k] : FOODS[k]; const l = F.lockOf(S, it); if (l) return toast(lockMsg(l));
@@ -645,6 +648,9 @@ const RORD = { B: 0, R: 1, E: 2, L: 3 };
 const tradeCards = () => SPECIES.map((q, sp) => sp).filter(sp => !PL.has(S, sp)).map(sp => ({ sp, n: (S.shard || {})[sp] || 0, c: PL.tradeCost(sp) }))
   .sort((x, y) => (y.n >= y.c) - (x.n >= x.c) || y.n / y.c - x.n / x.c || RORD[SPECIES[x.sp].rar] - RORD[SPECIES[y.sp].rar] || x.sp - y.sp).map(({ sp, n, c }) => { const ok = n >= c;
   return `<div class="it trd ${ok ? '' : 'poor'}" data-tr="${sp}"><b>${pic(sp, 40).replace('class="pic"', `class="pic${n ? '' : ' sil'}"`)}${rtag(sp)}</b><div>${SPECIES[sp].name}</div><small>🧩 ${n}/${c}</small><i class="tbar"><i style="width:${Math.min(100, n / c * 100)}%"></i></i></div>` }).join('');
+const shardCards = () => SPECIES.map((q, sp) => { const p = S.pets.find(x => x.sp === sp); return { sp, p, n: (S.shard || {})[sp] || 0 } }).filter(c => !(c.p && isMaxUp(c.p)))
+  .sort((x, y) => !!y.p - !!x.p || RORD[SPECIES[x.sp].rar] - RORD[SPECIES[y.sp].rar] || x.sp - y.sp).map(({ sp, p, n }) => { const need = p ? UP_SHARD : PL.tradeCost(sp);
+  return `<div class="it trd" data-bs="${sp}"><b>${pic(sp, 40).replace('class="pic"', `class="pic${p || n ? '' : ' sil'}"`)}${rtag(sp)}</b><div>${SPECIES[sp].name}</div><small>${p ? `<span style="color:${BORDER[p.b || 0].col};font-weight:900">ขอบ${BORDER[p.b || 0].name}</span> ${'★'.repeat(p.st || 0)}` : 'ยังไม่มี'}</small><small>🧩 ${n}/${need} · 💎${PL.shardGem(sp)}</small><i class="tbar"><i style="width:${Math.min(100, n / need * 100)}%"></i></i></div>` }).join('');
 const oddsTxt = e => Object.entries(e.odds).filter(([, w]) => w > 0).map(([r, w]) => `${RAR[r].tag}${w}%`).join(' ');
 // รูปน้องบนการ์ด: วาดจากโมเดลจริงครั้งเดียวแล้วเก็บไว้ (renderer เล็กแยก · ปิดเส้นขอบเพราะภาพเล็ก)
 const PIC = {}; let picR = null, picSc = null, picCam = null;
@@ -988,16 +994,14 @@ function bagPop() { pop(`<h2>🎒 คลัง</h2>${gBar('granary')}${gBar('she
 // 💎 ซื้อเศษด้วยเพชร (ผู้ออกแบบ 6 ธ.ค.): B 1 · R 5 · E 10 · L 15 ต่อชิ้น · น้องที่ยังไม่มี = เศษครบแลกได้ · มีแล้ว = ใช้อัปดาว
 function shardPop(sp, back) {
   PL.ensure(S); const q = SPECIES[sp], own = PL.has(S, sp), need = own ? UP_SHARD : PL.tradeCost(sp), per = PL.shardGem(sp), have = S.shard[sp] || 0, max = PL.maxShardBuy(S, sp);
-  let n = Math.min(max, Math.max(0, need - have)); const canTrade = !own && have >= need;
+  let n = Math.min(max, Math.max(0, need - have));
   pop(`<h2>🧩 เศษ${q.name}</h2><div style="text-align:center">${pic(sp, 64)}${rtag(sp)}</div>
-    <div class="s" style="text-align:center">มีเศษ ${fmt(have)} / ${need} ${own ? '(ใช้อัปดาว)' : '(แลกน้อง)'} · 💎 ${fmt(S.inv.gem || 0)}</div>
-    ${canTrade ? `<div class="btn big gold" data-trn style="margin-top:8px">🧩 แลก${q.name} (ใช้ ${need})</div>` : ''}
+    <div class="s" style="text-align:center">มีเศษ ${fmt(have)} / ${need} ${own ? '(ใช้อัปดาว/ขอบ)' : '(ครบแล้วไปแลกที่ 🧩 แลกน้อง)'} · 💎 ${fmt(S.inv.gem || 0)}</div>
     <div class="crow" style="margin-top:10px"><div class="ctop"><b class="wic">💎</b><div style="flex:1;text-align:left"><b>ซื้อเศษ</b> <small class="s">ชิ้นละ ${per}💎 · ระดับ ${RAR[q.rar].tag}</small></div><div class="btn off" data-bgo>ซื้อ <b data-bout>0💎</b></div></div>
     <div class="cbar"><div class="btn sec cm" data-cm="-1">−</div><small>0</small><input type="range" min="0" max="${max}" value="0" step="1" data-cs ${max ? '' : 'disabled'}><small>${fmt(max)}</small><div class="btn sec cm" data-cm="1">＋</div><b class="cn" data-cn>0</b></div></div>
     ${max ? '' : '<div class="s" style="text-align:center;margin-top:4px">💎 ไม่พอ · ได้จาก 🏆 ความสำเร็จ</div>'}
     <div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
     if (e.target.closest('[data-back]')) return back();
-    if (e.target.closest('[data-trn]')) { const p = PL.trade(S, sp); if (!p) return toast(PL.room(S) <= 0 ? '🐾 คอกเต็ม · ขยายคอกหรือสร้างคอกเพิ่มก่อน' : 'แลกไม่ได้'); close(); after(); view.sync(); return hatchShow({ pet: p }, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); back() }) }
     const m = e.target.closest('[data-cm]'); if (m) return set(n + +m.dataset.cm);
     if (e.target.closest('[data-bgo]')) { if (!n) return toast('เลื่อนเลือกจำนวนก่อน'); const got = PL.buyShard(S, sp, n); if (!got) return toast('💎 ไม่พอ'); after(); toast(`🧩 ได้เศษ${q.name} +${got} (−${fmt(got * per)}💎)`); return shardPop(sp, back) }
   });
