@@ -20,25 +20,36 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // แตะจุดด่าน 1 → เดินไป → ป๊อปอัปด่าน
   const tapAt = async (x, z, y = .5) => { const [a, b] = await ev(([x, y, z]) => { const r = document.getElementById('ov').getBoundingClientRect(), q = __kf.iv.scr(x, y, z); return [q[0] + r.left, q[1] + r.top] }, [x, y, z]); await p.mouse.click(a, b) };
   const I = await ev(async () => (await import('/kealeefarm/src/data/islands.js')).ISLANDS.k1);
-  await ev(() => __kf.iv.goTo({ t: 'node', n: 1, p: [-9.5, 3], y: .5 }));
-  await p.waitForFunction(() => document.getElementById('modal').classList.contains('on'), null, { timeout: 15000 }).catch(() => {});
+  // เดินไปที่หมาย · ถ้าชนมอนสเตอร์ระหว่างทาง → สู้ออโต้จนจบ แล้วเดินต่อ
+  const autoOn = () => ev(() => { const a = document.querySelector('[data-bt="auto"]'); if (a && !a.classList.contains('on')) a.click() });
+  const go = async (q, ms = 25000) => { for (let k = 0; k < 4; k++) { await ev(q => __kf.iv.goTo(q), q);
+    await p.waitForFunction(() => document.getElementById('modal').classList.contains('on') || !!__kf.bat, null, { timeout: ms }).catch(() => {});
+    if (!(await ev(() => !!__kf.bat))) return; mobFights++; await p.waitForTimeout(800); await autoOn(); await p.waitForFunction(() => !__kf.bat, null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(400) } };
+  let mobFights = 0;
+  // 👾 มอนสเตอร์เดินในทาง: มีในฉาก · เดินเข้าหา = สู้ · ชนะ = หาย + ได้เหรียญ
+  const mobs0 = await ev(() => __kf.iv.mobs()); ok(mobs0.length >= 5, 'ไม่มีมอนสเตอร์บนเกาะ');
+  const m0 = mobs0.find(m => m.id === 'm0'); await ev(() => { for (const id of __kf.S.team) __kf.islLogic.setHp(__kf.S, id, 1) }); const coin0 = await ev(() => __kf.S.inv.coin);
+  await ev(([x, z]) => { __kf.iv.tp(x, z + 2.2); __kf.islLogic.reveal(__kf.S, 'k1', x, z); __kf.iv.fogSync(); __kf.iv.grace(0) }, [m0.x, m0.z]); await p.waitForTimeout(250); await shot('01b-mob');
+  await p.waitForFunction(() => !!__kf.bat, null, { timeout: 8000 }).catch(() => {}); ok(await ev(() => !!__kf.bat && __kf.bctx.kind === 'mob' && __kf.bctx.island), 'มอนสเตอร์ไม่วิ่งเข้าหา/ไม่เข้าสู้');
+  await p.waitForTimeout(800); await autoOn(); await p.waitForFunction(() => !__kf.bat, null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(400);
+  ok(await ev(() => !__kf.iv.mobs().some(m => m.id === 'm0') && __kf.isl.dead.has('m0')), 'ชนะแล้วมอนสเตอร์ไม่หาย'); ok((await ev(() => __kf.S.inv.coin)) > coin0, 'ชนะมอนสเตอร์ไม่ได้เหรียญ'); await shot('01c-mobwin');
+  await go({ t: 'node', n: 1, p: [-9.5, 3], y: .5 }, 15000);
   ok((await modal()).includes('ด่าน 1'), 'เดินถึงด่าน 1 ไม่ขึ้นป๊อปอัป'); await shot('02-node1');
   ok(await ev(() => __kf.islLogic.seen(__kf.S, 'k1', -9.5, 5)), 'เดินแล้วหมอกไม่เปิด');
   // สู้ (ออโต้) → ชนะ → ได้เชือก · เลือดค้าง
-  await p.click('[data-go]'); await p.waitForTimeout(1200); await ev(() => { const a = document.querySelector('[data-bt="auto"]'); if (a && !a.classList.contains('on')) a.click() });
+  await p.click('[data-go]'); await p.waitForTimeout(1200); await autoOn();
   await p.waitForFunction(() => document.getElementById('modal').innerText.includes('ผ่านด่าน'), null, { timeout: 90000 }).catch(() => {});
   const m1 = await modal(); ok(m1.includes('ผ่านด่าน') && m1.includes('เชือก'), 'ชนะด่าน 1 ไม่ได้เชือก: ' + m1.slice(0, 80)); await shot('03-win1');
   await p.click('#modal [data-x]'); await p.waitForTimeout(500);
   ok(await ev(() => __kf.islLogic.items(__kf.S).rope === 1 && __kf.S.stg.best['k1-1'] > 0), 'ไม่ได้บันทึกของ/ดาว');
   ok(await ev(() => document.getElementById('islHud').classList.contains('on') && document.querySelector('.iBag').innerText.includes('เชือก')), 'HUD ไม่แสดงเชือก');
   // แตะหน้าผา → ใช้เชือก → เปิดทาง → ไปด่าน 2 ได้
-  await ev(() => __kf.iv.goTo(__kf.iv.targets().find(q => q.id === 'cliff') || { t: 'obs', id: 'cliff', p: [-11, -2.2] }));
-  await p.waitForFunction(() => document.getElementById('modal').classList.contains('on'), null, { timeout: 15000 }).catch(() => {});
+  await go(await ev(() => __kf.iv.targets().find(q => q.id === 'cliff') || { t: 'obs', id: 'cliff', p: [-11, -2.2] }), 15000);
   ok((await modal()).includes('หน้าผา'), 'แตะหน้าผาไม่ขึ้นป๊อปอัป'); await shot('04-cliff');
   await p.click('[data-use]').catch(() => errs.push('ไม่มีปุ่มใช้')); await p.waitForTimeout(600);
   ok(await ev(() => __kf.islLogic.isOpen(__kf.S, 'k1', 'cliff') && __kf.islLogic.reachable(__kf.S, 'k1', [-5, -12.5])), 'ใช้เชือกแล้วยังไปด่าน 2 ไม่ได้');
   // เดินไปด่าน 2 (ทางไกล) แล้วแพ้เพราะเลือดหมด (ตั้งเลือดใกล้หมด) → กลับฟาร์ม
-  await ev(() => __kf.iv.goTo({ t: 'node', n: 2, p: [-5, -12.5], y: .5 })); await p.waitForFunction(() => document.getElementById('modal').classList.contains('on'), null, { timeout: 25000 }).catch(() => {});
+  await go({ t: 'node', n: 2, p: [-5, -12.5], y: .5 });
   ok((await modal()).includes('ด่าน 2'), 'เดินไปด่าน 2 ไม่ถึง'); await shot('05-node2');
   await p.click('#modal [data-x]'); await p.waitForTimeout(300);
   // แผนที่ใหญ่
@@ -56,7 +67,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { for (const id of __kf.S.team) __kf.islLogic.setHp(__kf.S, id, 1) });
   // เข้าใหม่ = เริ่มท่าเรือ · ของยังอยู่ · หมอกจำไว้
   await ev(() => document.querySelector('[data-tab="adv"]').click()); await p.waitForTimeout(1500);
-  ok(await ev(() => __kf.isl && Math.abs(__kf.iv.pos[1] - 14.5) < .6 && __kf.islLogic.seen(__kf.S, 'k1', -5, -12.5)), 'เข้าเกาะใหม่ผิด'); await shot('08-again');
+  ok(await ev(() => __kf.isl && Math.abs(__kf.iv.pos[1] - 14.5) < .6 && __kf.islLogic.seen(__kf.S, 'k1', -5, -12.5) && __kf.iv.mobs().some(m => m.id === 'm0')), 'เข้าเกาะใหม่ผิด (มอนสเตอร์ต้องเกิดใหม่)'); await shot('08-again');
   await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500); ok(await ev(() => !__kf.isl), 'ปุ่มกลับฟาร์มไม่ทำงาน');
-  console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); await b.close(); if (errs.length) process.exit(1);
+  console.log('👾 สู้มอนสเตอร์ระหว่างทาง', mobFights, 'ครั้ง'); console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); await b.close(); if (errs.length) process.exit(1);
 })();

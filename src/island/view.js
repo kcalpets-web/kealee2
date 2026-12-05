@@ -4,9 +4,9 @@
 import * as THREE from '../../lib/three.module.min.js';
 import { model, part as P } from '../art/kit.js';
 import { farmerRig, animFarmer, makeDust } from '../art/rig.js';
-import { PETS } from '../art/creatures.js';
+import { PETS, MOBS } from '../art/creatures.js';
 import { SCENES, OBS_ART, OBS_ROT, chestParts, place } from '../art/islands.js';
-import { ISLANDS } from '../data/islands.js';
+import { ISLANDS, MOB_SEE, MOB_SPD, MOB_HOME } from '../data/islands.js';
 
 const SZ = .8, SPEED = 3.6, FOG_C = new THREE.Color(0x161a2c), GROUND = { dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c] };
 export function createIslandView({ renderer, canvas, overlay, hooks }) {
@@ -27,7 +27,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const ui = document.createElement('div'); ui.className = 'islOv'; overlay.appendChild(ui); ui.style.display = 'none';
   let this_h = () => 0, kid = null, I = null, cfg = null, world = null, farmer = null, pet = null, active = false, frozen = false, fogTex = null, fogData = null;
   const pos = new THREE.Vector2(), petP = new THREE.Vector2(); let face = 0, sp = 0, path = null, goal = null, walked = 0, zoom = 1, lastStep = 0;
-  const objs = { obs: {}, chest: {}, node: {} }, labels = new Map();
+  const objs = { obs: {}, chest: {}, node: {} }, labels = new Map(), mobs = []; let grace = 0;
 
   // ---------- สร้างเกาะ ----------
   function shape(o) { const s = new THREE.Shape(), X = I.hx + o, Z = I.hz + o, r = 6 + o * .5; let first = true;
@@ -80,8 +80,20 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     refresh();
     if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root);
     if (pet) scene.remove(pet); pet = null; if (c.pet != null && PETS[c.pet]) { pet = model(THREE, PETS[c.pet][2](), { shadow: .3 }); pet.scale.setScalar(SZ * .9); scene.add(pet) }
-    pos.set(...c.pos); petP.set(c.pos[0] - .8, c.pos[1] + .6); path = null; goal = null; walked = 0; frozen = false; setDest(null);
+    spawnMobs();
+    pos.set(...c.pos); grace = 1.5; petP.set(c.pos[0] - .8, c.pos[1] + .6); path = null; goal = null; walked = 0; frozen = false; setDest(null);
   }
+  // 👾 มอนสเตอร์เดินในทาง: เดินเล่นรอบจุดเกิด · เห็นเรา (ใกล้ MOB_SEE + พ้นหมอก) = วิ่งเข้าหา (ช้ากว่าคน หนีทัน) · ชน = hooks.onMob
+  function spawnMobs() { for (const m of mobs) world.remove(m.o); mobs.length = 0;
+    for (const q of cfg.mobs || []) { if (!MOBS[q.k]) continue; const o = mdl(MOBS[q.k](), .26); o.scale.setScalar(SZ * 1.15); o.position.set(q.x, 0, q.z); world.add(o); mobs.push({ q, o, x: q.x, z: q.z, tx: q.x, tz: q.z, w: Math.random() * 2 }) } }
+  function mobTick(dt, T) { let hit = null; grace = Math.max(0, grace - dt);
+    for (const m of mobs) { const vis = cfg.seenAt(m.x, m.z); m.o.visible = vis; const d = Math.hypot(m.x - pos.x, m.z - pos.y), run = vis && !frozen && grace <= 0 && d < MOB_SEE;
+      if (run) { m.tx = pos.x; m.tz = pos.y } else if ((m.w -= dt) < 0) { m.w = 1.5 + Math.random() * 2.5; m.tx = m.q.x + (Math.random() - .5) * MOB_HOME * 2; m.tz = m.q.z + (Math.random() - .5) * MOB_HOME * 2 }
+      const dx = m.tx - m.x, dz = m.tz - m.z, l = Math.hypot(dx, dz), st = Math.min(l, (run ? MOB_SPD : .8) * dt * (frozen ? 0 : 1));
+      if (l > .1 && st > 0) { const nx = m.x + dx / l * st, nz = m.z + dz / l * st; if (cfg.walkAt(nx, nz)) { m.x = nx; m.z = nz } else m.w = 0; m.o.rotation.y = Math.atan2(dx, dz) }
+      m.o.position.set(m.x, Math.abs(Math.sin(T * (run ? 12 : 7) + m.q.x)) * .06, m.z);
+      if (run && d < .8 && !hit) hit = m }
+    if (hit) { grace = 99; hooks.onMob && hooks.onMob(hit.q) } }
   // อุปสรรค/หีบ เปลี่ยนสถานะ → สร้างโมเดลใหม่ · ป้ายจุดด่านตามสถานะ
   function refresh() {
     for (const o of I.obs) { const open = cfg.isOpen(o.id); if (objs.obs[o.id] && objs.obs[o.id].userData.open === open) continue; if (objs.obs[o.id]) world.remove(objs.obs[o.id]);
@@ -127,6 +139,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     sp += ((moving ? 1 : 0) - sp) * Math.min(1, dt * 8);
     farmer.yawT = face; farmer.root.position.set(pos.x, 0, pos.y); animFarmer(farmer, sp, dt, {}); dust.update(dt, pos.x, pos.y, sp);
     if (pet) { const bx = pos.x - Math.sin(face) * 1, bz = pos.y - Math.cos(face) * 1, dx = bx - petP.x, dz = bz - petP.y, l = Math.hypot(dx, dz); if (l > .15) { petP.x += dx * Math.min(1, dt * 3); petP.y += dz * Math.min(1, dt * 3); pet.rotation.y = Math.atan2(dx, dz) } pet.position.set(petP.x, Math.abs(Math.sin(T * 9)) * .06 * Math.min(1, l), petP.y) }
+    mobTick(dt, T);
     if (mark.visible) mark.position.y = .12 + Math.abs(Math.sin(T * 5)) * .3;
     if (moving && T - lastStep > .15) { lastStep = T; if (hooks.onStep(pos.x, pos.y)) fogSync() }
   }
@@ -149,6 +162,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { down = null; pts.clear(); pinch = null } },
     freeze: b => { frozen = b; if (b) { path = null; goal = null; setDest(null) } },
     pop(x, z, t) { const [a, b] = scr(x, 1.4, z), d = document.createElement('div'); d.className = 'exPop'; d.textContent = t; d.style.left = a + 'px'; d.style.top = b + 'px'; ui.appendChild(d); setTimeout(() => d.remove(), 1200) },
-    get pos() { return [pos.x, pos.y] }, get walked() { return walked }, get busy() { return !!path }, tap, goTo, targets, tp: (x, z) => { pos.set(x, z); petP.set(x - .8, z + .6); path = null },
+    get pos() { return [pos.x, pos.y] }, get walked() { return walked }, get busy() { return !!path }, tap, goTo, targets, mobs: () => mobs.map(m => ({ ...m.q, x: m.x, z: m.z, vis: m.o.visible })),
+    removeMob: id => { const i = mobs.findIndex(m => m.q.id === id); if (i >= 0) { world.remove(mobs[i].o); mobs.splice(i, 1) } }, grace: t => { grace = t }, tp: (x, z) => { pos.set(x, z); petP.set(x - .8, z + .6); path = null },
   };
 }

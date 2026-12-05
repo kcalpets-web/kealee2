@@ -281,7 +281,7 @@ const islStars = b => '★'.repeat(b) + '☆'.repeat(3 - b);
 function islCfg(kid) {
   const g = IL.grid(kid);
   return { grid: g, look: S.look, pos: IL.entry(S, kid), pet: (teamPets().find(p => IL.hp(S, p.id) > 0) || teamPets()[0] || {}).sp,
-    seen: i => IL.seenI(S, kid, i), seenAt: (x, z) => IL.seen(S, kid, x, z), isOpen: id => IL.isOpen(S, kid, id), chestOpen: id => IL.ensure(S, kid).chest.includes(id),
+    seen: i => IL.seenI(S, kid, i), seenAt: (x, z) => IL.seen(S, kid, x, z), mobs: IL.mobSpots(kid).filter(m => !isl.dead.has(m.id)), walkAt: (x, z) => { const i = g.at(x, z); return i >= 0 && !isl.blk[i] }, isOpen: id => IL.isOpen(S, kid, id), chestOpen: id => IL.ensure(S, kid).chest.includes(id),
     route: (a, b) => IL.route(S, kid, a, b), near: (p, from) => IL.near(S, kid, p, from), los: (a, b) => IL.los(kid, isl.blk, a, b),
     nodeState: n => { const b = SL.best(S, kid, n), can = IL.reachable(S, kid, ISLANDS[kid].nodes[n], iv ? iv.pos : IL.entry(S, kid)); return { cls: b ? 'done' : can ? 'cur' : 'dim', html: `${n === 10 ? '👑' : n}${b ? `<i>${islStars(b)}</i>` : ''}` } } };
 }
@@ -289,8 +289,8 @@ function islEnter(kid) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
   if (IL.teamDown(S, S.team)) return toast('😴 น้องในทีมหมดแรง · พักในฟาร์มให้เลือดฟื้นก่อน (หรือป้อนอาหาร)');
   IL.ensure(S, kid); closeStages(); stg = null; $('stgUi').className = ''; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
-  if (!iv) iv = createIslandView({ renderer: R, canvas: cv, overlay: ov, hooks: { onStep: islStep, onArrive: islArrive, onFar: () => toast('🌫️ ยังไปทางนั้นไม่ได้') } });
-  isl = { kid, blk: IL.blocked(S, kid), saveT: 0 }; const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
+  if (!iv) iv = createIslandView({ renderer: R, canvas: cv, overlay: ov, hooks: { onStep: islStep, onArrive: islArrive, onMob: islMob, onFar: () => toast('🌫️ ยังไปทางนั้นไม่ได้') } });
+  isl = { kid, blk: IL.blocked(S, kid), saveT: 0, dead: new Set() }; const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
   mode = 'island'; iv.setActive(true); resize(); $('islHud').classList.add('on'); $('islHud').innerHTML = ''; islHud(); save(S);
   toast(`🏝️ ${ISLANDS[kid].name} · แตะพื้นเพื่อเดิน แตะ ⭕ จุดด่านเพื่อสู้`);
 }
@@ -309,6 +309,11 @@ function islArrive(q) {
   pop(`<h2>${o.ic} ${o.t}</h2><div class="s" style="text-align:center;margin:8px 0 12px">ใช้ ${use} เปิดทาง?${(o.need || []).some(k => !IITEMS[k].tool) ? '<br><small>ของที่ใช้แล้วหมด</small>' : ''}</div>
     <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ไว้ก่อน</div><div class="btn big" data-use style="flex:2">✨ ใช้เลย</div></div>`,
     e => { if (!e.target.closest('[data-use]')) return; close(); IL.use(S, kid, q.id, IL.teamEls(S)); iv.pop(...o.at, `${o.ic} เปิดทางแล้ว!`); islSync() });
+}
+// 👾 ชนมอนสเตอร์เดินในทาง → สู้ 1 ตัว (ลูกกระจ๊อก) · ได้ EXP เหรียญ วัตถุดิบ · เลือดค้างเหมือนจุดด่าน
+function islMob(m) {
+  if (IL.teamDown(S, S.team)) return; iv.setActive(false); $('islHud').classList.remove('on'); iv.freeze(false);
+  startBattle([{ k: m.k, lv: m.lv }], { kind: 'mob', island: 1, kid: isl.kid, n: m.n, mob: m.id, mk: m.k, label: `👾 ${FOES[m.k].name}` }, `👾 เจอ ${FOES[m.k].name}! ชนะภายใน ${BAT_SEC / 60} นาที`);
 }
 function islNodePop(n) {
   const kid = isl.kid, st = STAGES[kid][n - 1], b = SL.best(S, kid, n), I = ISLANDS[kid], it = I.rew[n] && IITEMS[I.rew[n]];
@@ -331,7 +336,9 @@ function islBattleEnd(r, c) {
   const { kid, n } = c, st = STAGES[kid][n - 1], allies = bat.units.filter(u => u.side === 'a'), rounds = bat.round;
   for (const u of allies) IL.setHp(S, u.pet, u.hp / u.max);
   let html = '';
-  if (r === 'win') { const sp = spoils(), stars = 1 + (allies.every(u => u.hp > 0) ? 1 : 0) + (rounds <= st.turns ? 1 : 0), rec = SL.record(S, kid, n, stars), got = { coin: sp.coin }; let extra = '';
+  if (r === 'win' && c.kind === 'mob') { const sp = spoils(), got = { coin: sp.coin }; for (const [k, v] of Object.entries(FOES[c.mk].drop || {})) got[k] = (got[k] || 0) + v;
+    F.stash(S, got); isl.dead.add(c.mob); iv.removeMob(c.mob); toast(`🏆 ชนะ! +${sp.exp} EXP · ` + Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')) }
+  else if (r === 'win') { const sp = spoils(), stars = 1 + (allies.every(u => u.hp > 0) ? 1 : 0) + (rounds <= st.turns ? 1 : 0), rec = SL.record(S, kid, n, stars), got = { coin: sp.coin }; let extra = '';
     if (rec.first) { const bonus = FIRST_COIN(SL.gNum(kid, n), st); got.coin += bonus; const gm = FIRST_GEM(st); if (gm) got.gem = gm;
       const g = IL.grant(S, kid, n); if (g && g.item) extra += `<div class="row" style="background:#fff3c8"><span class="ic">${IITEMS[g.item].ic}</span><div><b>ได้ ${IITEMS[g.item].t}!</b><div class="s">ใช้เปิดทางบนเกาะ · ดูใน 🎒 ของผจญภัย</div></div></div>`;
       if (g && g.frag) extra += `<div class="row" style="background:#e8f4ff"><span class="ic">🗺️</span><div><b>เศษแผนที่ ${IL.ensure(S, kid).frag}/${FRAG_NEED}</b><div class="s">${IL.ensure(S, kid).frag >= FRAG_NEED ? 'ครบแล้ว! เปิดเกาะถัดไปได้' : 'ครบ 4 ชิ้น = เปิดเกาะถัดไป'}</div></div></div>` }
@@ -342,7 +349,7 @@ function islBattleEnd(r, c) {
       <div class="s" style="margin:8px 2px 4px">ของที่ได้ · +${sp.exp} EXP</div><div class="grid">${itemCells(got)}</div>${extra}<div class="btn big" data-x style="margin-top:10px">กลับเกาะ</div>` }
   save(S); bv.setActive(false); $('batHud').classList.remove('on'); bat = null;
   if (r !== 'win' && IL.teamDown(S, S.team)) { mode = 'island'; islLeave(); IL.lose(S, kid); save(S); return pop(`<h2>😵 ทีมหมดแรง</h2><div class="s" style="text-align:center;margin:8px 0 12px">กลับมาพักที่ฟาร์ม · น้องค่อยๆ ฟื้นเลือดเอง (เต็มใน ${HEAL_SEC / 60} นาที) หรือป้อนอาหาร<br>เตรียมทีมให้พร้อมแล้วค่อยกลับไปใหม่ (เริ่มที่ท่าเรือ)</div><div class="btn big" data-x>ตกลง</div>`) }
-  mode = 'island'; iv.setActive(true); $('islHud').classList.add('on'); resize(); islSync(); if (r === 'flee') toast('🏃 หนีกลับมาแล้ว'); else if (r !== 'win') toast('😵 แพ้ · น้องที่หมดแรงพักในฟาร์มได้');
+  mode = 'island'; iv.setActive(true); iv.grace(2.5); $('islHud').classList.add('on'); resize(); islSync(); if (r === 'flee') toast('🏃 หนีกลับมาแล้ว'); else if (r !== 'win') toast('😵 แพ้ · น้องที่หมดแรงพักในฟาร์มได้');
   if (html) pop(html);
 }
 function islHud() {

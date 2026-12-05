@@ -53,5 +53,8 @@ IL.setHp(s5, 1, .3); IL.setHp(s5, 2, 0); ok(IL.hp(s5, 1) === .3 && IL.teamDown(s
 IL.healTick(s5, HEAL_SEC / 2); ok(Math.abs(IL.hp(s5, 1) - .8) < 1e-3 && Math.abs(IL.hp(s5, 2) - .5) < 1e-3, 'ฟื้นในฟาร์ม');
 IL.healTick(s5, HEAL_SEC); ok(IL.hp(s5, 1) === 1 && !Object.keys(s5.hpf).length, 'ฟื้นเต็ม');
 IL.savePos(s5, K, [1.234, 2]); ok(IL.entry(s5, K)[0] === 1.23, 'จำตำแหน่ง'); IL.lose(s5, K); ok(IL.entry(s5, K) === I.start, 'แพ้ = เริ่มท่าเรือ');
+// 👾 มอนสเตอร์เดินในทาง: อยู่บนทางเดิน · ห่างจุดด่าน · เลเวลตามด่าน
+const MS = IL.mobSpots(K), gm = IL.grid(K); ok(MS.length >= 6 && MS.every(m => gm.walk[gm.at(m.x, m.z)]), 'มอนสเตอร์อยู่นอกทาง');
+ok(MS.every(m => Object.values(I.nodes).every(q => Math.hypot(q[0] - m.x, q[1] - m.z) > 2)) && MS.every(m => m.lv >= 1 && m.lv <= 10 && m.k), 'มอนสเตอร์ใกล้จุดด่าน/ข้อมูลผิด');
 ok(JSON.stringify(s3).length < 4000, 'เซฟไม่ใหญ่เกิน');
 console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); if (errs.length) process.exit(1);

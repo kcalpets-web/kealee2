@@ -2,7 +2,7 @@
 // s.isl = { items: { ของ: จำนวน }, [kid]: { fog: hex (ช่องที่เปิดแล้ว), used: [id อุปสรรคที่ใช้ของแล้ว], chest: [id], frag, pos: [x,z]|null, got: [ด่านที่รับของแล้ว] } }
 // s.hpf = { petId: เลือดที่เหลือ 0–1 } (ไม่มี = เต็ม) · เลือดค้างข้ามการต่อสู้ · ฟื้นเฉพาะตอนอยู่ฟาร์ม (healTick) หรือป้อนอาหาร
 import { ISLANDS, ITEMS, FRAG_AT, FRAG_NEED, WALK_R, OBS_R, FOG_R, HEAL_SEC, CHEST_GIVE } from '../data/islands.js';
-import { KINGDOMS } from '../data/stages.js';
+import { KINGDOMS, STAGES, mobOf, mobKinds } from '../data/stages.js';
 import { SPECIES } from '../data/pets.js';
 import * as SL from '../stage/logic.js';
 
@@ -121,3 +121,11 @@ export function los(kid, blk, a, b) { const g = grid(kid), L = Math.hypot(b[0] -
   for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; for (const k of [-1, 0, 1]) { const j = g.at(x + nx * k, z + nz * k); if (j < 0 || blk[j]) return false } } return true }
 // ด่านที่ให้ของชิ้นนี้ (บอกผู้เล่นว่าต้องไปหาที่ไหน)
 export const whereItem = (kid, it) => { const e = Object.entries(ISLANDS[kid].rew).find(([, v]) => v === it); return e ? +e[0] : null };
+// ---------- 👾 มอนสเตอร์เดินในทาง (ผู้ออกแบบ 6 ธ.ค.) ----------
+// จุดเกิดตายตัว (ISLANDS[kid].mobs = [x, z, ด่าน]) · ชนิด + เลเวลตามด่านนั้น (ลูกกระจ๊อก = เลเวลต่ำสุดของด่าน · สลับชนิดตามลำดับ)
+// ไม่เซฟ: เข้าเกาะใหม่ = เกิดใหม่ครบ (ฆ่าแล้วหายเฉพาะรอบที่อยู่บนเกาะ)
+const MS = {};
+export function mobSpots(kid) {
+  if (MS[kid]) return MS[kid];
+  return (MS[kid] = (ISLANDS[kid].mobs || []).map(([x, z, n], i) => { const st = STAGES[kid][n - 1], ks = mobKinds(st); return { id: 'm' + i, x, z, n, ...mobOf(st, ks[i % ks.length]) } }));
+}

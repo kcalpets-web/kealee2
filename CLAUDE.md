@@ -44,9 +44,9 @@ src/pen/logic.js      🐾 คอกสัตว์ (ไม่มีภาพ): 
                       คอกเต็ม = น้องใหม่เป็นเศษ (pets/logic room) · ผักดิบป้อนได้ (CROPS.exp = เมล็ด/2)
 src/data/craft.js     🔨 สูตร (RECIPES · WB_Q · STATION: อาหาร = cook → 🏚️ ยุ้ง granary ในฟาร์ม หรือ 🍳 ครัวในบ้าน (FURN cook:1) ทำทันที CR.cook/maxCook · วัตถุดิบ = 🏭 โรงงานและคลัง shed ต่อคิว · MAT_LV 4) · src/craft/logic.js ตรรกะ: enqueue · ready · collect · cancelLast · recipesOf
 src/art/kitchen.js    โมเดลยุ้ง (GRANARY_PARTS) + โรงงานและคลัง (SHED_PARTS) + ชุดครัวในบ้าน (KITCHEN_PARTS.home) + คอก 3 ขั้น/ประตู (penParts) · ดูภาพ tools/art/granary.html · kitchen.html
-src/data/islands.js   🏝️ เกาะผจญภัย (docs/PLAN-island.md): ของผจญภัย ITEMS · แผนที่เกาะทำมือ (ทาง จุดด่าน อุปสรรค need/el/open ทางลัด · หีบ · rew ของรางวัลต่อด่าน) · เศษแผนที่ FRAG_AT · เลือดฟื้นในฟาร์ม HEAL_SEC
-src/island/logic.js   ตรรกะเกาะ (ไม่มีภาพ): ตาราง grid · อุปสรรค check/use · เดิน reach/route/near/reachable · หมอก reveal/seen (hex) · grant ของ+เศษแผนที่ · islandOpen · เลือดค้าง s.hpf hp/setHp/healTick/teamDown · ย้ายเซฟเก่า
-src/island/view.js    ฉาก 3D เกาะ: พื้นตลิ่ง (heightfield) + ทางดินขอบเนียน · หมอก = shader ทุกวัสดุ (fogify · texture ตาราง) · แตะ = หาทาง/เดิน · แตะจุดด่าน/อุปสรรค/หีบ → hooks.onArrive · แผนที่ drawMap
+src/data/islands.js   🏝️ เกาะผจญภัย (docs/PLAN-island.md): ของผจญภัย ITEMS · แผนที่เกาะทำมือ (ทาง จุดด่าน อุปสรรค need/el/open ทางลัด · หีบ · rew ของรางวัลต่อด่าน · mobs จุดเกิดมอนสเตอร์) · เศษแผนที่ FRAG_AT · เลือดฟื้นในฟาร์ม HEAL_SEC
+src/island/logic.js   ตรรกะเกาะ (ไม่มีภาพ): ตาราง grid · อุปสรรค check/use · เดิน reach/route/near/reachable · หมอก reveal/seen (hex) · grant ของ+เศษแผนที่ · islandOpen · เลือดค้าง s.hpf hp/setHp/healTick/teamDown · mobSpots (มอนสเตอร์เดินในทาง ไม่เซฟ) · ย้ายเซฟเก่า
+src/island/view.js    ฉาก 3D เกาะ: พื้นตลิ่ง (heightfield) + ทางดินขอบเนียน · หมอก = shader ทุกวัสดุ (fogify · texture ตาราง) · แตะ = หาทาง/เดิน · แตะจุดด่าน/อุปสรรค/หีบ → hooks.onArrive · 👾 มอนสเตอร์เดินเล่น/วิ่งเข้าหา → hooks.onMob (main.js islMob) · แผนที่ drawMap
 src/art/islands.js    ฉากเกาะ SCENES[kid] (ผนังทาง ภูเขา ลำธาร กำแพง → รวมเป็นก้อน) · โมเดลอุปสรรค OBS_ART (shut/open) · place() · main.js ส่วน 🏝️: islEnter/islLeave/islNodePop/islArrive/islBattleEnd/islHud (mode 'island')
 tools/test/island.cjs เกาะในเบราว์เซอร์ (เข้า · เดิน · สู้ · ได้ของ · ใช้เปิดทาง · แผนที่ · แพ้กลับฟาร์ม · ฟื้นเลือด)
 src/ach/logic.js      🏆 ความสำเร็จ (ACH · ready · claim → 💎)
