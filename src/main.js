@@ -837,22 +837,27 @@ function wbPop(id) {
 }
 // 🍽️ แตะน้องในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.): ไอคอนอาหารกลมๆ 4 อย่างเหนือหัว (อาหารปรุงแล้วก่อน · EXP มากก่อน) · แตะ = ป้อน 1 ชิ้น · แตะที่อื่น = ปิด
 let pmEl = null, pmId = null, pmRaf = 0;
-// 🚪 เดินไปถึงประตู = ปุ่มกลมเด้งขึ้นเหนือประตู (ผู้ออกแบบ 6 ธ.ค.): คอก "เปิดรั้ว / ปิดรั้ว" · บ้าน "เข้าบ้าน"
+// 🚪 เดินไปถึงหน้า คอก บ้าน กล่องขายของ ยุ้ง โรงงาน = ปุ่มกลมเด้งขึ้นเหนือประตู (ผู้ออกแบบ 6 ธ.ค.) · กดได้ทันที
 let gateEl = null, gateId = null;
+const DOORS = {
+  pen: { ic: o => '🚪', t: o => o.open ? 'ปิดรั้ว' : 'เปิดรั้ว', go: o => { PN.setGate(S, o.id, !o.open); after(); view.sync(); toast(o.open ? '🚪 เปิดรั้วแล้ว น้องออกไปเดินเล่น · แตะน้องเพื่อป้อนอาหาร' : '🚪 ปิดรั้ว น้องกลับเข้าคอก') } },
+  house: { ic: () => '🏡', t: () => 'เข้าบ้าน', y: 1.3, go: () => enterHome() },
+  sellbox: { ic: () => '📦', t: () => 'ขายของ', y: .9, go: () => sellPop() },
+  granary: { ic: () => '🏚️', t: () => 'เปิดยุ้ง', go: o => granaryPop(undefined, false, o.id) },
+  shed: { ic: () => '🏭', t: () => 'โรงงาน', go: o => wbPop(o.id) },
+};
 const gateHide = () => { if (gateEl) { gateEl.remove(); gateEl = null; gateId = null } };
-const gateKey = o => o.k === 'house' ? 'house' : String(!!o.open);
+const gateKey = o => o.k === 'pen' ? String(!!o.open) : o.k;
 function gateTick() {
   const busy = build || lay || modal.classList.contains('on') || !S; let best = null, bd = 1.7;
-  if (!busy) { const [fx, fz] = view.farmerPos(); for (const o of S.objs) if (o.k === 'pen' || o.k === 'house') { const [gx, gz] = view.gateAt(o), d = Math.hypot(gx - fx, gz - fz); if (d < bd) { bd = d; best = o } } }
+  if (!busy) { const [fx, fz] = view.farmerPos(); for (const o of S.objs) if (DOORS[o.k]) { const [gx, gz] = view.gateAt(o), d = Math.hypot(gx - fx, gz - fz); if (d < bd) { bd = d; best = o } } }
   if (!best) return gateHide();
+  const D = DOORS[best.k];
   if (!gateEl || gateId !== best.id || gateEl.dataset.open !== gateKey(best)) { if (gateEl) gateEl.remove(); gateId = best.id;
-    const hs = best.k === 'house'; gateEl = document.createElement('div'); gateEl.className = 'gatebtn'; gateEl.dataset.open = gateKey(best);
-    gateEl.innerHTML = hs ? `<b>🏡</b><span>เข้าบ้าน</span>` : `<b>🚪</b><span>${best.open ? 'ปิดรั้ว' : 'เปิดรั้ว'}</span>`; $('ov').appendChild(gateEl);
+    gateEl = document.createElement('div'); gateEl.className = 'gatebtn'; gateEl.dataset.open = gateKey(best); gateEl.innerHTML = `<b>${D.ic(best)}</b><span>${D.t(best)}</span>`; $('ov').appendChild(gateEl);
     gateEl.onpointerdown = e => e.stopPropagation();
-    gateEl.onclick = e => { e.stopPropagation(); const o = S.objs.find(q => q.id === gateId); if (!o) return;
-      if (o.k === 'house') return enterHome();
-      PN.setGate(S, o.id, !o.open); after(); view.sync(); toast(o.open ? '🚪 เปิดรั้วแล้ว น้องออกไปเดินเล่น · แตะน้องเพื่อป้อนอาหาร' : '🚪 ปิดรั้ว น้องกลับเข้าคอก'); gateEl.dataset.open = '' } }
-  const [gx, gz] = view.gateAt(best), [x, y] = view.toScreen(gx, best.k === 'house' ? 1.3 : 1.1, gz); gateEl.style.left = x + 'px'; gateEl.style.top = y + 'px';
+    gateEl.onclick = e => { e.stopPropagation(); const o = S.objs.find(q => q.id === gateId); if (!o) return; if (o.k !== 'pen') gateHide(); else gateEl.dataset.open = ''; DOORS[o.k].go(o) } }
+  const [gx, gz] = view.gateAt(best), [x, y] = view.toScreen(gx, D.y || 1.1, gz); gateEl.style.left = x + 'px'; gateEl.style.top = y + 'px';
 }
 function closePetMenu() { if (!pmEl) return; pmEl.remove(); pmEl = null; cancelAnimationFrame(pmRaf); view.holdPet(pmId, false); pmId = null }
 const QMAX = 4, qOf = k => FOODS[k] ? { k, f: FOODS[k], n: S.food[k] || 0 } : CROPS[k] ? { k, f: CROPS[k], n: S.inv[k] || 0, raw: 1 } : null;

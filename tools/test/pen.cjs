@@ -51,6 +51,14 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   { const g = await p.$('.gatebtn'); if (!g || !/เข้าบ้าน/.test(await g.innerText())) errs.push('ยืนที่ประตูบ้านต้องเด้งปุ่ม เข้าบ้าน'); else { await shot('n4h-house'); const bb = await g.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(600);
     if (!(await ev(() => !!__kf.home))) errs.push('กด เข้าบ้าน แล้วต้องเข้าบ้าน'); else { await shot('n4i-inhome'); if (await p.$('.gatebtn')) errs.push('ในบ้านต้องไม่มีปุ่มประตู'); await ev(() => __kf.leaveHome()); await p.waitForTimeout(400) } } }
   await ev(() => __kf.view.teleport(0, 4)); await p.waitForTimeout(300);
+  /* กล่องขายของ · ยุ้ง · โรงงาน: เดินไปถึงหน้า → ปุ่มกลม → กดแล้วเปิดหน้านั้น */
+  for (const [k, lab, re] of [['sellbox', 'ขายของ', /ขาย/], ['granary', 'เปิดยุ้ง', /ยุ้ง/], ['shed', 'โรงงาน', /โรงงานและคลัง/]]) {
+    await ev(k => { const o = __kf.S.objs.find(o => o.k === k), [x, z] = __kf.view.gateAt(o); __kf.view.teleport(x, z + .6) }, k); await p.waitForTimeout(400);
+    const g = await p.$('.gatebtn'); if (!g || (await g.innerText()).indexOf(lab) < 0) { errs.push(`ยืนหน้า ${k} ต้องเด้งปุ่ม ${lab}`); continue } await shot('n4j-' + k);
+    const bb = await g.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(400);
+    if (!(await ev(() => document.getElementById('modal').classList.contains('on'))) || !re.test(await modal())) errs.push(`กดปุ่ม ${lab} แล้วต้องเปิดหน้านั้น`); if (await p.$('.gatebtn')) errs.push('เปิดหน้าต่างแล้วปุ่มต้องหาย');
+    await ev(() => document.getElementById('modal').classList.remove('on')); await p.waitForTimeout(200) }
+  await ev(() => __kf.view.teleport(0, 4)); await p.waitForTimeout(300);
   // คลังต้องเห็นอาหารน้อง (ผู้ออกแบบ 6 ธ.ค.)
   await ev(() => __kf.bagPop()); await p.waitForTimeout(300); await shot('n4e-bag'); { const t = await modal(); if (!/อาหารน้อง/.test(t) || !/ขนมเม็ด/.test(t) || !/ผลไม้รวม/.test(t)) errs.push('คลังต้องแสดงอาหารน้อง') } await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(200);
   // 🛖 ยุ้ง (ผู้ออกแบบ 6 ธ.ค.): แท็บทำอาหาร (แถบเลื่อน 0 ➡️ สูงสุด · − +) + แท็บคลัง
