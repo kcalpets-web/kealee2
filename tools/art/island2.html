@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>island2</title>
+<!-- ต้นแบบเกาะผจญภัย แบบผู้ออกแบบวาด (6 ธ.ค.): ทางเดินบังคับด้วยของที่ผ่านไม่ได้ (ภูเขา หน้าผา ป่าทึบ น้ำตก/ลำธาร ท่อนไม้ กำแพงเมือง)
+     ด่านที่ยังไม่ผ่าน = ประตูกั้นทาง · ผ่านแล้ว = ทางลัด · หมอกเปิดตามที่เดิน · อุปสรรค · เลือดน้องค้างข้ามการต่อสู้ -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#3a8ac8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#ov{position:absolute;inset:0;pointer-events:none}
+.pill{background:rgba(255,253,245,.95);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:800;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 0 rgba(0,0,0,.15);white-space:nowrap}
+.top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start}
+.node{position:absolute;transform:translate(-50%,-100%);width:32px;height:32px;border-radius:50%;background:#fffdf5;border:3px solid #f2a92a;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.node.done{background:#ffd24a;border-color:#c88a10}.node.done::after{content:'★★★';position:absolute;top:-13px;font-size:10px;color:#e8a010;text-shadow:0 1px 0 #fff;letter-spacing:-1px}
+.node.cur{border-color:#e8503a;animation:bob 1s ease-in-out infinite}.node.lock{background:#5a6070;border-color:#3a4050;color:#c8ccd8;font-size:13px}
+.node.boss{width:40px;height:40px;font-size:19px}
+@keyframes bob{50%{transform:translate(-50%,-112%)}}
+.tag{position:absolute;transform:translate(-50%,-100%);background:rgba(255,253,245,.96);border-radius:10px;padding:2px 7px;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.tag.red{background:#e8503a;color:#fff}.tag.dark{background:rgba(30,34,50,.85);color:#e8ecf8}.tag.blue{background:#3a7ad0;color:#fff}
+.bot{position:absolute;left:10px;right:10px;bottom:14px;background:rgba(255,251,240,.97);border-radius:16px;padding:9px 12px;box-shadow:0 3px 0 rgba(0,0,0,.15);font-size:12.5px}
+.bot b{font-size:14px}
+.team{display:flex;gap:6px;margin-top:6px}.team .pc{flex:1;background:#f4ead4;border-radius:10px;padding:4px 6px;font-weight:800;font-size:12px}
+.hp{height:7px;background:#e0d0b0;border-radius:5px;margin-top:3px;overflow:hidden}.hp i{display:block;height:100%;background:#5aa83a}.hp i.mid{background:#e8b030}.hp i.low{background:#e8503a}
+.btn{display:inline-block;background:#ffd24a;border-radius:12px;padding:5px 11px;font-weight:900;box-shadow:0 3px 0 #c88a10;font-size:12.5px}
+</style></head><body>
+<div id="ov"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, part as P, setLineRes } from '../../src/art/kit.js';
+import { BUILD_PARTS, DEBRIS_PARTS, SCENERY, CROP_PARTS } from '../../src/art/models.js';
+import { farmerRig } from '../../src/art/rig.js';
+import { PETS, MOBS } from '../../src/art/creatures.js';
+const W = innerWidth, H = innerHeight;
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(devicePixelRatio); R.setSize(W, H); document.body.prepend(R.domElement); setLineRes(W, H);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x3a8ac8);
+sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x6a8a60, 1.7)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.8); sun.position.set(6, 12, 8); sc.add(sun);
+const cam = new THREE.PerspectiveCamera(32, W / H, .1, 400);
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const add = (parts, x, z, s = 1, ry = 0, y = 0) => { const m = model(THREE, typeof parts === 'function' ? parts() : parts, { shadow: .25 }); m.position.set(x, y, z); m.scale.setScalar(s); m.rotation.y = ry; sc.add(m); return m };
+
+// ---------- เกาะสี่เหลี่ยมมุมมน (ตามภาพวาด) ----------
+const HX = 15, HZ = 18.5, CR = 6;
+const shape = (o) => { const s = new THREE.Shape(), X = HX + o, Z = HZ + o, r = CR + o * .5; let first = true;
+  const pt = (x, z) => { const a = Math.atan2(z, x), n = .25 * Math.sin(a * 5 + 1) + .18 * Math.sin(a * 11); x += Math.cos(a) * n; z += Math.sin(a) * n; first ? s.moveTo(x, z) : s.lineTo(x, z); first = false };
+  const corner = (cx, cz, a0) => { for (let i = 0; i <= 8; i++) { const a = a0 + i / 8 * Math.PI / 2; pt(cx + Math.cos(a) * r, cz + Math.sin(a) * r) } };
+  corner(X - r, Z - r, 0); corner(-X + r, Z - r, Math.PI / 2); corner(-X + r, -Z + r, Math.PI); corner(X - r, -Z + r, Math.PI * 1.5); s.closePath(); return s };
+const slab = (o, h, c, y) => { const g = new THREE.ExtrudeGeometry(shape(o), { depth: h, bevelEnabled: false }); g.rotateX(Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c })); m.position.y = y; sc.add(m) };
+{ const g = new THREE.PlaneGeometry(400, 400); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x4aa0d8 })); m.position.y = -.35; sc.add(m) }
+slab(1.4, .4, 0xf2dca0, 0); slab(0, .45, 0x7cc65a, .06);
+for (let i = 0; i < 30; i++) { const a = rnd() * 6.28, r = 22 + rnd() * 12; const m = new THREE.Mesh(new THREE.CircleGeometry(.4 + rnd() * .5, 10), new THREE.MeshBasicMaterial({ color: 0xbfe6f8, transparent: true, opacity: .5 })); m.rotation.x = -Math.PI / 2; m.position.set(Math.cos(a) * r * .8, -.3, Math.sin(a) * r); sc.add(m) }
+
+// ---------- จุดด่าน + ทาง (ตามภาพวาด) ----------
+const S = [-9.5, 14.5], N = { 1: [-9.5, 3], 2: [-5, -12.5], 3: [4, -12.5], 4: [11, -2], 5: [-2.5, 3], 6: [-2.5, 14], 7: [-.5, -5.5], 8: [5.5, 3], 9: [5.5, 12], 10: [11.5, 12] };
+const EDGES = [[S, N[1]], [S, N[6]], [N[1], [-11.5, -4], [-10.5, -11], N[2]], [N[2], N[3]], [N[3], [10.5, -11.5], N[4]], [N[4], N[8]], [N[1], N[5]], [N[5], N[7]], [N[5], N[8]], [N[5], N[6]], [N[8], N[9]], [N[9], N[10]],
+  /* ทางแยก (ไม่บังคับ) */ [N[2], [-8.5, -15.5]], [[10.5, -11.5], [12.5, -15.5]], [N[6], [-6, 11]]];
+const segs = []; for (const e of EDGES) for (let i = 0; i < e.length - 1; i++) segs.push([e[i], e[i + 1]]);
+const dSeg = (x, z, [a, b]) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) };
+const dPath = (x, z) => Math.min(...segs.map(s => dSeg(x, z, s)));
+const segPts = s => { const L = Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]), n = Math.ceil(L / .55), a = []; for (let i = 0; i <= n; i++) a.push([s[0][0] + (s[1][0] - s[0][0]) * i / n, s[0][1] + (s[1][1] - s[0][1]) * i / n]); return a };
+for (const s of segs) for (const [x, z] of segPts(s)) { const m = add(BUILD_PARTS.path, x, z, .85, rnd() * 3); m.position.y = .07 }
+
+// ---------- ลำธาร + น้ำตก (ข้ามด้วยสะพานบนทาง 5 → 8) ----------
+const RX = 2.4, RZ0 = -7.5, inRiver = (x, z) => z > RZ0 - 1 && Math.abs(x - (RX + Math.sin(z * .4) * .6)) < 1.25;
+for (let z = RZ0; z < HZ + 1.5; z += .5) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, .04, .55), new THREE.MeshLambertMaterial({ color: 0x5ab4e8 })); m.position.set(RX + Math.sin(z * .4) * .6, .53, z); sc.add(m) }
+/* หน้าผาน้ำตก */ add(() => [P('rbox', [4.2, 3.2, 2.2], [0, 1.6, 0], 0x8e8e8a, { k: .7 }), P('rbox', [2.6, 2.2, 1.6], [-1.6, 1.1, .5], 0x9e9e98, { k: .7 }), P('rbox', [2.2, 2.6, 1.6], [1.7, 1.3, .4], 0x8a8a84, { k: .7 }), P('box', [1.2, 2.8, .3], [0, 1.5, 1.15], 0x8ad0f4), P('box', [.5, 2.8, .32], [-.2, 1.5, 1.2], 0xcaf0ff),
+  ...[-.5, 0, .5, -.25, .3].map((x, i) => P('sphere', [.5, .3, .4], [x, .25 + (i > 2 ? .2 : 0), 1.5 + (i % 2) * .2], 0xf4fcff))], RX, RZ0 - 1.6, 1);
+/* สะพาน */ add(BUILD_PARTS.bridge, RX + Math.sin(3 * .4) * .6, 3, 1.3, Math.PI / 2, .1);
+
+// ---------- กำแพงเมือง ล้อมลานบอส (ประตูอยู่บนทาง 9 → 10) ----------
+const WALL = 0xc8bca8, wall = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), a = []; a.push(P('box', [L, 1.3, .55], [0, .65, 0], WALL)); for (let i = 0; i < L / .7; i++) a.push(P('box', [.32, .3, .6], [-L / 2 + .3 + i * .7, 1.45, 0], 0xb8ac98)); add(a, (x0 + x1) / 2, (z0 + z1) / 2, 1, -Math.atan2(z1 - z0, x1 - x0)) };
+const tower = (x, z) => add([P('cyl', [1.2, 2.2, 1.2], [0, 1.1, 0], 0xb8ac98), P('cone', [1.5, 1.1, 1.5], [0, 2.75, 0], 0xc85a3a)], x, z);
+wall(8.3, 7, 8.3, 10.8); wall(8.3, 13.2, 8.3, 16.5); wall(8.3, 7, 14, 7); tower(8.3, 7); tower(8.3, 10.8); tower(8.3, 13.2); tower(8.3, 16.5);
+const inCity = (x, z) => x > 7.6 && z > 6.3;
+
+// ---------- ผนังทางเดิน: ของที่เดินผ่านไม่ได้ ตามโซน ----------
+const inIsl = (x, z) => Math.abs(x) < HX - 1.2 && Math.abs(z) < HZ - 1.2 && !(Math.abs(x) > HX - CR && Math.abs(z) > HZ - CR && Math.hypot(Math.abs(x) - (HX - CR), Math.abs(z) - (HZ - CR)) > CR - 1.2);
+const mountain = s => [P('cone', [3 * s, 3.4 * s, 3 * s], [0, 1.7 * s, 0], 0x8a8478), P('cone', [2.2 * s, 2.6 * s, 2.2 * s], [1.3 * s, 1.3 * s, .6 * s], 0x9a9488), P('cone', [1.1 * s, .9 * s, 1.1 * s], [0, 3 * s, 0], 0xf4f4f8)];
+const log = () => [P('cyl', [.55, 2.2, .55], [0, .3, 0], 0x9a6a3a, { r: [0, 0, 1.57] }), P('disc', [.5, .04, .5], [1.11, .3, 0], 0xe0b880, { r: [0, 0, 1.57] }), P('cyl', [.45, 1.6, .45], [.2, .75, .2], 0x8a5a2e, { r: [0, .5, 1.57] })];
+const zone = (x, z) => z < -5 && x < 1 ? 'mtn' : z < -4 ? 'cliff' : x < -3 && z > 4 ? 'log' : 'wood';
+for (let gx = -HX; gx <= HX; gx += 1.45) for (let gz = -HZ; gz <= HZ; gz += 1.45) {
+  const x = gx + (rnd() - .5) * .7, z = gz + (rnd() - .5) * .7, d = dPath(x, z); if (!inIsl(x, z) || d < 1.9 || inRiver(x, z) || Math.hypot(x - RX, z - RZ0 + 1.6) < 3) continue;
+  if (inCity(x, z)) { if (rnd() < .12) add(SCENERY.tree(.7, 0x5aa84a), x, z, 1); continue }
+  const zn = zone(x, z), k = rnd();
+  if (zn === 'mtn') { if (d > 3 && k < .45) add(mountain(.75 + rnd() * .35), x, z, 1, rnd() * 6); else add(DEBRIS_PARTS.bigRock, x, z, 1.3 + rnd() * .5, rnd() * 6) }
+  else if (zn === 'cliff') add(k < .6 ? DEBRIS_PARTS.bigRock : DEBRIS_PARTS.bigTree, x, z, 1.2 + rnd() * .5, rnd() * 6);
+  else if (zn === 'log') { if (k < .3) add(log, x, z, .9, rnd() * 3); else add(DEBRIS_PARTS.bigTree, x, z, 1.1 + rnd() * .4, rnd() * 6) }
+  else add(k < .8 ? DEBRIS_PARTS.bigTree : DEBRIS_PARTS.bigRock, x, z, 1.1 + rnd() * .45, rnd() * 6) }
+/* ของประจำเกาะ */ add(BUILD_PARTS.windmill, -6, 6.8, .9); add(CROP_PARTS.wheat, -6.8, 8.2); add(CROP_PARTS.pumpkin, -5.2, 8.4, 1.1); add(BUILD_PARTS.flowers, -7.5, 1.2); add(BUILD_PARTS.goldStatue, 11.5, 15, 1.1); add(BUILD_PARTS.lamp, 10, 10.2); add(BUILD_PARTS.lamp, 13, 10.2);
+/* ท่าเรือ + แคมป์ (จุดเริ่ม · พักฟื้นเลือด) */ for (let i = 0; i < 4; i++) add([P('box', [1.4, .1, .9], [0, .15, 0], 0xb08050)], S[0], S[1] + 1.8 + i * .9); add(BUILD_PARTS.boat, S[0] + 1.8, 21, 1.1);
+const fire = () => [P('cyl', [.12, .9, .12], [0, .1, 0], 0x8a5a2e, { r: [0, .6, 1.57] }), P('cyl', [.12, .9, .12], [0, .1, 0], 0x8a5a2e, { r: [0, -.6, 1.57] }), P('cone', [.45, .7, .45], [0, .45, 0], 0xff8a2a), P('cone', [.25, .45, .25], [0, .45, 0], 0xffe066)];
+add(fire, S[0] + 1.6, S[1] + .2, 1.1);
+
+// ---------- อุปสรรค ----------
+const vine = () => { const a = []; for (let i = 0; i < 9; i++) a.push(P('cyl', [.12, 1.6 + (i % 3) * .3, .12], [(i - 4) * .26, .8, (i % 2) * .15], i % 2 ? 0x3a7a2a : 0x4a8a32, { r: [(i % 3 - 1) * .25, 0, (i % 2 ? .2 : -.2)] }));
+  for (let i = 0; i < 12; i++) a.push(P('sphere', [.3, .22, .3], [(i % 6 - 2.5) * .4, .5 + Math.floor(i / 6) * .8 + (i % 2) * .2, .12], i % 3 ? 0x5aa83a : 0x6ac04a)); a.push(P('sphere', [.16, .16, .16], [.4, 1.3, .2], 0xe85a8a)); return a };
+const VN = [-1.5, -1.2]; add(vine, VN[0], VN[1], 1.2, -.25); /* ทาง 5 → 7 */
+const BR = [-7.3, -14.4]; add(DEBRIS_PARTS.bigRock, BR[0], BR[1], 1.6, .5); /* ทางแยกหีบ */
+const chest = () => [P('rbox', [.7, .42, .5], [0, .21, 0], 0xa86a34), P('box', [.74, .08, .54], [0, .42, 0], 0xd8a040), P('box', [.12, .16, .06], [0, .3, .27], 0xffd24a)];
+const scroll = () => [P('cyl', [.16, .7, .16], [0, .12, 0], 0xf2e2b4, { r: [0, 0, 1.57] }), P('box', [.5, .02, .4], [0, .05, .14], 0xf2e2b4), P('box', [.06, .03, .3], [.12, .07, .14], 0xc85a3a)];
+add(chest, -8.7, -15.8, 1.1, .4); add(scroll, 12.5, -15.5, 1.3); add(chest, -6, 11, 1.1, -.4);
+/* ประตูด่านที่ยังไม่ผ่าน: ซุ้มหิน + ธงแดง */
+const gate = () => [P('box', [.35, 1.6, .35], [-.9, .8, 0], 0x8e8e8a), P('box', [.35, 1.6, .35], [.9, .8, 0], 0x8e8e8a), P('box', [2.2, .3, .4], [0, 1.7, 0], 0x7e7e7a), P('box', [1.5, .9, .06], [0, 1, 0], 0x8a5a2e), P('tri', [.5, .4, .04], [.95, 2.3, 0], 0xe8503a), P('cyl', [.05, .7, .05], [.9, 2.1, 0], 0x6a4a2a)];
+const CUR = 5; for (let n = CUR + 1; n <= 10; n++) add(gate, N[n][0], N[n][1], .9, n === 8 || n === 6 ? Math.PI / 2 : 0);
+/* มอนสเตอร์เดินในทาง · ชาวสวน · น้อง */
+add(MOBS.shroom, -10.8, -7.5, .7, 1.5); add(MOBS.stump, 10.6, -7, .75, 2); add(MOBS.shroom, -5.2, 3.2, .7, 1.2); add(MOBS.kingStump, N[10][0], N[10][1] - 1.5, 1.2, 0);
+const farmer = farmerRig(THREE, {}, { scale: .8 }); sc.add(farmer.root); const FP = [-6.8, 3.2]; farmer.root.position.set(FP[0], 0, FP[1]); farmer.root.rotation.y = Math.PI / 2;
+add(PETS[3][2], FP[0] - .9, FP[1] + .4, .55, 1.6);
+
+// ---------- หมอก (ชั้นมืดบนจอ · เจาะรูตามทางที่เดินแล้ว) ----------
+const HOLES = [], hole = (x, z, r) => HOLES.push([x, z, r]);
+const ov = document.getElementById('ov'), proj = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] };
+const label = (cls, html, x, y, z) => { const [a, b] = proj(x, y, z), d = document.createElement('div'); d.className = cls; d.innerHTML = html; d.style.left = a + 'px'; d.style.top = b + 'px'; ov.appendChild(d) };
+const fc = document.createElement('canvas');
+function fogDraw() { fc.width = W * 2; fc.height = H * 2; fc.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; const g = fc.getContext('2d'); g.scale(2, 2);
+  g.beginPath(); shape(1.6).getPoints(80).forEach((q, i) => { const [u, v] = proj(q.x, 0, q.y); i ? g.lineTo(u, v) : g.moveTo(u, v) }); g.closePath(); g.clip();
+  g.fillStyle = 'rgba(22,26,44,.9)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out';
+  for (const [x, z, r] of HOLES) { const [u, v] = proj(x, 0, z), [u2] = proj(x + r, 0, z), rr = Math.abs(u2 - u), [, v2] = proj(x, 0, z - r), ry = Math.abs(v - v2), k = ry / rr;
+    g.save(); g.translate(u, v); g.scale(1, k); const gr = g.createRadialGradient(0, 0, rr * .45, 0, 0, rr); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.fill(); g.restore() }
+  document.body.insertBefore(fc, ov) }
+/* เดินมาแล้ว: เริ่ม → 1 → 2 → 3 → 4 → (ติดด่าน 8) · ย้อนมา 1 → กำลังไปด่าน 5 */
+const walked = [[S, N[1]], [N[1], [-11.5, -4]], [[-11.5, -4], [-10.5, -11]], [[-10.5, -11], N[2]], [N[2], N[3]], [N[3], [10.5, -11.5]], [[10.5, -11.5], N[4]], [N[4], N[8]], [N[1], FP], [N[2], [-8.5, -15.5]], [[10.5, -11.5], [12.5, -15.5]]];
+for (const s of walked) segPts(s).forEach(([x, z], i) => i % 2 || hole(x, z, 4.2)); hole(S[0], S[1] + 3, 6.5); hole(FP[0], FP[1], 5.5);
+
+const Z = new URLSearchParams(location.search).get("z"); if (Z) { cam.position.set(FP[0] + 3, 34, FP[1] + 21); cam.lookAt(FP[0] + 3, 0, FP[1] + 1) } else { cam.position.set(0, 112, 38); cam.lookAt(0, 0, 3) }; sc.updateMatrixWorld(true); R.render(sc, cam); fogDraw();
+Object.entries(N).forEach(([n, [x, z]]) => { n = +n; const st = n < CUR ? 'done' : n === CUR ? 'cur' : 'lock'; label(`node ${st}${n === 10 ? ' boss' : ''}`, n === 10 ? '👑' : st === 'lock' ? '🔒' : n, x, 1.9, z) });
+label('tag', '⚓ เริ่ม · 🏕️ พักฟื้นเลือด', S[0] + 2.2, 1.5, S[1] + 3.2);
+label('tag dark', '🔒 ผ่านด่าน 7 ก่อน', N[8][0] + 1.5, .2, N[8][1] + 2.4);
+label('tag red', '🌿 ต้องใช้ 🔥', VN[0], 2.6, VN[1]);
+label('tag red', '🪨 ต้องใช้ ⛰️ ธาตุดิน', BR[0] + 1, .2, BR[1] + 2.6); label('tag', '🎁', -8.7, 1.2, -15.8);
+label('tag', '🗺️ เศษแผนที่', 10.6, 1.3, -15.5);
+label('tag blue', '💧 น้ำตก', RX + 3.2, 3.4, RZ0 - 1.6); label('tag', '🌉', RX + .3, 1.2, 3);
+label('tag', '⚔️ เห็ด Lv 3', -5.6, .2, 5);
+label('tag dark', '🏰 ลานบอส', 11, .5, 9.2);
+ov.insertAdjacentHTML('beforeend', `<div class="top"><span class="pill">🏝️ เกาะต้นกล้า · ด่าน 4/10</span><span class="pill">🗺️ 1/4 · ⭐ 12/30</span></div>
+  <div class="bot"><div style="display:flex;justify-content:space-between;align-items:center"><b>❤️ ทีม · เลือดค้างจากการสู้</b><span class="btn">🍲 ป้อนอาหาร</span></div>
+  <div class="team"><div class="pc">🔥 น้องไฟ Lv 8<div class="hp"><i class="mid" style="width:52%"></i></div></div><div class="pc">🌿 น้องใบ Lv 7<div class="hp"><i class="low" style="width:18%"></i></div></div><div class="pc">💧 น้องน้ำ Lv 7<div class="hp"><i style="width:86%"></i></div></div></div>
+  <div style="margin-top:5px;color:#7a6a50">เลือดไม่ฟื้นเอง · ฟื้นได้ด้วยอาหารจากฟาร์ม หรือกลับไปพักที่ 🏕️</div></div>`);
+document.title = 'ready';
+</script></body></html>
