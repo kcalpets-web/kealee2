@@ -106,7 +106,7 @@ export const entry = (s, kid) => ensure(s, kid).pos || ISLANDS[kid].start;
 export const savePos = (s, kid, p) => { ensure(s, kid).pos = p ? [+p[0].toFixed(2), +p[1].toFixed(2)] : null };
 // ---------- เลือดค้าง ----------
 export const hp = (s, id) => { const v = ensure(s) && s.hpf[id]; return v == null ? 1 : v };
-export function setHp(s, id, f) { ensure(s); f = Math.max(0, Math.min(1, f)); if (f >= 1) delete s.hpf[id]; else s.hpf[id] = +f.toFixed(4) }
+export function setHp(s, id, f) { ensure(s); f = Math.max(0, Math.min(1, f)); if (f >= 1) delete s.hpf[id]; else s.hpf[id] = Math.round(f * 1e6) / 1e6 }
 // อยู่ฟาร์ม dt วินาที → ฟื้นทุกตัว
 export function healTick(s, dt) { ensure(s); for (const id of Object.keys(s.hpf)) setHp(s, id, s.hpf[id] + dt / HEAL_SEC) }
 export const heal = (s, id, f) => setHp(s, id, hp(s, id) + f);
@@ -115,3 +115,9 @@ export const teamDown = (s, team) => team.length > 0 && team.every(id => hp(s, i
 export function lose(s, kid) { savePos(s, kid, null) }
 // ธาตุของน้องในทีม (ที่ยังไม่ล้ม)
 export const teamEls = s => (s.team || []).map(id => (s.pets || []).find(p => p.id === id)).filter(p => p && hp(s, p.id) > 0).map(p => SPECIES[p.sp].el);
+export const seenI = (s, kid, i) => !!getFog(ensure(s, kid), i);
+// มองเห็นกันได้ไหม (เส้นตรง a→b ไม่ผ่านช่องที่ตัน · ใช้ตัดมุมทางเดิน) · blk = blocked() ที่คำนวณไว้แล้ว
+export function los(kid, blk, a, b) { const g = grid(kid), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / .25), nx = -(b[1] - a[1]) / (L || 1) * .45, nz = (b[0] - a[0]) / (L || 1) * .45;
+  for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; for (const k of [-1, 0, 1]) { const j = g.at(x + nx * k, z + nz * k); if (j < 0 || blk[j]) return false } } return true }
+// ด่านที่ให้ของชิ้นนี้ (บอกผู้เล่นว่าต้องไปหาที่ไหน)
+export const whereItem = (kid, it) => { const e = Object.entries(ISLANDS[kid].rew).find(([, v]) => v === it); return e ? +e[0] : null };

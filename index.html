@@ -83,6 +83,23 @@ body:not(.navBar) #nav:not(.hide){display:grid;grid-template-columns:repeat(3,50
 .bPop{position:absolute;transform:translate(-50%,-50%);font-weight:900;pointer-events:none;animation:bpop 1.2s forwards;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.25)}.bPop.dmg{font-size:26px;color:#ffd040;-webkit-text-stroke:1px #a04a10}.bPop.heal{font-size:18px;color:#7af07a}.bPop.sk{font-size:13px;background:rgba(255,253,245,.95);color:#3a3020;padding:3px 9px;border-radius:10px;margin-top:-36px}.bPop.adv{font-size:12px;background:#e05a3a;color:#fff;padding:2px 8px;border-radius:10px;margin-top:22px}.bPop.weak{font-size:12px;background:#6a7a8a;color:#fff;padding:2px 8px;border-radius:10px;margin-top:22px}
 @keyframes bpop{0%{opacity:0;margin-top:8px}15%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0;margin-top:-28px}}
 .bsk .sk{position:relative}.bsk .sk:has(.cdn){padding-right:36px}.cdn{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:900;font-size:18px;color:#ffd24a;background:rgba(0,0,0,.35);border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+/* 🏝️ เกาะผจญภัย */
+#islHud{position:absolute;inset:0;display:none;pointer-events:none}#islHud.on{display:block}#islHud .tap,#islHud .btn{pointer-events:auto}
+#islHud .atop{justify-content:space-between}
+.iMini{position:absolute;left:10px;top:calc(48px + env(safe-area-inset-top));width:90px;height:110px;border-radius:12px;border:3px solid rgba(255,253,245,.92);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.iBar{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));background:rgba(255,251,240,.96);border-radius:16px;padding:7px 9px;box-shadow:0 3px 0 rgba(0,0,0,.15);display:flex;flex-direction:column;gap:6px}
+.iBag{display:flex;gap:5px;align-items:center;overflow-x:auto}.iBag>b{font-size:17px}.iBag span{position:relative;min-width:42px;height:42px;border-radius:9px;background:#f4ead4;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;line-height:1.05}.iBag span small{font-size:9px;font-weight:800;white-space:nowrap}.iBag span b{position:absolute;right:2px;top:0;font-size:10px}
+.iTeam{display:flex;gap:6px}.iTeam span{flex:1;display:flex;align-items:center;gap:4px;background:#f4ead4;border-radius:9px;padding:2px 6px}
+.ihp{display:inline-block;flex:1;min-width:40px;height:7px;background:#e0d0b0;border-radius:5px;overflow:hidden;vertical-align:middle}.ihp i{display:block;height:100%}
+.iBtns{display:flex;gap:6px}.iBtns .btn{flex:1;padding:7px 4px;font-size:13px}
+.islOv{position:absolute;inset:0;pointer-events:none}
+.iNode{position:absolute;transform:translate(-50%,-100%);min-width:30px;height:30px;padding:0 4px;border-radius:15px;background:#fffdf5;border:3px solid #f2a92a;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.iNode i{position:absolute;top:-13px;font-style:normal;font-size:10px;color:#e8a010;text-shadow:0 1px 0 #fff;letter-spacing:-1px;white-space:nowrap}
+.iNode.done{background:#ffd24a;border-color:#c88a10}.iNode.cur{border-color:#e8503a;animation:ibob 1s ease-in-out infinite}.iNode.dim{background:#e8e0cc;border-color:#a89a7a;color:#7a6a50}
+@keyframes ibob{50%{margin-top:-4px}}
+.iObs,.iChest{position:absolute;transform:translate(-50%,-100%);background:rgba(255,253,245,.95);border-radius:12px;padding:1px 6px;font-size:17px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.iObs{border:2px solid #e8503a}
+.iBig{width:100%;border-radius:12px;display:block;margin:6px 0}
 /* 🗺️ แผนที่ไม่รู้จบ */
 #exHud{position:absolute;inset:0;display:none;pointer-events:none}#exHud.on{display:block}#exHud .tap,#exHud .btn{pointer-events:auto}
 .exTime{font-size:18px;padding:4px 14px}.atop.exTop{justify-content:center}.exTop .exNo{position:absolute;right:0}/* เมนูปุ่มเล็กล่างขวา กดซ่อนได้ (ผู้ออกแบบ 5 ธ.ค.) */.exNav{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px}.exNav .tap{width:48px;height:48px;border-radius:50%;background:rgba(255,251,240,.95);box-shadow:0 2px 0 rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9.5px;color:#8a7e66;line-height:1.1}.exNav .tap b{font-size:18px}.exMore{display:flex;flex-direction:column;gap:8px}.exNav.hide .exMore{display:none}.exTog .c,.exNav.hide .exTog .o{display:none}.exNav.hide .exTog .c{display:block}.exTog{position:relative}.exTog i{display:none;position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#4ab84a;border:2px solid #fff}.exNav.hide .exTog.on i{display:block}.exNav .exAuto.on{background:#4ab84a;color:#fff;font-weight:700}.exTime.red{background:#e8503a;color:#fff;animation:exPul 1s ease-in-out infinite}@keyframes exPul{50%{transform:scale(1.07)}}
@@ -176,6 +193,7 @@ body:not(.navBar) #nav:not(.hide){display:grid;grid-template-columns:repeat(3,50
     <div id="expUi"></div>
     <div id="homeHud"></div>
     <div id="exHud"></div>
+    <div id="islHud"></div>
     <div id="batHud"></div>
     <div id="stgUi"></div>
     <div id="layUi"></div>
