@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>island</title>
+<!-- ต้นแบบเกาะผจญภัย (ผู้ออกแบบ 6 ธ.ค.): ?v=a = เกาะ 3D เดินตามทาง + จุดด่าน 1–10 + หมอกเปิดตามที่เดิน · ?v=b = ทั้งเกาะเป็นด่านเดียว เดินสำรวจ หมอกรอบตัว -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#3a8ac8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#ov{position:absolute;inset:0;pointer-events:none}
+.pill{background:rgba(255,253,245,.95);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:800;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 0 rgba(0,0,0,.15);white-space:nowrap}
+.top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start}
+.node{position:absolute;transform:translate(-50%,-100%);width:34px;height:34px;border-radius:50%;background:#fffdf5;border:3px solid #f2a92a;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.node.done{background:#ffd24a;border-color:#c88a10}.node.done::after{content:'★★★';position:absolute;top:-13px;font-size:10px;color:#e8a010;text-shadow:0 1px 0 #fff;letter-spacing:-1px}
+.node.cur{border-color:#e8503a;animation:bob 1s ease-in-out infinite}.node.lock{background:#5a6070;border-color:#3a4050;color:#c8ccd8}
+.node.boss{width:42px;height:42px;font-size:20px}
+@keyframes bob{50%{transform:translate(-50%,-112%)}}
+.tag{position:absolute;transform:translate(-50%,-100%);background:rgba(255,253,245,.96);border-radius:10px;padding:3px 8px;font-size:11.5px;font-weight:800;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.tag.red{background:#e8503a;color:#fff}.tag.dark{background:rgba(30,34,50,.85);color:#e8ecf8}
+.bot{position:absolute;left:10px;right:10px;bottom:14px;background:rgba(255,251,240,.97);border-radius:16px;padding:10px 12px;box-shadow:0 3px 0 rgba(0,0,0,.15);font-size:13px}
+.bot b{font-size:15px}.bar{height:8px;background:#e8dcc4;border-radius:6px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:#5aa83a}
+.frag{display:flex;gap:6px;margin-top:6px}.frag span{flex:1;height:34px;border-radius:8px;background:#e8dcc4;display:flex;align-items:center;justify-content:center;font-size:18px}.frag span.on{background:#f4d88a}
+.btn{display:inline-block;background:#ffd24a;border-radius:12px;padding:7px 14px;font-weight:900;box-shadow:0 3px 0 #c88a10}
+#radar{position:absolute;left:12px;top:52px;width:92px;height:92px;border-radius:50%;background:#1e2232;border:3px solid #fffdf5;overflow:hidden}
+</style></head><body>
+<div id="ov"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, part as P, setLineRes } from '../../src/art/kit.js';
+import { BUILD_PARTS, DEBRIS_PARTS, SCENERY, CROP_PARTS } from '../../src/art/models.js';
+import { farmerRig } from '../../src/art/rig.js';
+import { PETS, MOBS } from '../../src/art/creatures.js';
+const V = new URLSearchParams(location.search).get('v') || 'a';
+const W = innerWidth, H = innerHeight;
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(devicePixelRatio); R.setSize(W, H); document.body.prepend(R.domElement); setLineRes(W, H);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x3a8ac8);
+sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x6a8a60, 1.7)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.8); sun.position.set(6, 12, 8); sc.add(sun);
+const cam = new THREE.PerspectiveCamera(32, W / H, .1, 400);
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const add = (parts, x, z, s = 1, ry = 0) => { const m = model(THREE, typeof parts === 'function' ? parts() : parts, { shadow: .25 }); m.position.set(x, 0, z); m.scale.setScalar(s); m.rotation.y = ry; sc.add(m); return m };
+
+// ---------- เกาะ: รูปทรงไม่เรียบ · ชายหาด · ทะเล ----------
+const IR = 17, shape = (r, j) => { const s = new THREE.Shape(); for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2, k = r * (1 + .12 * Math.sin(a * 3 + 1) + .07 * Math.sin(a * 7) + j), x = Math.cos(a) * k * .82, z = Math.sin(a) * k * 1.22; i ? s.lineTo(x, z) : s.moveTo(x, z) } return s };
+const slab = (r, j, h, c, y) => { const g = new THREE.ExtrudeGeometry(shape(r, j), { depth: h, bevelEnabled: false }); g.rotateX(Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c })); m.position.y = y; sc.add(m) };
+{ const g = new THREE.PlaneGeometry(400, 400); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x4aa0d8 })); m.position.y = -.35; sc.add(m) }
+slab(IR + 1.6, 0, .4, 0xf2dca0, 0); slab(IR, 0, .45, 0x7cc65a, .06);
+for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = IR + 3 + rnd() * 14; const m = new THREE.Mesh(new THREE.CircleGeometry(.4 + rnd() * .5, 10), new THREE.MeshBasicMaterial({ color: 0xbfe6f8, transparent: true, opacity: .5 })); m.rotation.x = -Math.PI / 2; m.position.set(Math.cos(a) * r * .82, -.3, Math.sin(a) * r * 1.2); sc.add(m) } /* คลื่น */
+
+// ---------- เส้นทาง (ตายตัว) + จุดด่าน ----------
+const ROUTE = [[2, 19], [0, 15.5], [-4.5, 12], [-7.5, 7.5], [-4, 3.5], [1.5, 2.5], [6, -1], [5, -6], [0, -9], [-5, -12.5], [-2, -17.5]];
+const pts = []; for (let i = 0; i < ROUTE.length - 1; i++) { const [a, b] = [ROUTE[i], ROUTE[i + 1]]; for (let t = 0; t < 1; t += .1) pts.push([a[0] + (b[0] - a[0]) * t + Math.sin((i + t) * 2.3) * .5, a[1] + (b[1] - a[1]) * t]) } pts.push(ROUTE.at(-1));
+for (const [x, z] of pts) { const m = add(BUILD_PARTS.path, x, z, .9, rnd() * 3); m.position.y = .07 }
+const NODES = ROUTE.slice(1); /* ด่าน 1–10 */
+const CUR = 4; /* ผ่านแล้ว 1–4 · อยู่ด่าน 5 */
+
+// ---------- ฉาก + ของประจำเกาะ (ทุ่งต้นกล้า: กังหัน ดอกไม้ ข้าวสาลี ฟักทอง) ----------
+const nearPath = (x, z, d) => pts.some(([a, b]) => Math.hypot(a - x, b - z) < d);
+const inIsland = (x, z) => Math.hypot(x / .82, z / 1.22) < IR * .93;
+for (let i = 0; i < 230; i++) { const x = (rnd() - .5) * 2 * IR * .85, z = (rnd() - .5) * 2 * IR * 1.25; if (!inIsland(x, z) || nearPath(x, z, 1.6)) continue; const k = rnd();
+  if (k < .55) add(SCENERY.tree(.8 + rnd() * .5, rnd() < .5 ? 0x5aa84a : 0x4e9a42), x, z, 1, rnd() * 6); else if (k < .75) add(DEBRIS_PARTS.rock, x, z, .9 + rnd() * .5, rnd() * 6); else add(DEBRIS_PARTS.weed, x, z, 1.2, rnd() * 6) }
+add(BUILD_PARTS.windmill, -1.5, 9, 1.1); add(BUILD_PARTS.flowers, 3.4, 13); add(BUILD_PARTS.flowers, -9.5, 5); add(CROP_PARTS.wheat, -2.5, 6.5); add(CROP_PARTS.wheat, -1.5, 6.5); add(CROP_PARTS.pumpkin, 3.5, 5, 1.2); add(BUILD_PARTS.well, 8.5, 1); add(BUILD_PARTS.statue, -3, -14.5, 1.3);
+/* ท่าเรือ (จุดเริ่ม) */ for (let i = 0; i < 4; i++) add([P('box', [1.4, .1, .9], [0, .15, 0], 0xb08050)], 2, 20.5 + i * .9); add(BUILD_PARTS.boat, 3.8, 23, 1.1);
+
+// ---------- เถาวัลย์ขวางทาง (ต้องใช้ไฟ) ระหว่างด่าน 4 → 5 ----------
+const VINE = [-1.2, 3.1];
+const vine = () => { const a = []; for (let i = 0; i < 9; i++) { const x = (i - 4) * .26; a.push(P('cyl', [.12, 1.6 + (i % 3) * .3, .12], [x, .8, (i % 2) * .15], i % 2 ? 0x3a7a2a : 0x4a8a32, { r: [(i % 3 - 1) * .25, 0, (i % 2 ? .2 : -.2)] })) }
+  for (let i = 0; i < 12; i++) a.push(P('sphere', [.3, .22, .3], [(i % 6 - 2.5) * .4, .5 + Math.floor(i / 6) * .8 + (i % 2) * .2, .12], i % 3 ? 0x5aa83a : 0x6ac04a)); a.push(P('sphere', [.16, .16, .16], [.4, 1.3, .2], 0xe85a8a), P('sphere', [.14, .14, .14], [-.6, .7, .2], 0xe85a8a)); return a };
+add(vine, VINE[0], VINE[1], 1.15, .6);
+
+// ---------- มอนสเตอร์ประจำเกาะ · ชาวสวน · น้อง · สมบัติ ----------
+const farmer = farmerRig(THREE, {}, { scale: .8 }); sc.add(farmer.root);
+const chest = () => [P('rbox', [.7, .42, .5], [0, .21, 0], 0xa86a34), P('box', [.74, .08, .54], [0, .42, 0], 0xd8a040), P('box', [.12, .16, .06], [0, .3, .27], 0xffd24a)];
+const scroll = () => [P('cyl', [.16, .7, .16], [0, .12, 0], 0xf2e2b4, { r: [0, 0, 1.57] }), P('box', [.5, .02, .4], [0, .05, .14], 0xf2e2b4), P('box', [.06, .03, .3], [.12, .07, .14], 0xc85a3a)];
+
+// ---------- หมอก: ชั้นมืดบนจอ · เจาะรูตรงที่เดินผ่านแล้ว (ตำแหน่งจากการฉายลงจอ ไม่เพี้ยน) ----------
+const HOLES = [], hole = (x, z, r) => HOLES.push([x, z, r]);
+const fc = document.createElement('canvas');
+function fogDraw() { fc.width = W * 2; fc.height = H * 2; fc.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; const g = fc.getContext('2d'); g.scale(2, 2);
+  /* หมอกเฉพาะบนเกาะ (ทะเลเห็นตลอด = เห็นรูปเกาะ) */ g.beginPath(); shape(IR + 1.7, 0).getPoints(64).forEach((q, i) => { const [u, v] = proj(q.x, 0, q.y); i ? g.lineTo(u, v) : g.moveTo(u, v) }); g.closePath(); g.clip();
+  g.fillStyle = 'rgba(22,26,44,.9)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out';
+  for (const [x, z, r] of HOLES) { const [u, v] = proj(x, 0, z), [u2] = proj(x + r, 0, z), rr = Math.abs(u2 - u), [, v2] = proj(x, 0, z - r), ry = Math.abs(v - v2), k = ry / rr;
+    g.save(); g.translate(u, v); g.scale(1, k); const gr = g.createRadialGradient(0, 0, rr * .4, 0, 0, rr); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.fill(); g.restore() }
+  document.body.insertBefore(fc, document.getElementById('ov')) }
+const fogPlane = () => {};
+const ov = document.getElementById('ov'), proj = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] };
+const label = (cls, html, x, y, z) => { const [a, b] = proj(x, y, z), d = document.createElement('div'); d.className = cls; d.innerHTML = html; d.style.left = a + 'px'; d.style.top = b + 'px'; ov.appendChild(d) };
+
+if (V === 'a') {
+  /* ผ่าน 1–4 แล้ว: หมอกเปิดตามทางถึงเถาวัลย์ · ด่าน 5 ขึ้นไปยังมืด */
+  const upto = pts.findIndex(([x, z]) => z < VINE[1]) + 2; pts.slice(0, upto).forEach(([x, z], i) => hole(x, z, i < 3 ? 7 : 5.2)); hole(2, 21, 7); fogPlane();
+  const [fxp, fzp] = [VINE[0] + 1.1, VINE[1] + 1.6]; farmer.root.position.set(fxp, 0, fzp); farmer.root.rotation.y = Math.PI * .9;
+  add(PETS[3][2], fxp + .9, fzp + .5, .55, 3); /* น้องธาตุไฟเดินตาม */
+  add(chest, -8.6, 9.2, 1, .4); add(scroll, -5.8, 13.6, 1.2);
+  add(MOBS.shroom, 2.2, 13.8, .7, 2.4);
+  cam.position.set(0, 74, 30); cam.lookAt(0, 0, 3.5); sc.updateMatrixWorld(true); R.render(sc, cam); fogDraw();
+  NODES.forEach(([x, z], i) => { const n = i + 1, st = n <= CUR ? 'done' : n === CUR + 1 ? 'cur' : 'lock'; label(`node ${st}${n === 10 ? ' boss' : ''}`, n === 10 ? '👑' : st === 'lock' ? '?' : n, x, .4, z) });
+  label('tag red', '🌿 เถาวัลย์ขวางทาง · ต้องใช้ 🔥', VINE[0] + 4.5, -.5, VINE[1] + 3.2);
+  label('tag', '🎁 สมบัติ', -8.6, 1.3, 9.2); label('tag', '🗺️ เศษแผนที่', -5.8, 1.1, 13.6); label('tag', '⚓ ท่าเรือ', 2.6, 1, 21.5);
+  label('tag dark', '🌫️ ยังไม่ได้สำรวจ', 2, 1, -8);
+  ov.insertAdjacentHTML('beforeend', `<div class="top"><span class="pill">🏝️ เกาะต้นกล้า · ด่าน 4/10</span><span class="pill">⭐ 12/30</span></div>
+    <div class="bot"><b>🗺️ แผนที่เกาะถัดไป</b> <small>ได้จากตัวคุม 3·6·9 + บอส · ด่านทั่วไปมีโอกาสได้</small><div class="frag"><span class="on">🧩</span><span>?</span><span>?</span><span>?</span></div>
+    <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span>🌿 ใช้ <b>น้องธาตุไฟ</b> ในทีม หรือ 🔥 คบไฟ (โรงงาน)</span><span class="btn">🔥 เผา</span></div></div>`);
+} else {
+  /* ทั้งเกาะเป็นด่านเดียว: เดินอิสระ · หมอกเปิดรอบตัวตามรอยที่เดิน · มอนสเตอร์อยู่ในเกาะ · ตัวคุม/บอสซ่อนในหมอก */
+  const trail = pts.slice(0, 30); trail.forEach(([x, z]) => hole(x, z, 4.8)); [[-6, 10], [-9, 7], [4, 12], [6, 8.5], [-9.5, 12]].forEach(([x, z]) => hole(x, z, 4.4)); hole(2, 21, 6.5); fogPlane();
+  const [fxp, fzp] = [-5.2, 6.2]; farmer.root.position.set(fxp, 0, fzp); farmer.root.rotation.y = 2.4; add(PETS[0][2], fxp + .9, fzp + .7, .55, 3);
+  add(MOBS.shroom, -2.6, 8.4, .7, 2); add(MOBS.shroom, 4.8, 10.6, .7, 4); add(MOBS.stump, -8.4, 3.8, .75, 1);
+  add(chest, 5.8, 8.2, 1, .4); add(scroll, -9.2, 9.6, 1.2);
+  const KX = 0, KZ = -9; add(MOBS.kingStump, KX, KZ, 1.6, 0);
+  cam.position.set(fxp + 2.5, 40, fzp + 25); cam.lookAt(fxp + 2.5, 0, fzp - .5); sc.updateMatrixWorld(true); R.render(sc, cam); fogDraw();
+  label('tag', '⚔️ เห็ดหัวร้อน Lv 2', -2.6, 1.3, 8.4); label('tag', '🎁', 5.8, 1.2, 8.2); label('tag', '🗺️ เศษแผนที่', -9.2, 1.1, 9.6);
+  label('tag red', '🌿 เถาวัลย์ · ต้องใช้ 🔥', VINE[0], 2.4, VINE[1]); label('tag dark', '👑 ? (บอสซ่อนในหมอก)', KX + 1, 0, KZ + 4);
+  ov.insertAdjacentHTML('beforeend', `<div class="top"><span class="pill">🏝️ เกาะต้นกล้า · สำรวจ 23%</span><span class="pill">⭐ ตัวคุม 1/3</span></div>
+    <div id="radar"></div>
+    <div class="bot"><b>เป้าหมายบนเกาะ</b><div style="margin-top:4px;line-height:1.6">✅ ข้ามสะพานไม้ผุ<br>⬜ เผาเถาวัลย์ (🔥 น้องธาตุไฟ หรือคบไฟ)<br>⬜ ชนะตัวคุม 3 ตัว → 👑 บอสปรากฏ</div><div class="bar"><i style="width:23%"></i></div></div>`);
+  /* เรดาร์: เกาะทั้งเกาะ · ส่วนที่เปิดแล้ว */ const rc = document.createElement('canvas'); rc.width = rc.height = 92; const r2 = rc.getContext('2d'); r2.fillStyle = '#1e2232'; r2.fillRect(0, 0, 92, 92); r2.fillStyle = '#2e3448'; r2.beginPath(); r2.ellipse(46, 46, 30, 42, 0, 0, 7); r2.fill(); r2.fillStyle = '#7cc65a'; for (const [x, z, r] of HOLES) { r2.beginPath(); r2.arc(46 + x * 1.75, 46 + z * 1.75, r * 1.4, 0, 7); r2.fill() } r2.fillStyle = '#fff'; r2.beginPath(); r2.arc(46 + fxp * 1.75, 46 + fzp * 1.75, 3.5, 0, 7); r2.fill(); document.getElementById('radar').appendChild(rc);
+}
+document.title = 'ready';
+</script></body></html>
