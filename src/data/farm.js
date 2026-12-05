@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.27.7';
+export const VER = '0.27.8';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -43,35 +43,41 @@ export const ITEMS = {
 // 🐾 คอก (ผู้ออกแบบ 6 ธ.ค.): น้องทุกตัวอยู่ในคอก · ความจุตามขั้น (o.lv) · ขยายได้ 2 ขั้น
 export const PEN_CAPS = [10, 15, 20], PEN_UP = [{ wood: 60, stone: 30, coin: 800 }, { plank: 10, brick: 10, coin: 2500 }];
 export const penCap = o => PEN_CAPS[o.lv || 0];
+// 💰 ราคา (ผู้ออกแบบ 6 ธ.ค.): ของตกแต่ง Lv 1–11 เหรียญ ×2 · Lv 13–30 ×1.5 · ของที่ใช้เล่น (แปลง คอก โต๊ะช่าง ยุ้ง) คงเดิม
+// 🏚️ ยุ้ง (ผู้ออกแบบ 6 ธ.ค.): ความจุรวมทุกยุ้ง (นับผัก + วัตถุดิบ · ไม่นับ 🪙 💎 อาหารน้อง) · ขยาย 2 ขั้น · ยุ้งแรกฟรี
+export const GRAN_CAPS = [300, 500, 800], GRAN_UP = [{ plank: 10, brick: 6, coin: 600 }, { plank: 20, brick: 15, coin: 2000 }];
+export const granCap = o => GRAN_CAPS[o.lv || 0];
+// ยุ้งเต็ม: ของจากด่าน/เคลียร์ของ/ตัดต้นไม้ที่เกิน → ขายเป็นเหรียญอัตโนมัติ (ผักใช้ราคาขาย · วัตถุดิบใช้ราคานี้)
+export const MAT_VAL = { wood: 3, stone: 3, fiber: 1, plank: 12, brick: 12, rope: 8, clay: 4, reed: 4, hardwood: 8, mushroom: 6 };
 export const BUILD = {
   plot: { name: 'แปลงผัก', ic: '🟫', w: 1, d: 1, walk: 1, cost: { coin: 10 }, lv: 1, cat: 'farm' },
   path: { name: 'ทางเดินหิน', ic: '🪨', w: 1, d: 1, walk: 1, cost: { stone: 1 }, lv: 1, cat: 'deco' },
-  flowers: { name: 'แปลงดอกไม้', ic: '🌸', w: 1, d: 1, cost: { coin: 15, fiber: 2 }, lv: 1, cat: 'deco' },
+  flowers: { name: 'แปลงดอกไม้', ic: '🌸', w: 1, d: 1, cost: { coin: 30, fiber: 2 }, lv: 1, cat: 'deco' },
   fence: { name: 'รั้วไม้', ic: '🪵', w: 1, d: 1, cost: { wood: 2 }, lv: 1, cat: 'deco' },
   sapling: { name: 'ต้นไม้ประดับ', ic: '🌳', w: 1, d: 1, cost: { wood: 3, fiber: 1 }, lv: 2, cat: 'deco' },
   // ต้นไม้ปลูกเอง: โตตามเวลาจริง → ตัดได้ไม้ → เหลือตอแล้วงอกใหม่เอง (ผู้ออกแบบ 3 ธ.ค.)
   woodtree: { name: 'ต้นไม้ตัดได้', ic: '🌱', w: 1, d: 1, cost: { coin: 20, fiber: 1 }, lv: 1, cat: 'farm', grow: 600, give: { wood: 4 }, chop: 2, xp: 2 },
   lamp: { name: 'โคมไฟ', ic: '🏮', w: 1, d: 1, cost: { wood: 2, stone: 2 }, lv: 3, cat: 'deco' },
   bench: { name: 'ม้านั่ง', ic: '🪑', w: 2, d: 1, cost: { wood: 6 }, lv: 4, cat: 'deco' },
-  pond: { name: 'บ่อน้ำ', ic: '💧', w: 2, d: 2, cost: { stone: 10, coin: 50 }, lv: 5, cat: 'deco' },
-  arch: { name: 'ซุ้มดอกไม้', ic: '🌺', w: 2, d: 1, cost: { wood: 10, fiber: 6, coin: 80 }, lv: 6, cat: 'deco' },
+  pond: { name: 'บ่อน้ำ', ic: '💧', w: 2, d: 2, cost: { stone: 10, coin: 100 }, lv: 5, cat: 'deco' },
+  arch: { name: 'ซุ้มดอกไม้', ic: '🌺', w: 2, d: 1, cost: { wood: 10, fiber: 6, coin: 160 }, lv: 6, cat: 'deco' },
   statue: { name: 'รูปปั้นหิน', ic: '🗿', w: 1, d: 1, cost: { stone: 15 }, lv: 7, cat: 'deco' },
-  well: { name: 'บ่อบาดาล', ic: '⛲', w: 1, d: 1, cost: { brick: 6, rope: 2, coin: 100 }, lv: 5, cat: 'deco' }, /* ใช้ของจากโต๊ะช่าง (ผู้ออกแบบ 4 ธ.ค.) */
-  gazebo: { name: 'ศาลาพักผ่อน', ic: '⛺', w: 2, d: 2, cost: { plank: 10, rope: 6, coin: 200 }, lv: 6, cat: 'deco' },
-  bridge: { name: 'สะพานไม้', ic: '🌉', w: 2, d: 1, cost: { plank: 6, rope: 2, coin: 150 }, lv: 8, cat: 'deco' }, /* ธีมน้ำ อาณาจักร 2 */
-  lotus: { name: 'กอบัว', ic: '🪷', w: 1, d: 1, cost: { clay: 4, reed: 2, coin: 80 }, lv: 9, cat: 'deco' },
-  boat: { name: 'เรือน้อย', ic: '⛵', w: 2, d: 1, cost: { plank: 10, rope: 6, reed: 6, coin: 400 }, lv: 11, cat: 'deco' },
-  swing: { name: 'ชิงช้าไม้', ic: '🎠', w: 2, d: 1, cost: { plank: 8, rope: 4, coin: 500 }, lv: 13, cat: 'deco' }, /* Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.) */
-  greenhouse: { name: 'เรือนกระจก', ic: '🌼', w: 2, d: 2, cost: { plank: 12, brick: 10, coin: 800 }, lv: 15, cat: 'deco' },
-  clock: { name: 'หอนาฬิกา', ic: '🕰️', w: 2, d: 2, cost: { brick: 20, plank: 6, coin: 1200 }, lv: 17, cat: 'deco' },
-  fountain: { name: 'น้ำพุ', ic: '🏛️', w: 2, d: 2, cost: { stone: 40, brick: 12, clay: 10, coin: 1600 }, lv: 19, cat: 'deco' },
-  goldStatue: { name: 'รูปปั้นทอง', ic: '🗽', w: 1, d: 1, cost: { stone: 30, coin: 3000 }, lv: 20, cat: 'deco' },
-  treehouse: { name: 'บ้านต้นไม้', ic: '🛖', w: 2, d: 2, cost: { hardwood: 20, plank: 12, rope: 6, coin: 3500 }, lv: 21, cat: 'deco' }, /* Lv 21–30 (ผู้ออกแบบ 5 ธ.ค.) */
-  mushLamp: { name: 'โคมเห็ด', ic: '🕯️', w: 1, d: 1, cost: { mushroom: 10, brick: 4, coin: 1200 }, lv: 23, cat: 'deco' },
-  logBench: { name: 'ม้านั่งขอนไม้', ic: '🛷', w: 2, d: 1, cost: { hardwood: 12, coin: 1500 }, lv: 24, cat: 'deco' },
-  totem: { name: 'เสาโทเท็ม', ic: '🗼', w: 1, d: 1, cost: { hardwood: 16, plank: 8, coin: 2500 }, lv: 27, cat: 'deco' },
-  glowTree: { name: 'ต้นไม้เรืองแสง', ic: '🎄', w: 2, d: 2, cost: { hardwood: 30, mushroom: 20, coin: 6000 }, lv: 30, cat: 'deco' },
-  windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 300 }, lv: 7, cat: 'deco' },
+  well: { name: 'บ่อบาดาล', ic: '⛲', w: 1, d: 1, cost: { brick: 6, rope: 2, coin: 200 }, lv: 5, cat: 'deco' }, /* ใช้ของจากโต๊ะช่าง (ผู้ออกแบบ 4 ธ.ค.) */
+  gazebo: { name: 'ศาลาพักผ่อน', ic: '⛺', w: 2, d: 2, cost: { plank: 10, rope: 6, coin: 400 }, lv: 6, cat: 'deco' },
+  bridge: { name: 'สะพานไม้', ic: '🌉', w: 2, d: 1, cost: { plank: 6, rope: 2, coin: 300 }, lv: 8, cat: 'deco' }, /* ธีมน้ำ อาณาจักร 2 */
+  lotus: { name: 'กอบัว', ic: '🪷', w: 1, d: 1, cost: { clay: 4, reed: 2, coin: 160 }, lv: 9, cat: 'deco' },
+  boat: { name: 'เรือน้อย', ic: '⛵', w: 2, d: 1, cost: { plank: 10, rope: 6, reed: 6, coin: 800 }, lv: 11, cat: 'deco' },
+  swing: { name: 'ชิงช้าไม้', ic: '🎠', w: 2, d: 1, cost: { plank: 8, rope: 4, coin: 750 }, lv: 13, cat: 'deco' }, /* Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.) */
+  greenhouse: { name: 'เรือนกระจก', ic: '🌼', w: 2, d: 2, cost: { plank: 12, brick: 10, coin: 1200 }, lv: 15, cat: 'deco' },
+  clock: { name: 'หอนาฬิกา', ic: '🕰️', w: 2, d: 2, cost: { brick: 20, plank: 6, coin: 1800 }, lv: 17, cat: 'deco' },
+  fountain: { name: 'น้ำพุ', ic: '🏛️', w: 2, d: 2, cost: { stone: 40, brick: 12, clay: 10, coin: 2400 }, lv: 19, cat: 'deco' },
+  goldStatue: { name: 'รูปปั้นทอง', ic: '🗽', w: 1, d: 1, cost: { stone: 30, coin: 4500 }, lv: 20, cat: 'deco' },
+  treehouse: { name: 'บ้านต้นไม้', ic: '🛖', w: 2, d: 2, cost: { hardwood: 20, plank: 12, rope: 6, coin: 5200 }, lv: 21, cat: 'deco' }, /* Lv 21–30 (ผู้ออกแบบ 5 ธ.ค.) */
+  mushLamp: { name: 'โคมเห็ด', ic: '🕯️', w: 1, d: 1, cost: { mushroom: 10, brick: 4, coin: 1800 }, lv: 23, cat: 'deco' },
+  logBench: { name: 'ม้านั่งขอนไม้', ic: '🛷', w: 2, d: 1, cost: { hardwood: 12, coin: 2200 }, lv: 24, cat: 'deco' },
+  totem: { name: 'เสาโทเท็ม', ic: '🗼', w: 1, d: 1, cost: { hardwood: 16, plank: 8, coin: 3800 }, lv: 27, cat: 'deco' },
+  glowTree: { name: 'ต้นไม้เรืองแสง', ic: '🎄', w: 2, d: 2, cost: { hardwood: 30, mushroom: 20, coin: 9000 }, lv: 30, cat: 'deco' },
+  windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
   workbench: { name: 'โต๊ะช่าง', ic: '🔨', w: 2, d: 1, cost: { wood: 12, stone: 6 }, lv: 4, cat: 'farm' },
   granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm' }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 1, cat: 'farm' }, /* คอกแรกฟรีตอนเริ่มเกม */

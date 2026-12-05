@@ -10,17 +10,17 @@ export const ROOM_COST = [
   { lv: 20, cost: { coin: 6500, wood: 260, stone: 200 } },
   { lv: 25, cost: { coin: 9000, wood: 320, stone: 260 } },
 ];
-// ของแต่งบ้าน: w×d ช่อง · walk = เดินทับได้ (พรม) · ซื้อด้วยเหรียญ เก็บเข้าคลังบ้าน แล้ววางฟรี
+// ของแต่งบ้าน (ราคา ×3 ผู้ออกแบบ 6 ธ.ค.): w×d ช่อง · walk = เดินทับได้ (พรม) · ซื้อด้วยเหรียญ เก็บเข้าคลังบ้าน แล้ววางฟรี
 export const FURN = {
-  rug: { name: 'พรมกลม', ic: '🟠', w: 2, d: 2, walk: 1, coin: 40, lv: 1 },
-  chair: { name: 'เก้าอี้ไม้', ic: '🪑', w: 1, d: 1, coin: 30, lv: 1 },
-  table: { name: 'โต๊ะกลม', ic: '🍵', w: 1, d: 1, coin: 50, lv: 1 },
-  plant: { name: 'กระถางต้นไม้', ic: '🪴', w: 1, d: 1, coin: 30, lv: 1 },
-  sofa: { name: 'โซฟา', ic: '🛋️', w: 2, d: 1, coin: 120, lv: 2 },
-  lamp: { name: 'โคมไฟตั้งพื้น', ic: '💡', w: 1, d: 1, coin: 60, lv: 2 },
-  shelf: { name: 'ชั้นหนังสือ', ic: '📚', w: 1, d: 1, coin: 80, lv: 3 },
-  bed: { name: 'เตียง', ic: '🛏️', w: 1, d: 2, coin: 150, lv: 3 },
-  stove: { name: 'เตาอบ', ic: '♨️', w: 1, d: 1, coin: 140, lv: 4, cook: 1 },
-  kitchen: { name: 'ชุดครัว', ic: '🍳', w: 2, d: 1, coin: 150, lv: 2, cook: 1 }, /* cook = แตะแล้วทำอาหารน้องได้ (ผู้ออกแบบ 6 ธ.ค.) */
-  piano: { name: 'เปียโน', ic: '🎹', w: 2, d: 1, coin: 400, lv: 6 },
+  rug: { name: 'พรมกลม', ic: '🟠', w: 2, d: 2, walk: 1, coin: 120, lv: 1 },
+  chair: { name: 'เก้าอี้ไม้', ic: '🪑', w: 1, d: 1, coin: 100, lv: 1 },
+  table: { name: 'โต๊ะกลม', ic: '🍵', w: 1, d: 1, coin: 150, lv: 1 },
+  plant: { name: 'กระถางต้นไม้', ic: '🪴', w: 1, d: 1, coin: 100, lv: 1 },
+  sofa: { name: 'โซฟา', ic: '🛋️', w: 2, d: 1, coin: 400, lv: 2 },
+  lamp: { name: 'โคมไฟตั้งพื้น', ic: '💡', w: 1, d: 1, coin: 180, lv: 2 },
+  shelf: { name: 'ชั้นหนังสือ', ic: '📚', w: 1, d: 1, coin: 250, lv: 3 },
+  bed: { name: 'เตียง', ic: '🛏️', w: 1, d: 2, coin: 450, lv: 3 },
+  stove: { name: 'เตาอบ', ic: '♨️', w: 1, d: 1, coin: 420, lv: 4, cook: 1 },
+  kitchen: { name: 'ชุดครัว', ic: '🍳', w: 2, d: 1, coin: 450, lv: 2, cook: 1 }, /* cook = แตะแล้วทำอาหารน้องได้ (ผู้ออกแบบ 6 ธ.ค.) */
+  piano: { name: 'เปียโน', ic: '🎹', w: 2, d: 1, coin: 1200, lv: 6 },
 };

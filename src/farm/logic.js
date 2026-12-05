@@ -1,7 +1,8 @@
 // KEALEE FARM · ตรรกะฟาร์ม (ไม่มีภาพ · ทดสอบใน node ได้)
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
 import { RECIPES } from '../data/craft.js';
-import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed } from '../data/farm.js';
+export { GRAN_CAPS } from '../data/farm.js';
+import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, GRAN_UP, granCap, MAT_VAL } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -35,7 +36,7 @@ export function newFarm(name, look, rnd = Math.random) {
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
   for (const [x, z] of [[-3, 0], [-2, 0], [-3, 1], [-2, 1]]) add(s, 'plot', x, z, 0);
-  add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */
+  add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */ addFree(s, 'granary', 3, -5); s.granv = 1; /* 🏚️ ยุ้งแรกฟรี (ข้างกล่องขายของ) */
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
 }
@@ -98,15 +99,16 @@ export function migKitchen(s) {
   return n;
 }
 export function remove(s, id) {
-  const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!o || BUILD[o.k].fixed) return false;
+  const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!o || BUILD[o.k].fixed || lastGran(s, o)) return false;
   if (o.crop) return false; // ต้องเก็บผักก่อน
   unpen(s, o); s.objs.splice(i, 1); give(s, BUILD[o.k].cost); return true;
 }
 // ---------- จัดฟาร์ม: เก็บเข้าคลังของตกแต่ง (ไม่คืนเงิน) แล้ววางกลับได้ฟรี ----------
 // s.store = { kind: จำนวน } · แปลงที่มีผัก/รังที่มีไข่ เก็บไม่ได้ · ของ fixed (บ้าน กล่องขาย) ย้ายได้แต่เก็บไม่ได้
+export const lastGran = (s, o) => o && o.k === 'granary' && granaries(s).length <= 1; /* ยุ้งหลังสุดท้ายเก็บ/รื้อไม่ได้ */
 export function canStore(o) { return o && !o.deb && !BUILD[o.k].fixed && !o.crop && !o.egg }
 export function store(s, id) {
-  const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!canStore(o)) return false;
+  const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!canStore(o) || lastGran(s, o)) return false;
   unpen(s, o); s.objs.splice(i, 1); s.store = s.store || {}; s.store[o.k] = (s.store[o.k] || 0) + 1; return true;
 }
 export function unstore(s, k, x, z, r = 0) {
@@ -139,10 +141,28 @@ export function useLay(s, n, extra = []) { /* extra = ของที่ยก�
   }
   L.cur = n; L.list[n] = snap(s); return true;
 }
+// ---------- 🏚️ ยุ้ง: ความจุ (ผู้ออกแบบ 6 ธ.ค.) ----------
+export const counted = k => k !== 'coin' && k !== 'gem' && !!ITEMS[k];
+export const stored = s => Object.entries(s.inv).reduce((a, [k, v]) => a + (counted(k) ? v || 0 : 0), 0);
+export const granaries = s => s.objs.filter(o => o.k === 'granary');
+export const capacity = s => granaries(s).reduce((a, o) => a + granCap(o), 0);
+export const space = s => Math.max(0, capacity(s) - stored(s));
+export const valOf = k => CROPS[k] ? CROPS[k].sell : MAT_VAL[k] || 1;
+// เก็บเข้ายุ้ง: ส่วนที่เกินความจุ → ขายเป็นเหรียญให้เลย · คืน { sold, over }
+export function stash(s, items = {}) {
+  let room = space(s), sold = 0; const over = {};
+  for (const [k, v] of Object.entries(items)) { if (!counted(k)) { s.inv[k] = (s.inv[k] || 0) + v; continue }
+    const keep = Math.min(v, room); room -= keep; s.inv[k] = (s.inv[k] || 0) + keep; if (v > keep) { over[k] = v - keep; sold += (v - keep) * valOf(k) } }
+  if (sold) s.inv.coin = (s.inv.coin || 0) + sold; return { sold, over };
+}
+export const granUpCost = o => GRAN_UP[o.lv || 0] || null;
+export function granUpgrade(s, id) { const o = granaries(s).find(q => q.id === id), c = o && granUpCost(o); if (!c || !pay(s, c)) return false; o.lv = (o.lv || 0) + 1; return true }
+// เซฟเก่าที่ไม่มียุ้ง → ยุ้งฟรี 1 หลัง
+export function migGranary(s) { if (s.granv) return 0; s.granv = 1; if (granaries(s).length) return 0; if (addFree(s, 'granary', -5, -3)) return 1; s.store = s.store || {}; s.store.granary = (s.store.granary || 0) + 1; return 1 }
 export function clearDebris(s, id) {
   const i = s.debris.findIndex(q => q.id === id), d = s.debris[i]; if (!d) return null;
-  s.debris.splice(i, 1); const D = DEBRIS[d.k]; give(s, D.give); stat(s, 'clear'); if (d.k !== 'weed') stat(s, 'clearHard');
-  return { give: D.give, up: gainXp(s, D.xp) };
+  s.debris.splice(i, 1); const D = DEBRIS[d.k], st = stash(s, D.give); stat(s, 'clear'); if (d.k !== 'weed') stat(s, 'clearHard');
+  return { give: D.give, sold: st.sold, up: gainXp(s, D.xp) };
 }
 
 // ---------- ปลูก / เก็บ / ขาย ----------
@@ -154,7 +174,7 @@ export function plant(s, id, crop, now = Date.now()) {
   o.crop = crop; o.at = now; stat(s, 'plant'); return true;
 }
 export function harvest(s, id, now = Date.now()) {
-  const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null;
+  const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null; if (space(s) < 1) return { full: 1 }; /* ยุ้งเต็ม = ผักค้างในแปลง */
   const c = o.crop; delete o.crop; delete o.at; give(s, { [c]: 1 }); stat(s, 'harvest');
   return { crop: c, up: gainXp(s, CROPS[c].xp) };
 }
@@ -170,7 +190,7 @@ export const treeStage = (o, now = Date.now()) => Math.min(1, (now - (o.at || 0)
 export const treeLeft = (o, now = Date.now()) => Math.max(0, BUILD[o.k].grow - (now - (o.at || 0)) / 1000);
 export function chop(s, id, now = Date.now()) {
   const o = s.objs.find(q => q.id === id); if (!o || !BUILD[o.k].grow || treeStage(o, now) < 1) return null;
-  const b = BUILD[o.k]; o.at = now; give(s, b.give); stat(s, 'chop'); return { give: b.give, up: gainXp(s, b.xp) };
+  const b = BUILD[o.k]; o.at = now; const st = stash(s, b.give); stat(s, 'chop'); return { give: b.give, sold: st.sold, up: gainXp(s, b.xp) };
 }
 // ---------- ของงอกใหม่เอง (หญ้า หิน ต้นไม้เล็ก) ----------
 // คิดย้อนหลังตามเวลาที่ผ่านไป · ช่องว่างใดก็ได้ในฟาร์ม ยกเว้นช่องที่ชาวสวนยืน และหน้าประตู

@@ -50,7 +50,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     await p.fill(row + ' [data-cs]', '5'); await p.click(row + ' [data-cm="1"]'); await p.click(row + ' [data-cm="-1"]'); await p.click(row + ' [data-cm="-1"]'); await p.waitForTimeout(100); await shot('n5-granary');
     if ((await p.textContent(row + ' [data-cn]')) !== '4' || (await p.textContent(row + ' [data-cout]')) !== '×12') errs.push('เลื่อน 5 แล้ว + − − ต้องเป็น 4 ชุด (×12)');
     await p.click(row + ' [data-cgo]'); await p.waitForTimeout(200); if (!(await ev(k0 => __kf.S.food.kibble === k0 + 12 && __kf.S.inv.wheat === 4, k0))) errs.push('กด ทำ แล้วต้องได้ขนมเม็ด 12 ทันที') }
-  await p.click('#modal [data-gt="bag"]'); await p.waitForTimeout(200); await shot('n5b-granary-bag'); if (!/อาหารน้อง/.test(await modal()) || !/วัตถุดิบ/.test(await modal())) errs.push('แท็บคลังในยุ้งต้องเห็นอาหาร + วัตถุดิบ');
+  await ev(() => { const S = __kf.S; S.inv.wood = __kf.logic.capacity(S) - (__kf.logic.stored(S) - (S.inv.wood || 0)) - 8 - 20; S.inv.plank = 12; S.inv.brick = 8 }); /* ใกล้เต็ม: เหลือ 8 ช่อง */
+  await ev(() => __kf.granaryPop('bag', false, __kf.S.objs.find(o => o.k === 'granary').id)); await p.waitForTimeout(200); await shot('n5b-granary-bag');
+  { const t = await modal(); if (!/ยุ้ง 592\/600/.test(t) || !/ใกล้เต็ม/.test(t) || !/ขยายยุ้งหลังนี้ 300 → 500/.test(t)) errs.push('แท็บคลังต้องมีแถบความจุ 292/300 + ปุ่มขยาย') }
+  /* ขายของในยุ้ง: แตะไม้ → เลื่อนจำนวน → ขาย */ { const w0 = await ev(() => __kf.S.inv.wood), c0 = await ev(() => __kf.S.inv.coin); await p.click('#modal [data-sell="wood"]'); await p.waitForTimeout(200); await p.fill('#modal [data-cs]', '10'); await p.click('#modal [data-cm="1"]'); await shot('n5c-sell');
+    await p.click('#modal [data-sgo]'); await p.waitForTimeout(200); if (!(await ev(([w0, c0]) => __kf.S.inv.wood === w0 - 11 && __kf.S.inv.coin === c0 + 33, [w0, c0]))) errs.push('ขายไม้ 11 ชิ้นต้องได้ 33🪙'); if (!/ยุ้ง/.test(await modal())) errs.push('ขายแล้วต้องกลับหน้ายุ้ง') }
+  await p.click('#modal [data-gup]'); await p.waitForTimeout(200); if (!/\/800/.test(await modal())) errs.push('ขยายยุ้งแล้วต้องจุ 800 (300+500)'); if (!/อาหารน้อง/.test(await modal()) || !/วัตถุดิบ/.test(await modal())) errs.push('แท็บคลังในยุ้งต้องเห็นอาหาร + วัตถุดิบ');
   await ev(() => __kf.granaryPop('cook', true)); await p.waitForTimeout(200); if (!/ครัว/.test(await modal()) || (await ev(() => !!document.querySelector('#modal [data-gt]')))) errs.push('ครัวในบ้าน = หน้าทำอาหารอย่างเดียว');
   await b.close(); if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');
 })();

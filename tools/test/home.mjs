@@ -4,7 +4,7 @@ import * as H from '../../src/home/logic.js';
 let fail = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fail++ };
 const s = F.newFarm('บ้าน', {}, () => .5); H.ensure(s);
 ok(s.home.rooms.length === 1 && H.inside(s, 0, 0) && H.inside(s, 5, 5) && !H.inside(s, 6, 0), 'เริ่ม 1 ห้อง 6×6');
-s.inv.coin = 1000; ok(H.buy(s, 'chair') && s.home.store.chair === 1 && s.inv.coin === 970, 'ซื้อเก้าอี้เข้าคลังบ้าน');
+s.inv.coin = 1000; ok(H.buy(s, 'chair') && s.home.store.chair === 1 && s.inv.coin === 900, 'ซื้อเก้าอี้เข้าคลังบ้าน');
 ok(!H.buy(s, 'bed'), 'เตียงต้อง Lv 3'); ok(!H.buy(s, 'piano'), 'เปียโนต้อง Lv 6');
 ok(!H.place(s, 'chair', 2, 5), 'วางขวางประตูหน้าบ้านไม่ได้'); const c = H.place(s, 'chair', 1, 1); ok(c && !s.home.store.chair, 'วางเก้าอี้');
 ok(!H.walkable(s, 1, 1), 'เดินทับเก้าอี้ไม่ได้'); H.buy(s, 'rug'); const r = H.place(s, 'rug', 3, 1); ok(r && H.walkable(s, 3, 1), 'พรมเดินทับได้');

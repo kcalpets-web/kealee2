@@ -2,7 +2,7 @@
 import { RECIPES, WB_Q, STATION } from '../data/craft.js';
 import { CROPS } from '../data/farm.js';
 import { FOODS } from '../data/pets.js';
-import { lockOf, canPay, pay } from '../farm/logic.js';
+import { lockOf, canPay, pay, space } from '../farm/logic.js';
 export { RECIPES, WB_Q, STATION };
 export const isStation = o => !!o && o.k === 'workbench';
 export const recipesOf = k => Object.keys(RECIPES).filter(r => STATION[RECIPES[r].cat] === k);
@@ -17,7 +17,7 @@ export function enqueue(s, id, r, now = Date.now()) {
 export const ready = (o, now = Date.now()) => (o.q || []).filter(j => j.end <= now).length;
 export function collect(s, id, now = Date.now()) {
   const o = wb(s, id); if (!o) return null; const got = {}; s.food = s.food || {};
-  while (o.q.length && o.q[0].end <= now) { const j = o.q.shift(); for (const [k, v] of Object.entries(RECIPES[j.r].out)) { if (isFood(k)) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v; got[k] = (got[k] || 0) + v } s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + 1 }
+  while (o.q.length && o.q[0].end <= now) { const need = Object.entries(RECIPES[o.q[0].r].out).reduce((a, [k, v]) => a + (isFood(k) ? 0 : v), 0); if (need > space(s)) { got.full = 1; break } /* 🏚️ ยุ้งเต็ม = รอในโต๊ะ */ const j = o.q.shift(); for (const [k, v] of Object.entries(RECIPES[j.r].out)) { if (isFood(k)) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v; got[k] = (got[k] || 0) + v } s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + 1 }
   return got;
 }
 // 🍳 ทำอาหารทันที (ผู้ออกแบบ 6 ธ.ค.): n ชุด · สูงสุด = วัตถุดิบพอ (ไม่เกิน 999)

@@ -4,8 +4,8 @@ import { CROPS, QUESTS, BUILD } from '../../src/data/farm.js';
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
-ok(s.objs.length === 7 && s.objs.some(o => o.k === 'pen') && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 4 คอกฟรี 1 · สิ่งกีดขวาง 22 (ไม่มีรังฟักไข่)');
-const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 4 + 9 + 22, 'ไม่มีของซ้อนกัน');
+ok(s.objs.length === 8 && s.objs.some(o => o.k === 'pen') && s.objs.some(o => o.k === 'granary') && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 4 คอกฟรี 1 ยุ้งฟรี 1 · สิ่งกีดขวาง 22 (ไม่มีรังฟักไข่)');
+const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 4 + 9 + 4 + 22, 'ไม่มีของซ้อนกัน');
 // เคลียร์หญ้า 3
 for (const d of s.debris.filter(d => d.k === 'weed').slice(0, 3)) F.clearDebris(s, d.id);
 ok(F.claimQuest(s), 'เควส 1 เคลียร์หญ้า');
@@ -44,7 +44,7 @@ ok([...Object.values(CROPS), ...Object.values(BUILD)].every(v => !v.bp) && !F.lo
 { const t = { lv: 6, bp: [] }; ok(!F.lockOf(t, BUILD.arch) && F.lockOf(t, BUILD.statue).lv === 7, 'ของแต่งปลดล็อกด้วยเลเวล') }
 // ต้นไม้ตัดได้
 s.inv.fiber = 5; const tr = F.place(s, 'woodtree', 2, 2, 0) || F.place(s, 'woodtree', 3, 3, 0); ok(tr && tr.o.at, 'ปลูกต้นไม้ตัดได้');
-ok(!F.chop(s, tr.o.id, tr.o.at + 60e3), 'ยังไม่โต ตัดไม่ได้'); const w0 = s.inv.wood; ok(F.chop(s, tr.o.id, tr.o.at + 601e3) && s.inv.wood === w0 + 4, 'โตแล้วตัดได้ไม้ 4');
+ok(!F.chop(s, tr.o.id, tr.o.at + 60e3), 'ยังไม่โต ตัดไม่ได้'); s.inv.wood = 0; s.inv.stone = 0; const w0 = s.inv.wood; ok(F.chop(s, tr.o.id, tr.o.at + 601e3) && s.inv.wood === w0 + 4, 'โตแล้วตัดได้ไม้ 4');
 ok(F.treeStage(tr.o, tr.o.at + 1) < .01, 'ตัดแล้วกลับเป็นต้นกล้า งอกใหม่');
 // ของงอกใหม่เอง
 s.rg = Date.now() - 5 * 3600e3; const d0 = s.debris.length, g1 = F.regrow(s, Date.now(), rnd); ok(g1 === 10 - s.debris.filter(d => d.rg).length + g1 && g1 > 0 && s.debris.length === d0 + g1, 'ปิดเกม 5 ชม. → งอกใหม่ ' + g1 + ' ชิ้น');
@@ -68,4 +68,12 @@ ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.
   F.useLay(S3, 1); ok(!S3.store.plot && pl.crop === 'carrot' && cnt() === n0, 'แบบ 2 ดึงแปลงจากคลังกลับมา · ของไม่หาย ไม่งอก');
   ok(F.occupancy(S3).size === S3.objs.reduce((a, o) => a + F.foot(o).length, 0) + S3.debris.length, 'สลับแล้วไม่ทับกัน');
   ok(F.useLay(S3, 0) && house.x === hx && cnt() === n0, 'สลับไปมา ของครบ'); }
-console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);
+console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚️ ยุ้ง: ความจุ (ผู้ออกแบบ 6 ธ.ค.)
+{ const g = F.newFarm('ยุ้ง', {}, () => .5); g.debris.splice(0); g.inv = { coin: 0, gem: 0, wood: 290 }; const G = F.granaries(g)[0];
+  ok(F.capacity(g) === 300 && F.stored(g) === 290 && F.space(g) === 10, 'ยุ้งแรกฟรี จุ 300 · นับวัตถุดิบ (ไม่นับเหรียญ)');
+  const st = F.stash(g, { wood: 15, coin: 5 }); ok(g.inv.wood === 300 && st.sold === 5 * 3 && g.inv.coin === 5 + 15, 'เกินความจุ = ขายเป็นเหรียญอัตโนมัติ (ไม้ชิ้นละ 3)');
+  const p = g.objs.find(o => o.k === 'plot'); p.crop = 'carrot'; p.at = 0; ok(F.harvest(g, p.id).full && p.crop === 'carrot', 'ยุ้งเต็ม = ผักค้างในแปลง');
+  g.inv.plank = 30; g.inv.brick = 30; g.inv.coin = 9999; g.inv.wood = 0; ok(F.granUpgrade(g, G.id) && F.capacity(g) === 500 && F.granUpgrade(g, G.id) && F.capacity(g) === 800 && !F.granUpCost(G), 'ขยายยุ้ง 300 → 500 → 800');
+  ok(!F.remove(g, G.id) && !F.store(g, G.id), 'ยุ้งหลังสุดท้ายเก็บ/รื้อไม่ได้');
+  const o = F.newFarm('เก่า', {}); o.objs = o.objs.filter(q => q.k !== 'granary'); delete o.granv; ok(F.migGranary(o) === 1 && F.granaries(o).length === 1 && F.migGranary(o) === 0, 'เซฟเก่า: ได้ยุ้งฟรี 1 หลัง (ครั้งเดียว)') }
+console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);
