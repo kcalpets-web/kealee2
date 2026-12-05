@@ -30,7 +30,14 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     else { const c0 = await ev(() => __kf.S.inv.carrot); { const bb = await p.locator('.pmenu [data-pmk="carrot"]').boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2) } /* แตะจริงตามพิกัดจอ (เคยพลาด: pointer-events ทะลุไปฉาก) */ await p.waitForTimeout(300); await shot('n4b-fed'); if ((await ev(() => __kf.S.inv.carrot)) !== c0 - 1) errs.push('แตะไอคอนแครอทแล้วป้อนไม่ได้ (คลังไม่ลด)');
       { const [px, py] = await ev(pid => __kf.view.petScreen(pid), pid), bb = await p.locator('.pmenu .pmi[data-pmk]').first().boundingBox(); if (!bb || Math.hypot(bb.x + bb.width / 2 - px, bb.y + bb.height / 2 - py) > 110) errs.push('ไอคอนอาหารต้องอยู่ชิดเหนือหัวน้อง') }
       if (await ev(() => document.querySelector('.pmenu [data-pmk="carrot"] em').textContent) !== String(c0 - 1)) errs.push('ตัวเลขบนไอคอนไม่ลด') }
-    { const bb = await p.locator('.pmenu [data-pmall]').boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2) } await p.waitForTimeout(300); if (!/ผักดิบ/.test(await modal())) errs.push('ปุ่ม ⋯ ต้องเปิดหน้าป้อนแบบเต็ม'); await ev(() => document.querySelector('#modal [data-back]').click()); await p.waitForTimeout(200) }
+    { const bb = await p.locator('.pmenu [data-pmall]').boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2) } await p.waitForTimeout(300); if (!/ผักดิบ/.test(await modal())) errs.push('ปุ่ม ⋯ ต้องเปิดหน้าป้อนแบบเต็ม');
+    /* ผู้ออกแบบ 6 ธ.ค.: เลือกปุ่มลัดเอง 4 อย่าง (★) */
+    for (const k of ['carrot', 'wheat']) { await p.click(`#modal [data-qpin="${k}"]`); await p.waitForTimeout(150) } await shot('n4c-pins');
+    if (JSON.stringify(await ev(() => __kf.S.qfeed)) !== '["carrot","wheat"]') errs.push('★ เลือกปุ่มลัดไม่ได้');
+    await ev(() => document.querySelector('#modal [data-back]').click()); await p.waitForTimeout(200);
+    xy = await ev(pid => __kf.view.petScreen(pid), pid); await p.mouse.click(xy[0] + (r.left || 0), xy[1] + (r.top || 0)); await p.waitForTimeout(400); await shot('n4d-quick');
+    if ((await ev(() => [...document.querySelectorAll('.pmenu .pmi[data-pmk]')].map(e => e.dataset.pmk).join())) !== 'carrot,wheat') errs.push('เมนูเหนือหัวต้องขึ้นแค่ปุ่มลัดที่เลือก (แครอท ข้าวสาลี)');
+    await p.mouse.click(30, 700); await p.waitForTimeout(200) }
   // ปิดประตู → กลับเข้าคอก
   await ev(id => { __kf.penLogic.setGate(__kf.S, id, false); __kf.view.sync() }, id); await p.waitForTimeout(300); if ((await ev(() => __kf.view.petsOut().length)) !== 0) errs.push('ปิดประตูแล้วน้องยังอยู่ข้างนอก');
   // โต๊ะครัว

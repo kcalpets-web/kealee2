@@ -833,12 +833,15 @@ function wbPop(id) {
 // 🍽️ แตะน้องในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.): ไอคอนอาหารกลมๆ 4 อย่างเหนือหัว (อาหารปรุงแล้วก่อน · EXP มากก่อน) · แตะ = ป้อน 1 ชิ้น · แตะที่อื่น = ปิด
 let pmEl = null, pmId = null, pmRaf = 0;
 function closePetMenu() { if (!pmEl) return; pmEl.remove(); pmEl = null; cancelAnimationFrame(pmRaf); view.holdPet(pmId, false); pmId = null }
+const QMAX = 4, qOf = k => FOODS[k] ? { k, f: FOODS[k], n: S.food[k] || 0 } : CROPS[k] ? { k, f: CROPS[k], n: S.inv[k] || 0, raw: 1 } : null;
+const qPins = () => (S.qfeed || []).filter(k => FOODS[k] || CROPS[k]);
+function quickFoods() { const pins = qPins(); if (pins.length) return pins.map(qOf);
+  return [...Object.keys(FOODS).map(qOf).filter(q => q.n > 0).sort((a, b) => b.f.exp - a.f.exp), ...Object.keys(CROPS).map(qOf).filter(q => q.n > 0).sort((a, b) => b.f.exp - a.f.exp)].slice(0, QMAX) }
 function petMenu(id) {
   closePetMenu(); const p = S.pets.find(q => q.id === id); if (!p) return;
-  const items = [...Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0).map(([k, f]) => ({ k, f, n: S.food[k] })).sort((a, b) => b.f.exp - a.f.exp),
-    ...Object.entries(CROPS).filter(([k]) => (S.inv[k] || 0) > 0).map(([k, f]) => ({ k, f, n: S.inv[k], raw: 1 })).sort((a, b) => b.f.exp - a.f.exp)].slice(0, 4);
+  const items = quickFoods(); /* ผู้ออกแบบ 6 ธ.ค.: ผู้เล่นเลือกปุ่มลัด 4 อย่างเอง (★ ในหน้าป้อน) · ยังไม่เลือก = 4 อย่างที่ EXP มากสุด */
   pmId = id; view.holdPet(id, true); pmEl = document.createElement('div'); pmEl.className = 'pmenu'; $('ov').appendChild(pmEl);
-  const draw = () => { const q = S.pets.find(r => r.id === id), full = PL.isFull(q), ang = items.length === 1 ? [0] : items.map((_, i) => -60 + i * 120 / (items.length - 1));
+  const draw = () => { const q = S.pets.find(r => r.id === id), full = PL.isFull(q), sp = [0, 0, 35, 50, 60][items.length] || 60, ang = items.length === 1 ? [0] : items.map((_, i) => -sp + i * 2 * sp / (items.length - 1));
     /* ผู้ออกแบบ 6 ธ.ค.: ไอคอนชิดเหนือหัวน้อง · โค้งรอบหัว รัศมี 54 · ชื่อ + ⋯ อยู่บนสุด */
     pmEl.innerHTML = `<div class="pmb"><b>${petName(q)} Lv ${q.lv}</b>${items.length ? '<span class="pmi more" data-pmall><span>⋯</span></span>' : ''}<i class="tbar"><i style="width:${Math.min(100, q.exp / petExpNeed(q.lv) * 100)}%"></i></i></div>` + (items.length ? items.map((it, i) => { const a = ang[i] * Math.PI / 180;
       return `<div class="pmi ${it.raw ? 'raw' : ''} ${full || !it.n ? 'off' : ''}" data-pmk="${it.k}" style="left:${Math.sin(a) * 54}px;top:${-Math.cos(a) * 54 - 22}px"><span>${it.f.ic}</span><em>${it.n}</em></div>` }).join('')
@@ -849,22 +852,23 @@ function petMenu(id) {
   pmEl.onclick = e => { e.stopPropagation();
     if (e.target.closest('[data-pmall]')) { closePetMenu(); return items.length ? feedPop(id, null) : (nav('build'), 0) }
     const b = e.target.closest('[data-pmk]'); if (!b) return; const k = b.dataset.pmk, it = items.find(q => q.k === k), q = S.pets.find(r => r.id === id);
-    if (PL.isFull(q)) return toast(`เลเวลตันขอบ${BORDER[q.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ`); if (!it.n) return;
+    if (PL.isFull(q)) return toast(`เลเวลตันขอบ${BORDER[q.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ`); if (!it.n) return toast(`ไม่มี${it.f.name}ในคลัง`);
     const r = PL.feed(S, id, k); if (!r) return; it.n--; after(); view.heart(id); bagBump && bagBump(); const [x, y] = view.petScreen(id); const d = document.createElement('div'); d.className = 'pop'; d.textContent = `+${it.f.exp} EXP`; d.style.left = x + 'px'; d.style.top = (y - 40) + 'px'; $('ov').appendChild(d); setTimeout(() => d.remove(), 1100);
     if (r.up) toast(`⭐ ${petName(q)} Lv ${r.lv}!`); if (r.pup) lvUp(r.pup); draw() };
 }
 addEventListener('pointerdown', e => { if (pmEl && !pmEl.contains(e.target)) closePetMenu() }, true);
 function feedPop(id, back) { /* ป้อนจากคลัง: อาหารปรุงแล้ว + ผักดิบ (EXP น้อยกว่า) · back = กลับไปหน้าไหน (ไม่ระบุ = ข้อมูลน้อง · null = ปิด) */
   const p = S.pets.find(q => q.id === id); if (!p) return close(); const goBack = back === undefined ? () => petInfo(id) : back;
-  const food = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0), raw = Object.entries(CROPS).filter(([k]) => (S.inv[k] || 0) > 0), full = PL.isFull(p);
-  const row = ([k, f], n) => `<div class="row" data-food="${k}"><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${n}</b><div class="s">+${f.exp} EXP</div></div><div class="btn ${full ? 'off' : ''}">ป้อน</div></div>`;
-  pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2><div class="bar" style="width:100%;margin:4px 0 8px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div>${full ? `<div class="s" style="text-align:center;color:#d0702a">เลเวลตันขอบ${BORDER[p.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ</div>` : ''}
+  const pins = qPins(), food = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0 || pins.includes(k)), raw = Object.entries(CROPS).filter(([k]) => (S.inv[k] || 0) > 0 || pins.includes(k)), full = PL.isFull(p);
+  const row = ([k, f], n) => `<div class="row ${n ? '' : 'dim'}" data-food="${k}"><span class="qpin ${pins.includes(k) ? 'on' : ''}" data-qpin="${k}">${pins.includes(k) ? '★' : '☆'}</span><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${n}</b><div class="s">+${f.exp} EXP</div></div><div class="btn ${full || !n ? 'off' : ''}">ป้อน</div></div>`;
+  pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2><div class="bar" style="width:100%;margin:4px 0 8px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div><div class="s qhint">★ = ปุ่มลัดเหนือหัวน้อง เลือกได้ ${QMAX} อย่าง (${pins.length}/${QMAX})${pins.length ? '' : ' · ยังไม่เลือก = ขึ้นอาหาร EXP มากสุดเอง'}</div>${full ? `<div class="s" style="text-align:center;color:#d0702a">เลเวลตันขอบ${BORDER[p.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ</div>` : ''}
     <div style="max-height:52vh;overflow:auto">${food.length ? `<div class="s" style="margin:2px">🍳 อาหาร (EXP มาก)</div><div class="list">${food.map(f => row(f, S.food[f[0]])).join('')}</div>` : ''}
     ${raw.length ? `<div class="s" style="margin:8px 2px 2px">🥕 ผักดิบ (EXP น้อย · ปรุงที่ 🍳 โต๊ะครัวได้มากกว่า)</div><div class="list">${raw.map(c => row(c, S.inv[c[0]])).join('')}</div>` : ''}
     ${food.length || raw.length ? '' : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหารในคลัง · ปลูกผัก ทำที่ 🍳 โต๊ะครัว หรือซื้อที่ 🛒 ร้าน</div>'}</div>
     <div class="btn big sec" data-back style="margin-top:10px">${back === null ? 'ปิด' : 'กลับ'}</div>`, e => {
     if (e.target.closest('[data-back]')) return back === null ? close() : goBack();
-    const r = e.target.closest('[data-food]'); if (!r) return; if (full) return toast(`เลเวลตันขอบ${BORDER[p.b || 0].name}`); const res = PL.feed(S, id, r.dataset.food); if (!res) return; after(); view.heart && view.heart(id); if (res.up) toast(`⭐ ${petName(p)} Lv ${res.lv}!`); if (res.pup) lvUp(res.pup); feedPop(id, back);
+    const qp = e.target.closest('[data-qpin]'); if (qp) { const k = qp.dataset.qpin, l = qPins(); if (l.includes(k)) S.qfeed = l.filter(q => q !== k); else { if (l.length >= QMAX) return toast(`ปุ่มลัดเลือกได้ ${QMAX} อย่าง · แตะ ★ เพื่อเอาออกก่อน`); S.qfeed = [...l, k] } after(); return feedPop(id, back) }
+    const r = e.target.closest('[data-food]'); if (!r) return; if (!((FOODS[r.dataset.food] ? S.food : S.inv)[r.dataset.food] > 0)) return toast('ไม่มีในคลัง'); if (full) return toast(`เลเวลตันขอบ${BORDER[p.b || 0].name}`); const res = PL.feed(S, id, r.dataset.food); if (!res) return; after(); view.heart && view.heart(id); if (res.up) toast(`⭐ ${petName(p)} Lv ${res.lv}!`); if (res.pup) lvUp(res.pup); feedPop(id, back);
   });
 }
 // ---------- ป๊อปอัป ----------
