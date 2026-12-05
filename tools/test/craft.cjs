@@ -18,6 +18,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (await ev(() => !!document.querySelector('#modal [data-wr="kibble"]'))) errs.push('โรงงานต้องไม่มีอาหาร');
   await ev(() => document.querySelector('#modal [data-wr="rope"]').click()); await p.waitForTimeout(1300); await shot('c2-queue');
   if (!(await ev(id => { const o = __kf.S.objs.find(o => o.id === id); return o.q.length === 3 && __kf.S.inv.wood === 40 - 6 && __kf.S.inv.fiber === 6 }, id))) errs.push('ต่อคิว 3 ชิ้นไม่ถูก');
+  /* ⏱ ป้ายนับถอยหลังเหนือโรงงานในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.) */ await ev(() => document.getElementById('modal').classList.remove('on')); await ev(id => { const o = __kf.S.objs.find(o => o.id === id), c = __kf.view.nodePos(o); __kf.view.teleport(c[0], c[1] + 3.5) }, id); await p.waitForTimeout(1200);
+  { const t = await ev(() => { const e = document.querySelector('.tmr'); return e ? e.innerText : '' }); if (!/\d+:\d\d/.test(t) || !/\+2/.test(t)) errs.push('เหนือโรงงานต้องมีเวลานับถอยหลัง + คิว 2: ' + t); await shot('c2b-timer');
+    await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q[0].end = Date.now() - 1 }, id); await p.waitForTimeout(400); const t2 = await ev(() => document.querySelector('.tmr').innerText); if (!/✅ ×1/.test(t2)) errs.push('เสร็จแล้วป้ายต้องเป็น ✅ ×1: ' + t2); await shot('c2c-timer-done');
+    await p.click('.tmr'); await p.waitForTimeout(300); if (!/โรงงาน/.test(await modal())) errs.push('แตะป้ายต้องเปิดโรงงาน') }
   await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end -= 3600e3) }, id); await p.waitForTimeout(1200); await shot('c3-done');
   await ev(() => document.querySelector('#modal [data-wget]').click()); await p.waitForTimeout(300); await shot('c4-got');
   if (!(await ev(() => __kf.S.inv.plank === 2 && __kf.S.inv.rope === 1))) errs.push('เก็บของไม่ได้ (ไม้แผ่น 2 · เชือก 1)');

@@ -866,6 +866,18 @@ function gateTick() {
     gateEl.onclick = e => { e.stopPropagation(); const o = S.objs.find(q => q.id === gateId); if (!o) return; if (o.k !== 'pen') gateHide(); else gateEl.dataset.open = ''; DOORS[o.k].go(o) } }
   const [gx, gz] = view.gateAt(best), [x, y] = view.toScreen(gx, D.y || 1.1, gz); gateEl.style.left = x + 'px'; gateEl.style.top = y + 'px';
 }
+// ⏱ นับถอยหลังเหนือโรงงาน (ผู้ออกแบบ 6 ธ.ค.): กำลังทำ = ไอคอนของ + เวลาที่เหลือ (+ คิวที่รอ) · เสร็จ = ✅ ×จำนวน · แตะ = เปิดโรงงาน
+const tmrEl = {};
+function tmrTick() {
+  const now = Date.now(), seen = new Set(), off = build || lay || !S;
+  if (!off) for (const o of S.objs) { if (!CR.isStation(o) || !(o.q && o.q.length)) continue; seen.add(o.id);
+    const rd = CR.ready(o, now), nx = o.q.find(j => j.end > now), wait = o.q.filter(j => j.end > now).length;
+    const html = rd ? `✅ ×${rd}${wait ? ` <small>· อีก ${wait}</small>` : ''}` : `${ITEMS[Object.keys(CR.RECIPES[nx.r].out)[0]].ic} ${mmss(Math.ceil((nx.end - now) / 1000))}${wait > 1 ? ` <small>+${wait - 1}</small>` : ''}`;
+    let el = tmrEl[o.id]; if (!el) { el = tmrEl[o.id] = document.createElement('div'); el.className = 'tmr'; el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); wbPop(o.id) }; $('ov').appendChild(el) }
+    if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; el.classList.toggle('done', !!rd) }
+    const [cx, cz] = view.nodePos(o), [x, y] = view.toScreen(cx, 2.3, cz); el.style.left = x + 'px'; el.style.top = y + 'px' }
+  for (const id in tmrEl) if (!seen.has(+id)) { tmrEl[id].remove(); delete tmrEl[id] }
+}
 function closePetMenu() { if (!pmEl) return; pmEl.remove(); pmEl = null; cancelAnimationFrame(pmRaf); view.holdPet(pmId, false); pmId = null }
 const QMAX = 4, qOf = k => FOODS[k] ? { k, f: FOODS[k], n: S.food[k] || 0 } : CROPS[k] ? { k, f: CROPS[k], n: S.inv[k] || 0, raw: 1 } : null;
 const qPins = () => (S.qfeed || []).filter(k => FOODS[k] || CROPS[k]);
@@ -1093,11 +1105,11 @@ $('homeHud').addEventListener('click', e => {
 let last = performance.now(), saveT = 3, hudT = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (mode !== 'game' && gateEl) gateHide();
+  if (mode !== 'game') { if (gateEl) gateHide(); for (const id in tmrEl) { tmrEl[id].remove(); delete tmrEl[id] } }
   if (mode === 'battle' && bv) { bv.update(dt); bv.render(); batTick(dt) }
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
   else if (mode === 'home' && home) { home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
-  else if (mode === 'game' && view) { view.update(dt); view.render(); gateTick(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
+  else if (mode === 'game' && view) { view.update(dt); view.render(); gateTick(); tmrTick(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
 /* หมุนจอ (ผู้ออกแบบ 6 ธ.ค.): iOS ปรับขนาดช้ากว่า event + หน้าเลื่อนค้าง → ตำแหน่งแตะเพี้ยน · ดึงหน้ากลับ 0,0 แล้วคำนวณขนาดซ้ำหลายจังหวะ */
