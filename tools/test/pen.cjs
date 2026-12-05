@@ -59,6 +59,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     if (!(await ev(() => document.getElementById('modal').classList.contains('on'))) || !re.test(await modal())) errs.push(`กดปุ่ม ${lab} แล้วต้องเปิดหน้านั้น`); if (await p.$('.gatebtn')) errs.push('เปิดหน้าต่างแล้วปุ่มต้องหาย');
     await ev(() => document.getElementById('modal').classList.remove('on')); await p.waitForTimeout(200) }
   await ev(() => __kf.view.teleport(0, 4)); await p.waitForTimeout(300);
+  /* กล่องขายของ: แตะผัก → เลือกจำนวน → ขาย → กลับกล่อง (ผู้ออกแบบ 6 ธ.ค.) */
+  { await ev(() => { __kf.S.inv.carrot = 20; __kf.S.inv.wheat = 5; __kf.sellPop() }); await p.waitForTimeout(200); await shot('n4k-sellbox');
+    const c0 = await ev(() => __kf.S.inv.coin); await p.click('#modal [data-sell="carrot"]'); await p.waitForTimeout(200); await p.fill('#modal [data-cs]', '7'); await shot('n4l-sellpick'); await p.click('#modal [data-sgo]'); await p.waitForTimeout(200);
+    if (!(await ev(c0 => __kf.S.inv.carrot === 13 && __kf.S.inv.wheat === 5 && __kf.S.inv.coin === c0 + 84, c0))) errs.push('กล่องขายของ: เลือกขายแครอท 7 ชิ้น = +84🪙 ข้าวสาลีไม่หาย');
+    if (!/กล่องขายของ/.test(await modal()) || !/แครอท ×13/.test(await modal())) errs.push('ขายแล้วต้องกลับหน้ากล่องขายของ'); await ev(() => document.getElementById('modal').classList.remove('on')) }
   // คลังต้องเห็นอาหารน้อง (ผู้ออกแบบ 6 ธ.ค.)
   await ev(() => __kf.bagPop()); await p.waitForTimeout(300); await shot('n4e-bag'); { const t = await modal(); if (!/อาหารน้อง/.test(t) || !/ขนมเม็ด/.test(t) || !/ผลไม้รวม/.test(t)) errs.push('คลังต้องแสดงอาหารน้อง') } await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(200);
   // 🛖 ยุ้ง (ผู้ออกแบบ 6 ธ.ค.): แท็บทำอาหาร (แถบเลื่อน 0 ➡️ สูงสุด · − +) + แท็บคลัง

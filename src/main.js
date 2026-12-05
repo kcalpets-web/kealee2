@@ -904,8 +904,10 @@ function close() { modal.classList.remove('on'); modal.innerHTML = '' }
 function toast(t) { const d = document.createElement('div'); d.textContent = t; $('toast').appendChild(d); setTimeout(() => d.remove(), 2200); while ($('toast').children.length > 3) $('toast').firstChild.remove() }
 function sellPop() {
   const have = Object.entries(CROPS).filter(([k]) => S.inv[k] > 0), total = have.reduce((a, [k, c]) => a + S.inv[k] * c.sell, 0);
-  pop(`<h2>📦 กล่องขายของ</h2>${have.length ? `<div class="list">${have.map(([k, c]) => `<div class="row"><span class="ic">${c.ic}</span><div style="flex:1"><b>${c.name} ×${S.inv[k]}</b><div class="s">ชิ้นละ 🪙${c.sell}</div></div><b>🪙 ${fmt(S.inv[k] * c.sell)}</b></div>`).join('')}</div>
+  pop(`<h2>📦 กล่องขายของ</h2>${have.length ? `<div class="list">${have.map(([k, c]) => `<div class="row tap" data-sell="${k}"><span class="ic">${c.ic}</span><div style="flex:1"><b>${c.name} ×${S.inv[k]}</b><div class="s">ชิ้นละ 🪙${c.sell}</div></div><b>🪙 ${fmt(S.inv[k] * c.sell)}</b><span class="s" style="margin-left:6px">›</span></div>`).join('')}</div>
+    <div class="s" style="text-align:center;margin-top:6px">แตะผักเพื่อเลือกจำนวนที่จะขาย</div>
     <div class="btn big" data-s style="margin-top:12px">ขายทั้งหมด 🪙 ${fmt(total)}</div>` : '<div class="s" style="text-align:center;margin:14px 0">ยังไม่มีผักให้ขาย · ปลูกที่แปลงผักก่อนนะ</div><div class="btn big" data-x>ปิด</div>'}`, e => {
+    const sl = e.target.closest('[data-sell]'); if (sl) return sellItemPop(sl.dataset.sell, sellPop);
     if (!e.target.closest('[data-s]')) return; const r = F.sellAll(S); close(); toast(`🪙 +${fmt(r.coin)}`); after();
   });
 }
@@ -1076,7 +1078,7 @@ function loop(now) {
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore')) { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { petsPop, penPop, bagPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { petsPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)
