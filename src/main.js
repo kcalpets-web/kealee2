@@ -1100,7 +1100,11 @@ function loop(now) {
   else if (mode === 'game' && view) { view.update(dt); view.render(); gateTick(); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
-addEventListener('resize', resize);
+/* หมุนจอ (ผู้ออกแบบ 6 ธ.ค.): iOS ปรับขนาดช้ากว่า event + หน้าเลื่อนค้าง → ตำแหน่งแตะเพี้ยน · ดึงหน้ากลับ 0,0 แล้วคำนวณขนาดซ้ำหลายจังหวะ */
+let rzT = [];
+function relayout() { rzT.forEach(clearTimeout); rzT = [0, 120, 350, 800].map(t => setTimeout(() => { if (scrollX || scrollY) scrollTo(0, 0); document.documentElement.scrollTop = document.body.scrollTop = 0; resize() }, t)) }
+addEventListener('resize', relayout); addEventListener('orientationchange', relayout); window.visualViewport && visualViewport.addEventListener('resize', relayout);
+addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore')) { save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
 window.__kf = { petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
